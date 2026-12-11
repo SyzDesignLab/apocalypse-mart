@@ -2,7 +2,7 @@
 世界已經崩壞，但生活仍要繼續。
 
 直式 2D 模擬經營 × 合成塔防 × Roguelite 網頁遊戲。
-目前：GDD V1.0（6/15），DEV-01 狀態管理及本機存檔原型，尚非可玩七日原型。
+目前：GDD V1.0（6/15），DEV-02 採購與庫存原型，尚非可玩七日原型。
 
 ## 使用者線上驗收
 使用瀏覽器直接開啟已確認的 GitHub Pages 測試網址（https://syzdesignlab.github.io/apocalypse-mart/；部署狀態以 HANDOFF.md 為準）。無需下載、安裝或終端指令。
@@ -32,3 +32,4 @@ npm run preview
 
 開發採每批一 PR，由使用者手動 Merge 後才進下一批。人工驗收見 TEST_CHECKLIST.md；交接以 HANDOFF.md 為準。
 DEV-01：手動測試五階段與七日上限，成功轉移立即存檔，不是正式勝負。請勿同時操作多分頁。
+DEV-02：清晨採購、倉庫及每日供應；舊 v1 存檔繼續時遷移 v2，尚無實際販售或戰鬥。
