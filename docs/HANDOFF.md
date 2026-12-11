@@ -1,21 +1,15 @@
-# 永久交接｜GDD V1.0 / DEV-00
-日期：2026-12-11。Repository SyzDesignLab/apocalypse-mart（公開）。
-工作分支 dev/DEV-00-initialization；PR #1 https://github.com/SyzDesignLab/apocalypse-mart/pull/1；main 尚未合併。讀取最新 HEAD 與 PR 判定實際狀態。
-企劃 6/15，下一企劃 07；工作模式程式開發。依 AGENTS.md、DECISIONS.md：React 分層、每批由使用者手動 Merge、永久交接、人工測試及待辦、不重複長篇交接；最新要求人工驗收免下載免安裝。
-## 已完成
-- DEV-00 React + TypeScript + Vite 灰盒、架構與規格文件、五階段靜態呈現、$300 暫定、第 1/7 日；沒有狀態管理、存檔或玩法。
-- CI run 48812916888：React build、dev/preview Chromium 三尺寸六項 E2E 通過；從 CI 回存真實 package-lock.json，改 npm ci。
-- 最終鎖定檔提交 c8f1687adafbd4f03ff98e50b21b4b7c04f85ecf，CI run 48814122554 completed/success：https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48814122554 。
-## 本次線上驗收實作
-修改 CI：dev/** 與 main 的 push 在 build/E2E 通過後上傳 Pages artifact 並部署；PR 事件只建置測試，不部署。使用 GitHub Pages github-pages environment，限制為本專案受信任的開發及主分支；部署不修改 main，不自動 Merge。產物附 build-info.json（commit/ref），可核對預覽版本。此站是公開測試站，將被最新通過的開發或 main 版本更新；不等於正式發布。未來存檔需注意同站不同版本相容性。
-驗收：CI 通過、Pages 部署成功、HTTP 網頁可讀及 build-info commit 對應受測分支。預計網址 https://syzdesignlab.github.io/apocalypse-mart/，尚待實際部署確認。若 Pages 尚未啟用，使用者一次性到 Settings → Pages → Source 選 GitHub Actions；如 github-pages environment 限制分支，允許受信任 dev/** 與 main；不要求本機下載或安裝。
-## 使用者待辦
-先等實際 Pages 設定與部署確認，再提供可用網址及 TEST_CHECKLIST 的線上操作。若部署需要一次性設定，明確提供網頁步驟。驗收通過後使用者親自 Merge PR #1；若有錯留同 PR 修正。
-## 下一步
-只在 GitHub 確認 PR #1 merged 且 main 含此批成果後，從 main 建 DEV-01 分支；先讀 AGENTS.md、GDD.md、DECISIONS.md、ARCHITECTURE.md、DEVELOPMENT_ROADMAP.md、TEST_CHECKLIST.md、BALANCE.md、CHANGELOG.md。DEV-07 起待對應企劃確認。
+# 永久交接｜GDD V1.0 / DEV-01
+日期：2026-12-11。Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07。程式開發。
+DEV-00：使用者七項人工驗收勾選完成，PR #1 已 merged，main 70c2bd83ca3795d3753744338807a8725da02dd7；Pages 成功紀錄 48816391366。
+本批分支 dev/DEV-01-game-state，從已合併 main 建立；不代 Merge。
+## 開工計畫
+範圍：React 主選單、開始/繼續、返回選單、直式 HUD、清晨→白天→黃昏→夜晚→深夜的手動測試流程、深夜確認進次日、七日停止（非通關）；LocalStorage 每次有效轉移同步保存；永久與當局資料分區；版本/欄位驗證、損壞/未支援版本及寫入失敗處理；新局覆蓋需確認。保留 $300 暫定，不增加交易或戰鬥。
+純 domain 型別/轉移、services/storage、state hook、features/menu、features/session 與現有 layout 分離。使用現有 React/TS/Vite/Playwright，無新依賴。
+驗收：首次開始、每階段重載繼續、回主選單、深夜跨日、七日上限、重開保留永久資料、錯誤存檔不靜默覆蓋、寫入失敗不推進、三尺寸 layout、dev/preview 自動化、Pages 部署。正式顧客與夜戰推進、財務勝負、隨機事件留後批；本批手動跳階段明示僅測試。未實作隨機結果故不聲稱已測試防重抽。
+風險：同來源 LocalStorage 跨版本/分頁，不支援多分頁同步；異常資料保留原始值直到明確確認重開；瀏覽器清除資料會失去存檔。
+下一步：實作並測試，更新本檔及 TEST_CHECKLIST、ARCHITECTURE、CHANGELOG、README。使用者只用網頁驗收，Merge 後才進 DEV-02。
+## 已實作（待 CI）
+新增 domain/session、services/storage、state hook、menu/session 元件；更新 App、HUD、CSS、E2E、文件。手動五階段、七日上限不判勝負、LocalStorage v1、永久及當局資料分區、重開確認、錯誤/舊分頁保護；沒有新增正式玩法決策。自動測試及部署待驗證，禁止提前 Merge。
 
-## Pages 設定後驗證（2026-12-11）
-使用者截圖確認 Pages Source 已保存為 GitHub Actions。CI 48815315235 初次 build/E2E/Pages artifact 通過，deploy 404（當時 Pages 未啟用）；設定後已重新執行失敗工作，最新 deploy job 150092811711 仍 failure、無 steps/logs（讀取日誌 404）。尚無法證實失敗原因；優先核對 Settings → Environments → github-pages 的 deployment branch policy 是否允許 dev/DEV-00-initialization（未來 dev/**）及 main。線上網址未驗證，不可要求 Merge；使用者不需下載或安裝。下一步：確認環境分支設定，重試部署並核對 build-info.json，成功後提供線上人工測試及 PR #1 手動 Merge。
-
-## 最新部署與交付（覆蓋先前阻礙）
-使用者截圖確認 github-pages environment No restriction 已保存；CI run 48816391366 對提交 4268470b285cc57f18a83e300d1bbcc190e277c6 完成 build、六項 E2E、Pages artifact、deploy，均 success；部署日誌 job 150094016511 回報 Reported success 與 https://syzdesignlab.github.io/apocalypse-mart/ 。CI：https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48816391366 。助手的網頁讀取工具無法讀取公開頁面及 build-info.json，故外部 HTTP 與版本戳仍待人工確認；不聲稱已完成公開網頁目視驗收。此後僅更新交接文件，遊戲程式不變。使用者直接開網址，確認標題、$300、第1/7日、五階段、桌機置中、手機無溢出及刷新；無錯誤且最新 CI 通過後親自 Merge PR #1。若白屏/404 回報截圖，同批修正。不得提前進 DEV-01。無需下載或安裝。
+## 實際驗收結果與交付
+PR #2：https://github.com/SyzDesignLab/apocalypse-mart/pull/2 。CI 48819579646（fe3191bdca1b4b5d07c133f4de02d751223e8af5）completed/success：npm ci、typecheck、Vite build、24 項 Playwright（dev/preview 各12項，24 passed）、GitHub Pages deploy 與公開 HTML / build-info commit 核對全部通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48819579646 。線上測試 https://syzdesignlab.github.io/apocalypse-mart/ 。本次補記僅文件，程式不變；合併前核對最新 HEAD CI 綠燈。使用者待辦：直接開網頁依 TEST_CHECKLIST.md 驗收，成功後親自 Merge PR #2；不下載、不安裝。若錯誤回報截圖及階段，在本 PR 修正。人工驗收仍待完成。技術限制：LocalStorage 同瀏覽器，無雲端同步；比對舊值不是多分頁原子鎖；未定案的正式勝負及隨機結果尚未實作。DEV-02 只在 PR #2 merged 且 main 含成果後開始，採購、商品與倉庫。GDD V1.0（6/15）不變。

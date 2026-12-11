@@ -1,27 +1,92 @@
-import { test, expect } from '@playwright/test';
-
+import { test, expect, type Page } from '@playwright/test';
+const key = 'apocalypse-mart:save';
+const actions = ['測試：開始營業', '測試：提前打烊', '測試：進入夜晚', '測試：結束夜晚'];
+const names = ['清晨', '白天', '黃昏', '夜晚', '深夜'];
+const active = (page: Page) => page.getByRole('list', { name: '每日階段' }).locator('[aria-current="step"]');
+async function start(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '開始新遊戲' }).click(); }
+async function resume(page: Page) { await page.reload(); await page.getByRole('button', { name: '繼續遊戲' }).click(); }
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`greybox ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await page.setViewportSize(viewport);
-    await page.goto('/');
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.setViewportSize(viewport); await page.goto('/');
     await expect(page.getByRole('heading', { name: '末日便利商店', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '繼續遊戲' })).toBeDisabled();
+    for (const screen of ['menu', 'game']) {
+      if (screen === 'game') await page.getByRole('button', { name: '開始新遊戲' }).click();
+      const layout = await page.locator('.game-shell').evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, centerError: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) };
+      });
+      expect(layout.overflow).toBe(false); expect(layout.centerError).toBeLessThanOrEqual(2);
+    }
     await expect(page.getByText('第 1 / 7 日', { exact: true })).toBeVisible();
     await expect(page.getByText('$300（暫定）', { exact: true })).toBeVisible();
-    const timeline = page.getByRole('list', { name: '每日階段' });
-    await expect(timeline.getByRole('listitem')).toHaveText(['清晨', '白天', '黃昏', '夜晚', '深夜']);
-    await expect(timeline.locator('[aria-current="step"]')).toHaveText('清晨');
-    await expect(page.getByRole('button')).toHaveCount(0);
-    const layout = await page.locator('.game-shell').evaluate(el => {
-      const rect = el.getBoundingClientRect();
-      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, centerError: Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2) };
-    });
-    expect(layout.overflow).toBe(false);
-    expect(layout.centerError).toBeLessThanOrEqual(2);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: '末日便利商店', exact: true })).toBeVisible();
-    expect(errors).toEqual([]);
+    await expect(page.getByRole('list', { name: '每日階段' }).getByRole('listitem')).toHaveText(names);
+    await expect(active(page)).toHaveText('清晨'); expect(errors).toEqual([]);
   });
 }
+test('resume each phase and next day', async ({ page }) => {
+  await start(page);
+  for (let i = 0; i < names.length; i++) {
+    await resume(page); await expect(active(page)).toHaveText(names[i]!);
+    await expect(page.getByText('第 1 / 7 日', { exact: true })).toBeVisible();
+    if (i < actions.length) await page.getByRole('button', { name: actions[i]! }).click();
+  }
+  await page.getByRole('button', { name: '確認，進入下一天' }).click();
+  await expect(page.getByText('第 2 / 7 日', { exact: true })).toBeVisible();
+  await expect(active(page)).toHaveText('清晨');
+  await page.getByRole('button', { name: '返回主選單' }).click();
+  await page.getByRole('button', { name: '繼續遊戲' }).click();
+  await expect(page.getByText('第 2 / 7 日', { exact: true })).toBeVisible();
+});
+test('seven-day cap and saved terminal state', async ({ page }) => {
+  await start(page);
+  for (let day = 1; day <= 7; day++) {
+    for (const action of actions) await page.getByRole('button', { name: action }).click();
+    await page.getByRole('button', { name: day === 7 ? '確認，結束流程測試' : '確認，進入下一天' }).click();
+  }
+  await resume(page); await expect(page.getByRole('heading', { name: '七日流程測試結束' })).toBeVisible();
+  await expect(page.getByText('第 7 / 7 日', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(1);
+});
+test('restart confirmation and permanent data', async ({ page }) => {
+  await start(page); await page.getByRole('button', { name: actions[0]! }).click();
+  await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.permanent.blueprints = ['test-blueprint']; localStorage.setItem(key, JSON.stringify(s)); }, key);
+  await page.reload(); page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '開始新遊戲' }).click();
+  await page.getByRole('button', { name: '繼續遊戲' }).click(); await expect(active(page)).toHaveText('白天');
+  await page.getByRole('button', { name: '返回主選單' }).click(); page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: '開始新遊戲' }).click(); await expect(active(page)).toHaveText('清晨');
+  const s = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
+  expect(s.permanent.blueprints).toEqual(['test-blueprint']); expect(s.run).toEqual({ day: 1, phase: 'morning', money: 300, finished: false });
+});
+for (const raw of ['broken JSON', '{"version":99}', '{"version":1,"permanent":{},"run":{"day":8}}']) {
+  test(`invalid save preserved: ${raw}`, async ({ page }) => {
+    await page.goto('/'); await page.evaluate(({key, raw}) => localStorage.setItem(key, raw), {key, raw});
+    await page.reload(); await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('button', { name: '繼續遊戲' })).toBeDisabled();
+    page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '開始新遊戲' }).click();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(raw);
+    page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '開始新遊戲' }).click();
+    await expect(active(page)).toHaveText('清晨');
+  });
+}
+test('write failure does not advance', async ({ page }) => {
+  await start(page); const before = await page.evaluate(key => localStorage.getItem(key), key);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('test quota'); }; });
+  await page.getByRole('button', { name: actions[0]! }).click(); await expect(page.getByRole('alert')).toContainText('存檔失敗');
+  await expect(active(page)).toHaveText('清晨'); expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(before);
+  await resume(page); await expect(active(page)).toHaveText('清晨');
+});
+test('stale tab cannot overwrite newer save', async ({ page }) => {
+  await start(page);
+  const newer = await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.run.money = 999; const raw = JSON.stringify(s); localStorage.setItem(key, raw); return raw; }, key);
+  await page.getByRole('button', { name: actions[0]! }).click(); await expect(page.getByRole('alert')).toContainText('其他分頁');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+});
+test('storage unavailable disables actions', async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error('blocked'); }; });
+  await page.goto('/'); await expect(page.getByRole('alert')).toContainText('無法讀取');
+  await expect(page.getByRole('button', { name: '開始新遊戲' })).toBeDisabled(); await expect(page.getByRole('button', { name: '繼續遊戲' })).toBeDisabled();
+});

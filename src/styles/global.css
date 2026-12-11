@@ -19,3 +19,14 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .panel { padding: 14px; border: 1px solid #64716c; border-radius: 8px; }
 footer { text-align: center; }
 @media (min-width: 600px) { #app { padding: 20px; align-items: center; } .game-shell { min-height: min(850px, calc(100dvh - 40px)); width: min(480px, calc((100dvh - 40px) * 9 / 16)); min-width: min(320px, 100%); border: 1px solid #64716c; border-radius: 12px; } }
+
+.menu { margin: auto 0; display: grid; gap: 12px; }
+.menu-summary { padding: 12px; border: 1px solid #64716c; border-radius: 8px; }
+.menu-summary p { margin: 4px 0 0; }
+.action { display: block; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #84928a; border-radius: 8px; background: #303a3b; color: #f0f0e8; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.action.primary { background: #d4c7a0; color: #202725; border-color: #d4c7a0; }
+.action:disabled { opacity: .5; cursor: not-allowed; }
+.action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.session-panel { display: grid; gap: 8px; }
+.small { font-size: .82rem; }
+.error-message { border: 1px solid #ffb0a5; color: #ffcec5; padding: 12px; border-radius: 8px; }
