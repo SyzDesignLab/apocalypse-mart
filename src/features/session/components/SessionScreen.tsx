@@ -18,11 +18,15 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
 type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; onBuy: (id: string, quantity: number) => void; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void };
 export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onScan, onCheckout }: Props) {
   const copy = phaseCopy[run.phase];
+  if(run.phase==='day'&&!run.finished)return <>
+    <div className="day-hud"><GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)}/></div>
+    <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout}/>
+    <div className="day-controls"><button className="action" onClick={onAdvance}>提前打烊</button><button className="action" onClick={onMenu}>返回主選單</button></div>
+  </>;
   return <>
     <GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency} />
     <PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)} />
-    {run.phase !== 'morning' && run.phase !== 'day' && <StoreGreybox />}
-    {run.phase==='day' && <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout} />}
+    {run.phase !== 'morning' && <StoreGreybox /> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
     {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} />}
     <InventoryPanel inventory={run.inventory} />

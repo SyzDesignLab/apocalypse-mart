@@ -2,7 +2,7 @@ import { gameConfig } from '../config/game';
 import { emptyInventory, type Inventory } from './inventory';
 import { generateSupplier, type Supplier } from './procurement';
 import { generateTradingDay, closeTrading, type TradingDay } from './checkout';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };

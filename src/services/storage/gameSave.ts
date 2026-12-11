@@ -2,7 +2,7 @@ import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, upgradeRun, upgradeV2 } from '../../domain/session';
 import { capacity } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
-import { generateTradingDay, evaluateCart, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import { generateTradingDay, evaluateCart, directMode, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
@@ -50,12 +50,12 @@ function runValid(v:unknown):v is Run {
   const cart=t.cart;
   if(!cart.every(id=>typeof id==='string'&&!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0)))return false;
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject'].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget'].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
-    const amount=subtotal(trading);
+    const amount=mode==='overBudget'?0:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
+    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&directMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
   });
 }
 export function readGameSave(): ReadResult {
@@ -65,12 +65,15 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== 2 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
     return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: upgradeRun(data.run, seedFromLegacy(raw)) } };
   }
   if (data.version===2 && permanentValid(data.permanent) && runV2Valid(data.run)) {
     return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV2(data.run)}};
+  }
+  if(data.version===3&&permanentValid(data.permanent)&&runValid(data.run)){
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
   }
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };

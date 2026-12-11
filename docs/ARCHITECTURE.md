@@ -34,3 +34,4 @@ GitHub Actions 建置與 E2E 成功後，受信任 dev/** 與 main push 以 GitH
 - data/orders.ts 暫定顧客範本；domain/checkout.ts 日訂單、固定售價快照、需求匹配、掃描、成交、每日營業統計。
 - features/checkout/components：灰盒貨架/收銀台與營業紀錄、局部 CSS；state hook 同步提交整筆交易。
 - schema v3：V1/V2 遷移、當日 trading 保存訂單、價格、購物籃、收據、處理索引；舊日非營業階段視為已關店。未來變更範本、價格及生成規則前須提供遷移策略；目前驗證依當前配置。
+DEV-03 驗收修正：ProductIcon 為灰盒 SVG；白天獨立 compact HUD / scene / register / category tabs / shelves；domain directMode 與 reaction 區分錯誤成交和超預算拒付，收據保存反應依據。V4 可遷移既有 V3，新增收據 mode；overBudget items 記錄嘗試商品而非售出品，subtotal/cost=0，統計不算成交。

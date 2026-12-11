@@ -37,13 +37,13 @@ test('desktop drag auto scans and substitute requires explicit action',async({pa
  await page.mouse.down();await page.mouse.move(to!.x+to!.width/2,to!.y+to!.height/2,{steps:15});
  await page.mouse.move(to!.x+to!.width/2+2,to!.y+to!.height/2);await page.mouse.up();
  await expect(page.getByTestId('cart-total')).toHaveText('合計 $19');
- await expect(page.getByRole('button',{name:'確認結帳'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'確認結帳'})).toBeEnabled();
  await page.getByRole('button',{name:'推薦替代商品'}).click();
  expect((await save(page)).run.trading.receipts[0]).toMatchObject({mode:'substitute',rating:'滿意',subtotal:19,tip:0});
 });
-test('wrong item cannot sell; reject retains stock and money',async({page})=>{
+test('reject retains stock and money even with wrong item',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);const before=await save(page);
- await scan(page,'crackers');await expect(page.getByRole('button',{name:'確認結帳'})).toBeDisabled();
+ await scan(page,'crackers');await expect(page.getByRole('button',{name:'確認結帳'})).toBeEnabled();
  await expect(page.getByRole('button',{name:'推薦替代商品'})).toBeDisabled();
  await expect(page.getByRole('button',{name:'部分成交'})).toBeDisabled();
  await page.getByRole('button',{name:'拒絕訂單'}).click();
@@ -79,7 +79,7 @@ test('v2 migration preserves inventory, supplier and money',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const v3=await save(page);const legacy={...v3,version:2,run:{...v3.run}};delete legacy.run.trading;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});await resume(page);
- const after=await save(page);expect(after.version).toBe(3);expect(after.run.inventory).toEqual(v3.run.inventory);
+ const after=await save(page);expect(after.version).toBe(4);expect(after.run.inventory).toEqual(v3.run.inventory);
  expect(after.run.supplier).toEqual(v3.run.supplier);expect(after.run.money).toBe(v3.run.money);expect(after.run.trading).toEqual(v3.run.trading);
 });
 test('corrupt cart cannot be resumed or overwritten silently',async({page})=>{
@@ -115,4 +115,34 @@ test('domain deterministic daily orders and prices',()=>{
   const t=generateTradingDay(42,day);expect(t).toEqual(generateTradingDay(42,day));expect(t.orderIds.length).toBe(day+3);
   for(const p of products)expect(t.prices[p.id]).toBe(p.baseSale);
  }
+});
+
+test('wrong item checkout sells within budget, angry dialogue and persistence',async({page})=>{
+ await start(page);await buy(page,'餅乾');await open(page);const before=await save(page);
+ await scan(page,'crackers');await page.getByRole('button',{name:'確認結帳'}).click();
+ const after=await save(page);expect(after.run.money).toBe(before.run.money+16);expect(after.run.inventory.items).toEqual([]);
+ expect(after.run.trading.receipts[0]).toMatchObject({mode:'wrong',rating:'不滿意',subtotal:16,tip:0,cost:before.run.inventory.items[0].totalCost});
+ await expect(page.getByTestId('angry-dialogue')).toContainText('不是要這些東西');
+ await resume(page);expect(await save(page)).toEqual(after);await expect(page.getByTestId('angry-dialogue')).toBeVisible();
+});
+test('over budget still resolves checkout with anger but no payment',async({page})=>{
+ await start(page);await buy(page,'魚肉罐頭');await open(page);const before=await save(page);
+ await scan(page,'fish');await page.getByRole('button',{name:'確認結帳'}).click();
+ const after=await save(page);expect(after.run.money).toBe(before.run.money);expect(after.run.inventory).toEqual(before.run.inventory);
+ expect(after.run.trading.receipts[0]).toMatchObject({mode:'overBudget',rating:'不滿意',subtotal:0,tip:0,cost:0});
+ await expect(page.getByTestId('angry-dialogue')).toContainText('超過我的預算');await resume(page);expect(await save(page)).toEqual(after);
+});
+test('reference layout order, category tabs and cart icons',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await start(page);await buy(page,'瓶裝水');await open(page);
+ const positions=await page.evaluate(()=>['customer-scene','register','category-tabs','shelf-wall'].map(id=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect().top));
+ expect(positions).toEqual([...positions].sort((a,b)=>a-b));await page.getByRole('button',{name:'飲品',exact:true}).click();
+ await expect(page.getByTestId('shelf-water')).toBeVisible();await expect(page.getByTestId('shelf-fish')).toHaveCount(0);
+ await scan(page,'water');await expect(page.getByTestId('scan-drop').locator('svg')).toHaveCount(1);await expect(page.getByTestId('cart-total')).toHaveText('合計 $16');
+ await page.getByRole('button',{name:'退回 瓶裝水'}).click();await expect(page.getByTestId('cart-total')).toHaveText('合計 $0');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+});
+test('existing v3 save migrates without resetting orders, cart or balance',async({page})=>{
+ await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const v4=await save(page);
+ await page.evaluate(({key,v4})=>localStorage.setItem(key,JSON.stringify({...v4,version:3})),{key,v4});
+ await resume(page);expect(await save(page)).toEqual(v4);await expect(page.getByTestId('cart-total')).toHaveText('合計 $16');
 });
