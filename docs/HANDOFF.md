@@ -1,12 +1,14 @@
-# 最新交接｜GDD V1.0 / DEV-00
-日期 2026-12-11。Repository SyzDesignLab/apocalypse-mart（公開）。分支 dev/DEV-00-initialization；main 起始提交 d2f9b0f2ce5f74740622fdb05b233b81b9ced9ca；框架提交 5445e66d6ab7125827212bbca31358bfccdf0a6a。
-本批：正式企劃、決策、開發路線、測試與數值文件；TypeScript/Vite 灰盒入口、直式 CSS、集中初始設定、五階段靜態顯示。沒有經營或塔防操作，狀態管理／存檔留 DEV-01。
-實測：遠端五個檔案與本機 Git blob SHA 相符；Node 22.16.0、系統 TypeScript 5.8.3 型別檢查通過；編譯後 Node DOM stub 斷言通過。Chromium 320×568、390×844、1440×900，以編譯後 JS/CSS 內嵌測試通過（非 Vite 產物），無水平溢出、畫面水平置中、無 console/page error。320×568 高度 738，需垂直捲動，正式 HUD 待 DEV-01/13 階段規格。
-阻礙：本環境不能解析外部套件站，npm install --offline ENOTCACHED；npm run build 失敗 vite: not found。localhost HTTP 被環境阻擋；未完成 Vite dev/preview、指定 TS 5.9.3、正式建置、lockfile、部署；不可宣稱 DEV-00 完整驗收或已可玩。
-下一步：核對 HEAD、PR；有網路的 Node 22 環境安裝，提交 lockfile、執行指定版本 typecheck/build/dev/preview、確認手機/桌機；DEV-00 驗收後 DEV-01 狀態管理、直式操作框架、分階段存檔。企劃模式改為 07 時依 GDD 提案，不直接改程式。DEV-07 起等待對應企劃確認。
-新對話指令：連接 SyzDesignLab/apocalypse-mart，核對 main、dev/DEV-00-initialization、PR 及最新 HEAD；讀 AGENTS.md、docs/GDD.md、DECISIONS.md、HANDOFF.md、DEVELOPMENT_ROADMAP.md、TEST_CHECKLIST.md、BALANCE.md、CHANGELOG.md。維持 V1.0 及 6/15 決策，先完成 DEV-00 尚未通過的驗收，再做 DEV-01；每批測試、記錄、更新交接，回覆末附最新交接指令。
-
-## GitHub Actions 補充驗證
-Draft PR #1：https://github.com/SyzDesignLab/apocalypse-mart/pull/1
-CI 檢查提交 d98ca4441964dd68bd7ecf115e80a237ffafc1f2，run 48811880058：https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48811880058
-狀態 completed/success，build job 中 npm install、npm run typecheck（指定 TS 5.9.3）、npm run build（指定 Vite 7.2.2）、test -f dist/index.html 均成功。先前本機依賴阻礙已由 CI 驗證正式建置，非程式建置失敗；此紀錄補充上方歷史記載。尚未提交 package-lock.json、未驗證實際 Vite dev/preview 與正式產物瀏覽器執行、未部署或合併。DEV-00 文件與框架已完成、正式建置通過；最後驗收仍需補齊。新對話先核對 PR #1 最新 HEAD 與 CI；完成剩餘驗收再進 DEV-01。
+# 永久交接｜GDD V1.0 / DEV-00
+日期：2026-12-11。Repository SyzDesignLab/apocalypse-mart（公開）。
+工作分支 dev/DEV-00-initialization，PR #1 https://github.com/SyzDesignLab/apocalypse-mart/pull/1，main 尚未合併本批。讀取最新 HEAD 與 PR 判定實際狀態，不以此處靜態 SHA 為準。
+企劃 6/15，下一企劃 07；工作模式程式開發。最新使用者工程決策見 DECISIONS.md、AGENTS.md；手動 Merge 閘門、React、分層、每次實作更新本檔、人工測試與待辦回報、不再重複長篇交接指令。
+## 本次計畫與實作
+範圍：DEV-00 React 遷移，不新增玩法。採 React/React DOM、TSX、Vite React plugin；拆分 app、layout、store feature、styles、config；新增架構文件及 Playwright 驗收。保留既有五階段靜態呈現、$300 暫定、7 日、灰盒；不做 DEV-01 狀態及存檔。
+驗收：依賴安裝、typecheck、build、dev/preview 瀏覽器與手機/桌機版面、無錯誤，人工清單見 TEST_CHECKLIST.md。風險：套件依賴、鎖定檔及 CI；小螢幕允許垂直捲動。
+## 實際狀態
+React 遷移提交待 GitHub Actions 驗證；上一版非 React CI run 48811880058 通過，不能視為此次 React 驗收。原先本機套件網路受限；改由 CI 執行。
+尚未提交 package-lock.json；CI 會提供鎖定檔及 dist 成果供下載，後續需實際回存鎖定檔或明示阻礙。尚未部署。
+## 使用者待辦
+待 CI 通過且 PR 可合併後，依 TEST_CHECKLIST.md 驗收，親自 Merge PR #1；不需自行寫程式。若發現錯誤，在同一 PR 修正，禁止先開 DEV-01。
+## 下一步
+只在 GitHub 確認 PR #1 merged 且 main 含此批成果之後，從 main 建 DEV-01 分支；先讀 AGENTS.md、GDD.md、DECISIONS.md、ARCHITECTURE.md、DEVELOPMENT_ROADMAP.md、TEST_CHECKLIST.md、BALANCE.md、CHANGELOG.md。狀態管理、本機存檔與直式可操作框架屬 DEV-01。DEV-07 起待對應企劃確認。

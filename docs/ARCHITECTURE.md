@@ -1,0 +1,20 @@
+# 程式架構｜React + TypeScript + Vite
+## 現有目錄（DEV-00）
+- src/main.tsx：唯一 React 啟動入口，不含遊戲規則。
+- src/app/App.tsx：組合畫面及未來應用層流程。
+- src/components/layout/：共用版面、狀態與階段顯示。
+- src/features/store/components/：商店場景相關元件。
+- src/config/game.ts：集中設定，暫定數值標記。
+- src/styles/：全域 CSS；特定功能樣式隨功能放置。
+- tests/e2e/：瀏覽器驗收測試。
+- public/assets/：按素材類別管理靜態檔，未開始正式美術。
+- docs/：企劃、決策、交接、測試、平衡、架構。
+## 未來按批次建立（不是已實作）
+- src/domain/：純 TypeScript 遊戲規則、型別與狀態轉移；不依賴 React、DOM、LocalStorage。
+- src/state/：狀態管理與 React 接合。
+- src/services/storage/：存檔及版本驗證。
+- src/features/{procurement,inventory,checkout,economy,market,processing,construction,defense,combat,roguelite}/：各功能的元件、hooks、功能資料，依批次建立。
+- src/data/：商品、顧客、事件、設備等可調設定；按領域分類。
+- tests/unit/：純規則測試。
+## 原則
+畫面不自行修改金錢、庫存或判定勝負；規則集中於 domain/state。共用元件才抽到 components；功能專屬元件留在 features；元件 PascalCase，純邏輯與設定 camelCase。先以 React 內建能力滿足需求，不先加 Redux、路由、後端或大型引擎。Canvas 戰鬥待相應階段。不為未定案功能製造空殼或假操作。

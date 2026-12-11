@@ -72,4 +72,5 @@
 長期成長、UI/UX、美術風格與素材規格、MVP 範圍皆未定。
 
 ## 技術方向
-TypeScript + Vite + HTML/CSS；戰鬥階段再 Canvas；LocalStorage 存檔；商品、設備、顧客、事件、增益採資料驅動；手機觸控優先。不需伺服器、多人連線、複雜後端。DEV-00 先灰盒；未定功能不實作。
+React + TypeScript + Vite + HTML/CSS；戰鬥階段再 Canvas；LocalStorage 存檔；商品、設備、顧客、事件、增益採資料驅動；手機觸控優先。不需伺服器、多人連線、複雜後端。DEV-00 先灰盒；未定功能不實作。
+工程規範更新：依 AGENTS.md 與 ARCHITECTURE.md 分層；每批使用者手動合併 PR 後方可進下一批；每次實作更新 HANDOFF.md，不再重複輸出長篇交接指令。遊戲企劃 01–06 不變。

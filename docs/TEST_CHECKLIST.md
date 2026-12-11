@@ -25,3 +25,16 @@
 - [ ] 正式 Vite dev/preview 與正式產物瀏覽器測試。
 - [ ] 提交 package-lock.json。
 CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48811880058。上方本機阻礙為歷史紀錄，正式建置已由 CI 通過。
+
+## DEV-00 React 遷移（本次驗收）
+舊版通過紀錄只代表舊版，不得沿用為 React 結果。
+- [ ] CI 安裝、指定版本 typecheck、build、dist/index.html。
+- [ ] Playwright Chromium：dev 與 preview 伺服器、320×568、390×844、1440×900；標題、$300、第 1/7 日、五階段、清晨高亮、無水平溢出、水平置中、無 page error/console error。
+- [ ] package-lock.json 提交，後續 npm ci 可重現。
+### 使用者人工驗收
+使用 GitHub PR #1 對應分支下載 ZIP，解壓後在資料夾終端（Node 22.12+）執行 npm install（有 lockfile 改 npm ci）、npm run dev，開啟終端顯示網址。若需驗證正式版，npm run build 後 npm run preview。
+1. 桌機開啟：畫面置中、繁中標題、金錢 $300（暫定）、第 1/7 日，清晨高亮，五階段正確。
+2. F12 → 裝置工具列（Ctrl+Shift+M）→ 設 390×844 及 320×568：無水平捲軸、文字不截斷；短視窗可垂直捲動。
+3. 重新整理：靜態初始畫面正常，無白屏；此批沒有存檔或玩法，無需測這些。
+4. F12 Console：無紅色程式錯誤。
+5. CI 通過且人工驗收無問題後，使用者親自 Merge PR #1。若失敗，回報截圖及尺寸；助手留在同批修正。

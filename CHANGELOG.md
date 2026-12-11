@@ -7,3 +7,8 @@
 - 不包含存檔、採購、販售、加工、塔防或完整七日循環；尚未完整驗收。
 
 - GitHub Actions run 48811880058（d98ca4441964dd68bd7ecf115e80a237ffafc1f2）依賴安裝、指定版本型別檢查、Vite build 與 dist/index.html 均通過；正式產物瀏覽器測試及 lockfile 未完成。PR #1 為草稿。
+
+## DEV-00 React 修訂 — 2026-12-11
+- 使用者指定 React、分層分類、每批手動 Merge、永久交接與人工測試回報。
+- 改為 TSX React 元件、Vite React plugin、分類目錄；保留原灰盒規格，未新增玩法。
+- 新增 Playwright dev/preview 瀏覽器檢查及 CI 產物；此次結果待驗證。
