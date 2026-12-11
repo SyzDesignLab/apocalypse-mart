@@ -8,3 +8,7 @@ Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07。程式
 新增 12 商品、供應商、商品分類、單/批購買、有限供應、價格波動、倉庫與成本、v2 遷移、存檔保護、純函式及 E2E；未開放販售/棄置/倉庫升級。新舊資料遷移與每日供應先保存，測試結果及 Pages 待確認。無新增依賴或正式企劃決策。使用者手動驗收與 Merge 前不得進 DEV-03。
 
 初次 CI 48822184191：npm ci 通過，TypeScript 存檔驗證型別收窄失敗（TS2339/TS18046），後續步驟未執行。已修正欄位型別及 offers 區域變數，待完整重測。
+
+## 最新實測與交付
+PR #3 https://github.com/SyzDesignLab/apocalypse-mart/pull/3 。CI 48822411893（1b987a8c683106a0981d0c937b7395f26df58398）completed/success：npm ci、typecheck、Vite build、44 項 Playwright（dev/preview 各22；24項回歸+20項新增）、Pages 部署、公開 HTML 與 build-info commit 核對均通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48822411893 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。初次 TypeScript 錯誤已修正。此後僅補記文件，程式不變；合併前核對最新 HEAD CI 綠燈。使用者待辦：直接網頁依 TEST_CHECKLIST.md 人工驗收，確認後親自 Merge PR #3；不下載、不安裝。若錯誤留本 PR 修正。DEV-03 僅在 PR #3 merged 且 main 含成果後開始，櫃台、分類、訂單與結帳。GDD V1.0（6/15）不變。
+限制：所有 12 種商品、初始空庫存及價格/供應數值為暫定工程選擇，無實戰平衡結論；零數量釋放/每級+5 為已測純函式，玩家販售/升級未開放。當日供應驗證依 seed、當前商品資料及供應參數，之後改動商品 ID、順序、價格或生成參數前需設計相容遷移，不能讓有效舊檔變壞檔。v1 遷移保留原日期/金錢/階段及永久資料，新增空庫存與當日供應。無跨裝置同步或多分頁原子鎖。
