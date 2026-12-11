@@ -16,3 +16,6 @@
 
 ## Pages 設定後驗證（2026-12-11）
 使用者截圖確認 Pages Source 已保存為 GitHub Actions。CI 48815315235 初次 build/E2E/Pages artifact 通過，deploy 404（當時 Pages 未啟用）；設定後已重新執行失敗工作，最新 deploy job 150092811711 仍 failure、無 steps/logs（讀取日誌 404）。尚無法證實失敗原因；優先核對 Settings → Environments → github-pages 的 deployment branch policy 是否允許 dev/DEV-00-initialization（未來 dev/**）及 main。線上網址未驗證，不可要求 Merge；使用者不需下載或安裝。下一步：確認環境分支設定，重試部署並核對 build-info.json，成功後提供線上人工測試及 PR #1 手動 Merge。
+
+## 最新部署與交付（覆蓋先前阻礙）
+使用者截圖確認 github-pages environment No restriction 已保存；CI run 48816391366 對提交 4268470b285cc57f18a83e300d1bbcc190e277c6 完成 build、六項 E2E、Pages artifact、deploy，均 success；部署日誌 job 150094016511 回報 Reported success 與 https://syzdesignlab.github.io/apocalypse-mart/ 。CI：https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48816391366 。助手的網頁讀取工具無法讀取公開頁面及 build-info.json，故外部 HTTP 與版本戳仍待人工確認；不聲稱已完成公開網頁目視驗收。此後僅更新交接文件，遊戲程式不變。使用者直接開網址，確認標題、$300、第1/7日、五階段、桌機置中、手機無溢出及刷新；無錯誤且最新 CI 通過後親自 Merge PR #1。若白屏/404 回報截圖，同批修正。不得提前進 DEV-01。無需下載或安裝。
