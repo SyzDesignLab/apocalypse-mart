@@ -10,3 +10,6 @@ DEV-00：使用者七項人工驗收勾選完成，PR #1 已 merged，main 70c2b
 下一步：實作並測試，更新本檔及 TEST_CHECKLIST、ARCHITECTURE、CHANGELOG、README。使用者只用網頁驗收，Merge 後才進 DEV-02。
 ## 已實作（待 CI）
 新增 domain/session、services/storage、state hook、menu/session 元件；更新 App、HUD、CSS、E2E、文件。手動五階段、七日上限不判勝負、LocalStorage v1、永久及當局資料分區、重開確認、錯誤/舊分頁保護；沒有新增正式玩法決策。自動測試及部署待驗證，禁止提前 Merge。
+
+## 實際驗收結果與交付
+PR #2：https://github.com/SyzDesignLab/apocalypse-mart/pull/2 。CI 48819579646（fe3191bdca1b4b5d07c133f4de02d751223e8af5）completed/success：npm ci、typecheck、Vite build、24 項 Playwright（dev/preview 各12項，24 passed）、GitHub Pages deploy 與公開 HTML / build-info commit 核對全部通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48819579646 。線上測試 https://syzdesignlab.github.io/apocalypse-mart/ 。本次補記僅文件，程式不變；合併前核對最新 HEAD CI 綠燈。使用者待辦：直接開網頁依 TEST_CHECKLIST.md 驗收，成功後親自 Merge PR #2；不下載、不安裝。若錯誤回報截圖及階段，在本 PR 修正。人工驗收仍待完成。技術限制：LocalStorage 同瀏覽器，無雲端同步；比對舊值不是多分頁原子鎖；未定案的正式勝負及隨機結果尚未實作。DEV-02 只在 PR #2 merged 且 main 含成果後開始，採購、商品與倉庫。GDD V1.0（6/15）不變。

@@ -52,3 +52,9 @@ React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwri
 ## DEV-01 驗收（待 CI）
 DEV-00 七項人工驗收勾選完成、PR #1 merged。DEV-01 dev/preview 各12項：三尺寸、逐階段刷新、跨日、七日上限、新局確認及永久保留、三種無效存檔、寫入失敗、舊分頁衝突、讀取失敗。
 人工：開既有網址；無存檔時繼續不可按，開始後 $300、第1/7日、清晨；依序手動推進，刷新按繼續驗證恢復，深夜確認才跨日；返回選單繼續；新局取消再確認；手機無水平溢出；可測第7日止於流程測試結束。無需下載安裝。未實作隨機結果、採購、顧客、戰鬥、勝負。
+
+### DEV-01 實測結果
+- [x] CI 48819579646 npm ci、typecheck、build、dist。
+- [x] Playwright 24 passed：dev/preview 各12項。
+- [x] Pages 部署及公開 HTML、build-info commit 核對成功（fe3191bdca1b4b5d07c133f4de02d751223e8af5）。
+- [ ] 使用者線上人工驗收及親自 Merge PR #2；最新文件提交後的 CI 須綠燈。

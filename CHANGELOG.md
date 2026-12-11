@@ -19,3 +19,4 @@
 
 ## DEV-01
 - DEV-00 PR #1 merged；新增主選單、五階段灰盒切換、七日上限、LocalStorage v1 存檔、重開確認及錯誤保護。無新增依賴；CI 待確認。
+- DEV-01 CI 48819579646 success：24 E2E、正式 build、Pages 及公開版本戳驗證成功。待使用者人工驗收及 Merge PR #2。
