@@ -20,3 +20,8 @@
 畫面不自行修改金錢、庫存或判定勝負；規則集中於 domain/state。共用元件才抽到 components；功能專屬元件留在 features；元件 PascalCase，純邏輯與設定 camelCase。先以 React 內建能力滿足需求，不先加 Redux、路由、後端或大型引擎。Canvas 戰鬥待相應階段。不為未定案功能製造空殼或假操作。
 ## 線上預覽
 GitHub Actions 建置與 E2E 成功後，受信任 dev/** 與 main push 以 GitHub Pages artifact 部署靜態 dist；PR 事件只測試，使用者手動 Merge 閘門不變。build-info.json 用來比對線上 commit/ref。公開測試站不等於正式發布，不放敏感資料；同站預覽更新需注意未來存檔版本相容。
+## DEV-01 分層
+- domain/session.ts：純型別及階段轉移、七日測試上限、永久/當局資料。
+- services/storage/gameSave.ts：LocalStorage schema v1、欄位驗證、同步寫入及舊值比對（非原子跨分頁鎖）。
+- state/useGameSession.ts：先寫入成功才更新 React 畫面，讀取不覆蓋。
+- features/menu、features/session：主選單、流程操作；手動推進僅灰盒。

@@ -16,3 +16,6 @@
 - CI 48812916888 成功（Ubuntu 24.04）：React build、dev/preview Chromium 六項 E2E 全通過。取回真實 package-lock.json、改用 npm ci；待最終 CI 驗證與使用者 Merge。
 - 最終鎖定檔 CI 48814122554 成功。
 - 使用者指定人工驗收不下載、不安裝，改 GitHub Pages 線上驗收；新增 CI Pages 部署及 build-info.json，待部署確認。
+
+## DEV-01
+- DEV-00 PR #1 merged；新增主選單、五階段灰盒切換、七日上限、LocalStorage v1 存檔、重開確認及錯誤保護。無新增依賴；CI 待確認。
