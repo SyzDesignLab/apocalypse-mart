@@ -1,12 +1,14 @@
 # 驗收清單
-## DEV-00
-- [ ] npm install 成功並提交 lockfile。
-- [ ] npm run typecheck 成功。
-- [ ] npm run build 成功且 dist/index.html 存在。
-- [ ] npm run dev 與 preview 可開啟。
-- [ ] 320x568、390x844、桌機視窗，無水平溢出、可捲動，桌面置中。
-- [ ] 顯示繁中標題、初始 $300（暫定）、第 1/7 日及五階段；未定功能沒有假操作。
-- [ ] 瀏覽器 console 無錯誤。
+## DEV-00（2026-12-11）
+- [x] 五個測試來源檔案 Git blob SHA 與遠端一致：src/main.ts、src/config/game.ts、src/style.css、tsconfig.json、package.json。
+- [x] Node 22.16.0、系統 TypeScript 5.8.3：npm run typecheck 通過；非指定 5.9.3。
+- [x] 編譯後 JS 以 Node DOM stub 測試：標題、$300（暫定）、第 1/7 日、五階段、僅第一階段高亮、無假按鈕。
+- [x] Chromium 內嵌編譯後 JS/CSS 測試 320×568、390×844、1440×900，無水平溢出、水平置中、無 console/page error；320×568 需垂直捲動（738 px 高）。
+- [ ] npm install 成功並提交 lockfile。實測 npm install --offline --ignore-scripts --no-audit --no-fund：ENOTCACHED。
+- [ ] 使用 package.json 指定版本執行 npm run typecheck。
+- [ ] npm run build 成功且 dist/index.html 存在。實測失敗：vite: not found（依賴未安裝）。
+- [ ] npm run dev 與 preview 可開啟。localhost HTTP 測試遭環境 ERR_BLOCKED_BY_ADMINISTRATOR，未能驗證 Vite 伺服器。
+- [ ] 正式 Vite 產物實際瀏覽器測試。
 ## DEV-01（未開始）
 - [ ] 存檔與恢復各階段，版本驗證，損壞檔案處理；隨機結果不可因重讀改變。
 ## 後續回歸測試（未開始）
