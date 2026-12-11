@@ -1,15 +1,6 @@
-# 永久交接｜GDD V1.0 / DEV-01
-日期：2026-12-11。Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07。程式開發。
-DEV-00：使用者七項人工驗收勾選完成，PR #1 已 merged，main 70c2bd83ca3795d3753744338807a8725da02dd7；Pages 成功紀錄 48816391366。
-本批分支 dev/DEV-01-game-state，從已合併 main 建立；不代 Merge。
+# 永久交接｜GDD V1.0 / DEV-02
+Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07。程式開發。DEV-01 十項人工驗收勾選完成，PR #2 已 merged；main 299ec2c4120a12b65c17d0a126cafea2266ebd62。工作分支 dev/DEV-02-procurement。不得代 Merge。
 ## 開工計畫
-範圍：React 主選單、開始/繼續、返回選單、直式 HUD、清晨→白天→黃昏→夜晚→深夜的手動測試流程、深夜確認進次日、七日停止（非通關）；LocalStorage 每次有效轉移同步保存；永久與當局資料分區；版本/欄位驗證、損壞/未支援版本及寫入失敗處理；新局覆蓋需確認。保留 $300 暫定，不增加交易或戰鬥。
-純 domain 型別/轉移、services/storage、state hook、features/menu、features/session 與現有 layout 分離。使用現有 React/TS/Vite/Playwright，無新依賴。
-驗收：首次開始、每階段重載繼續、回主選單、深夜跨日、七日上限、重開保留永久資料、錯誤存檔不靜默覆蓋、寫入失敗不推進、三尺寸 layout、dev/preview 自動化、Pages 部署。正式顧客與夜戰推進、財務勝負、隨機事件留後批；本批手動跳階段明示僅測試。未實作隨機結果故不聲稱已測試防重抽。
-風險：同來源 LocalStorage 跨版本/分頁，不支援多分頁同步；異常資料保留原始值直到明確確認重開；瀏覽器清除資料會失去存檔。
-下一步：實作並測試，更新本檔及 TEST_CHECKLIST、ARCHITECTURE、CHANGELOG、README。使用者只用網頁驗收，Merge 後才進 DEV-02。
-## 已實作（待 CI）
-新增 domain/session、services/storage、state hook、menu/session 元件；更新 App、HUD、CSS、E2E、文件。手動五階段、七日上限不判勝負、LocalStorage v1、永久及當局資料分區、重開確認、錯誤/舊分頁保護；沒有新增正式玩法決策。自動測試及部署待驗證，禁止提前 Merge。
-
-## 實際驗收結果與交付
-PR #2：https://github.com/SyzDesignLab/apocalypse-mart/pull/2 。CI 48819579646（fe3191bdca1b4b5d07c133f4de02d751223e8af5）completed/success：npm ci、typecheck、Vite build、24 項 Playwright（dev/preview 各12項，24 passed）、GitHub Pages deploy 與公開 HTML / build-info commit 核對全部通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48819579646 。線上測試 https://syzdesignlab.github.io/apocalypse-mart/ 。本次補記僅文件，程式不變；合併前核對最新 HEAD CI 綠燈。使用者待辦：直接開網頁依 TEST_CHECKLIST.md 驗收，成功後親自 Merge PR #2；不下載、不安裝。若錯誤回報截圖及階段，在本 PR 修正。人工驗收仍待完成。技術限制：LocalStorage 同瀏覽器，無雲端同步；比對舊值不是多分頁原子鎖；未定案的正式勝負及隨機結果尚未實作。DEV-02 只在 PR #2 merged 且 main 含成果後開始，採購、商品與倉庫。GDD V1.0（6/15）不變。
+範圍：清晨單一供應商、五類商品資料（12 種暫定灰盒）、每日有限供應與 ±10% 進價波動（整數取整）、基礎售價不變；立即進貨、同一資金池、逐件透支判定、庫存種類上限 10、每級 +5 的容量純函式、同種堆疊、零數量釋放、成本帳面紀錄。批量購買只成交合法件數且顯示結果。倉庫唯讀跨階段，升級操作留 DEV-07、販售留 DEV-03、完整財務留 DEV-04、市場消息/預測留 DEV-05。無一般效期。
+存檔 schema v2：當局 seed、供應清單、庫存；新局及次日清晨先生成再同步保存；v1 相容遷移使用舊資料固定 hash seed，在繼續時先寫入 v2 才進入畫面，保留當局與永久資料；v2 嚴格驗證。隨機只在新局/跨日生成，不因刷新或返回選單變更。無新增依賴。集中商品參數於 src/data/products.ts，純 domain procurement/inventory，feature components，storage migration，測試與文件。
+驗收：DEV-01 回歸、採購限制/供應耗盡/跨日/存檔/10種上限/批量透支/v1 遷移/損壞 v2/成本、手機桌機；CI 及 Pages 版本核對。商品種類、成本、價格、供應量、初始空庫存均為暫定工程測試值，非正式平衡。沒有新增正式企劃決策。使用者只需線上測試後手動 Merge，未合併不得進 DEV-03。
