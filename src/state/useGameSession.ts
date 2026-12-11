@@ -58,7 +58,7 @@ export function useGameSession() {
     if(previous.kind!=='valid'||previous.save.run.trading.index!==orderIndex)return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:result.run}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −);
+    if(commit({...previous.save,run:result.run}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −$'+cashPenalty(result.receipt):'｜收入 $'+(result.receipt.subtotal+result.receipt.tip)));
     else setNotice('');
   }
   function advance() {
@@ -71,30 +71,4 @@ export function useGameSession() {
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
   return {loaded,screen,error,notice,buy,confirmPurchase,scan,checkout,startNew,resume,advance,returnToMenu};
-}
-+cashPenalty(result.receipt):'｜收入 );
-    else setNotice('');
-  }
-  function advance() {
-    setNotice('');
-    const previous=current.current;
-    if(previous.kind!=='valid'||previous.save.run.finished)return;
-    if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
-    commit({...previous.save,run:advanceRun(previous.save.run)});
-  }
-  function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,scan,checkout,startNew,resume,advance,returnToMenu};
-}
-+(result.receipt.subtotal+result.receipt.tip)));
-    else setNotice('');
-  }
-  function advance() {
-    setNotice('');
-    const previous=current.current;
-    if(previous.kind!=='valid'||previous.save.run.finished)return;
-    if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
-    commit({...previous.save,run:advanceRun(previous.save.run)});
-  }
-  function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,scan,checkout,startNew,resume,advance,returnToMenu};
 }
