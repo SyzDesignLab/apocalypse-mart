@@ -4,7 +4,10 @@
 直式 2D 模擬經營 × 合成塔防 × Roguelite 網頁遊戲。
 目前：GDD V1.0（6/15），DEV-00 React 灰盒框架，尚非可玩七日原型。
 
-## 本機啟動
+## 使用者線上驗收
+使用瀏覽器直接開啟已確認的 GitHub Pages 測試網址（預計 https://syzdesignlab.github.io/apocalypse-mart/；部署狀態以 HANDOFF.md 為準）。無需下載、安裝或終端指令。
+
+## 開發者本機指令（非使用者驗收要求）
 需要 Node.js 22 LTS（至少 22.12）與 npm。
 ```sh
 npm install
@@ -14,7 +17,7 @@ npm run build
 npm run preview
 ```
 開發伺服器網址以終端輸出為準；build 產出 dist/。
-尚未部署 GitHub Pages。首次安裝需要網路；有 package-lock.json 時改用 npm ci。
+開發與自動測試由 GitHub Actions 處理；已提交 package-lock.json。線上部署狀態見 HANDOFF.md。
 
 ## 文件
 - [程式架構](docs/ARCHITECTURE.md)

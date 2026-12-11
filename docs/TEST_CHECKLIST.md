@@ -31,13 +31,8 @@ CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/
 - [ ] CI 安裝、指定版本 typecheck、build、dist/index.html。
 - [ ] Playwright Chromium：dev 與 preview 伺服器、320×568、390×844、1440×900；標題、$300、第 1/7 日、五階段、清晨高亮、無水平溢出、水平置中、無 page error/console error。
 - [ ] package-lock.json 提交，後續 npm ci 可重現。
-### 使用者人工驗收
-使用 GitHub PR #1 對應分支下載 ZIP，解壓後在資料夾終端（Node 22.12+）執行 npm install（有 lockfile 改 npm ci）、npm run dev，開啟終端顯示網址。若需驗證正式版，npm run build 後 npm run preview。
-1. 桌機開啟：畫面置中、繁中標題、金錢 $300（暫定）、第 1/7 日，清晨高亮，五階段正確。
-2. F12 → 裝置工具列（Ctrl+Shift+M）→ 設 390×844 及 320×568：無水平捲軸、文字不截斷；短視窗可垂直捲動。
-3. 重新整理：靜態初始畫面正常，無白屏；此批沒有存檔或玩法，無需測這些。
-4. F12 Console：無紅色程式錯誤。
-5. CI 通過且人工驗收無問題後，使用者親自 Merge PR #1。若失敗，回報截圖及尺寸；助手留在同批修正。
+### 使用者人工驗收（線上）
+不下載、不安裝、不執行終端指令。待 GitHub Pages 部署成功、核對版本後，直接用手機與電腦瀏覽器開啟助手提供的線上測試網址。確認標題、$300（暫定）、第 1/7 日、五階段與清晨高亮；桌機置中、手機無水平溢出或文字截斷；重新整理正常。短視窗可垂直捲動。發現錯誤回報截圖及裝置。CI 與人工驗收完成後親自 Merge PR #1。
 
 React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwright 瀏覽器安裝失敗（Ubuntu 26.04 不相容），E2E 未執行。修正 CI runner 為 Ubuntu 24.04 後重新驗證。
 
@@ -45,5 +40,11 @@ React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwri
 - [x] CI 48812916888 依賴安裝、指定版本 typecheck、build、dist。
 - [x] Playwright dev/preview 三尺寸共六項通過；無頁面錯誤、水平溢出，置中、標題、資金、天數、階段及刷新正常。
 - [x] 從該次 CI 取回實際生成的 package-lock.json 並提交。
-- [ ] 最終提交 npm ci 與完整 CI 再驗證。
+- [x] 最終提交 npm ci 與完整 CI 再驗證：48814122554 success。
 - [ ] 使用者人工驗收（灰盒，沒有可玩功能）；親自 Merge PR #1。
+
+## 線上部署驗收
+- [ ] GitHub Pages 已啟用且允許開發分支部署。
+- [ ] 當前開發分支 CI 成功、Pages 部署成功。
+- [ ] 線上網頁與 build-info.json 可讀取，commit/ref 與本批版本相符。
+- [ ] 使用者只用瀏覽器人工驗收，親自 Merge。

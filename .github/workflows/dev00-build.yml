@@ -1,7 +1,7 @@
-name: DEV build and browser check
+name: DEV build, browser check and web preview
 on:
   push:
-    branches: ['dev/**']
+    branches: ['dev/**', main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,6 +22,8 @@ jobs:
       - run: test -f dist/index.html
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Stamp exact preview version
+        run: node -e 'require("fs").writeFileSync("dist/build-info.json", JSON.stringify({commit:process.env.GITHUB_SHA,ref:process.env.GITHUB_REF_NAME})+"\n")'
       - uses: actions/upload-artifact@v4
         with:
           name: dev-build
@@ -29,3 +31,26 @@ jobs:
             dist/
             package-lock.json
           if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/dev/') || github.ref == 'refs/heads/main')
+        with:
+          path: dist
+  deploy:
+    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/dev/') || github.ref == 'refs/heads/main')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified build to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

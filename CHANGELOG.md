@@ -14,3 +14,5 @@
 - 新增 Playwright dev/preview 瀏覽器檢查及 CI 產物；此次結果待驗證。
 - React CI 48812698500 正式建置通過；Playwright 不支援 Ubuntu 26.04，固定 Ubuntu 24.04 後重測；新增鎖定檔回存用輸出。
 - CI 48812916888 成功（Ubuntu 24.04）：React build、dev/preview Chromium 六項 E2E 全通過。取回真實 package-lock.json、改用 npm ci；待最終 CI 驗證與使用者 Merge。
+- 最終鎖定檔 CI 48814122554 成功。
+- 使用者指定人工驗收不下載、不安裝，改 GitHub Pages 線上驗收；新增 CI Pages 部署及 build-info.json，待部署確認。
