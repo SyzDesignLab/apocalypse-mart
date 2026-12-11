@@ -16,10 +16,11 @@ export function CheckoutPanel({run,notice,onScan,onCheckout}:Props){
     <div className="customer-scene"><div className="customer-avatar" aria-hidden="true">●</div><div><p className="eyebrow">顧客 {trading.index+1} / {trading.orderIds.length}</p><h2>倖存者的訂單</h2><p data-testid="order-dialogue">{order.dialogue}</p><p>預算 ${order.budget}</p></div></div>
     <button className="action" onClick={()=>setShowHint(v=>!v)} aria-expanded={showHint}>免費提示</button>
     {showHint&&<p className="hint">{hint(trading)}</p>}
+    <div className="scan-zone" data-testid="scan-drop" onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';}} onDrop={e=>{e.preventDefault();onScan(e.dataTransfer.getData('application/x-apocalypse-product'),true);}}>收銀台掃描區｜拖曳商品至此</div>
     <div className="shelf-wall" aria-label="分類貨架">
       {categories.map(category=><section className="shelf-category" key={category}><h3>{category}</h3><div className="shelf-row">{products.filter(p=>p.category===category).map(p=>{
         const left=available(run,p.id);
-        return <button className={'shelf-item'+(left<=0?' empty':'')} key={p.id} type="button" data-testid={'shelf-'+p.id} aria-label={'取貨 '+p.name} disabled={left<=0||trading.cart.length>=gameConfig.checkoutCartLimit} draggable={left>0&&trading.cart.length<gameConfig.checkoutCartLimit} onDragStart={e=>{e.dataTransfer.setData('application/x-apocalypse-product',p.id);e.dataTransfer.effectAllowed='copy';}} onClick={()=>onScan(p.id,true)}>
+        return <button className={'shelf-item'+(left<=0?' empty':'')} key={p.id} type="button" data-testid={'shelf-'+p.id} aria-label={'取貨 '+p.name} disabled={left<=0||trading.cart.length>=gameConfig.checkoutCartLimit} draggable={left>0&&trading.cart.length<gameConfig.checkoutCartLimit} onDragStart={e=>{e.dataTransfer.setData('application/x-apocalypse-product',p.id);e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain',p.id);}} onClick={()=>onScan(p.id,true)}>
           <span className="stock-icon" aria-hidden="true">{left>0?'▣':'□'}</span><strong>{p.name}</strong><small>${trading.prices[p.id]} · {left>0?'剩 '+left:'空貨架'}</small>
         </button>;
       })}</div></section>)}

@@ -16,3 +16,7 @@
 .scanned-list li {display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .scanned-list .action {width:auto;min-height:44px;font-size:.8rem}
 .hint {background:#303a3b;padding:8px;border-radius:4px}
+
+.scan-zone {position:sticky;top:0;z-index:2;min-height:48px;display:grid;place-items:center;background:#d4c7a0;color:#202725;border:2px dashed #64716c;border-radius:8px;padding:8px;text-align:center;font-weight:700}
+.shelf-wall {max-height:280px;overflow-y:auto;overscroll-behavior:contain}
+.shelf-item {user-select:none;-webkit-user-select:none}

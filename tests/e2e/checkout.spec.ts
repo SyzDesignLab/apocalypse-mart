@@ -28,7 +28,14 @@ test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
 });
 test('desktop drag auto scans and substitute requires explicit action',async({page})=>{
  await start(page);await buy(page,'罐裝茶');await open(page);
- await page.getByTestId('shelf-tea').dragTo(page.getByTestId('register'));
+ await page.setViewportSize({width:1440,height:900});
+ await page.getByTestId('scan-drop').scrollIntoViewIfNeeded();
+ await page.getByTestId('shelf-tea').scrollIntoViewIfNeeded();
+ const from=await page.getByTestId('shelf-tea').boundingBox();const to=await page.getByTestId('scan-drop').boundingBox();
+ expect(from).not.toBeNull();expect(to).not.toBeNull();
+ await page.mouse.move(from!.x+from!.width/2,from!.y+from!.height/2);
+ await page.mouse.down();await page.mouse.move(to!.x+to!.width/2,to!.y+to!.height/2,{steps:15});
+ await page.mouse.move(to!.x+to!.width/2+2,to!.y+to!.height/2);await page.mouse.up();
  await expect(page.getByTestId('cart-total')).toHaveText('合計 $19');
  await expect(page.getByRole('button',{name:'確認結帳'})).toBeDisabled();
  await page.getByRole('button',{name:'推薦替代商品'}).click();
