@@ -1,2 +1,27 @@
-# apocalypse-mart
-A cozy post-apocalyptic convenience store management and merge tower defense game.
+# 末日便利商店｜Apocalypse Mart
+世界已經崩壞，但生活仍要繼續。
+
+直式 2D 模擬經營 × 合成塔防 × Roguelite 網頁遊戲。
+目前：GDD V1.0（6/15），DEV-00 灰盒框架，尚非可玩七日原型。
+
+## 本機啟動
+需要 Node.js 22 LTS（至少 22.12）與 npm。
+```sh
+npm install
+npm run dev
+npm run typecheck
+npm run build
+npm run preview
+```
+開發伺服器網址以終端輸出為準；build 產出 dist/。
+尚未部署 GitHub Pages。首次安裝需要網路；待建立並提交 package-lock.json。
+
+## 文件
+- [正式企劃](docs/GDD.md)
+- [決策紀錄](docs/DECISIONS.md)
+- [工作交接](docs/HANDOFF.md)
+- [開發路線](docs/DEVELOPMENT_ROADMAP.md)
+- [測試清單](docs/TEST_CHECKLIST.md)
+- [數值設定](docs/BALANCE.md)
+
+目前使用灰盒素材；不要把畫面占位、文件或預留介面視為完成的玩法。

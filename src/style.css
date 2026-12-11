@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+:root { font-family: system-ui, "Noto Sans TC", sans-serif; color: #f0f0e8; background: #151a1b; font-size: 16px; }
+body { margin: 0; min-width: 0; }
+#app { display: flex; justify-content: center; min-height: 100dvh; }
+.game-shell { display: flex; flex-direction: column; gap: 14px; width: min(100%, 480px); min-height: 100dvh; padding: 16px; background: #242b2d; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.55rem, 6vw, 2rem); margin: 8px 0; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+p { margin: 0 0 8px; line-height: 1.5; }
+.eyebrow, footer { font-size: .75rem; letter-spacing: .07em; color: #b8c0ba; }
+.muted { color: #b8c0ba; }
+.status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border: 1px solid #64716c; padding: 12px; border-radius: 8px; }
+.phases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; gap: 4px; }
+.phases li { text-align: center; font-size: .8rem; padding: 8px 0; background: #303a3b; border-radius: 4px; }
+.phases li[aria-current] { background: #d4c7a0; color: #202725; font-weight: 700; }
+.scene { display: grid; gap: 12px; align-content: center; min-height: 220px; flex: 1; padding: 16px; border: 1px dashed #64716c; background: #1d2526; text-align: center; }
+.shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shelves span { min-height: 84px; border: 2px solid #6f7d75; background: repeating-linear-gradient(to bottom, #343f3c 0 24px, #6f7d75 24px 26px); }
+.counter { padding: 16px 8px; border: 1px solid #6f7d75; background: #343f3c; }
+.panel { padding: 14px; border: 1px solid #64716c; border-radius: 8px; }
+footer { text-align: center; }
+@media (min-width: 600px) { #app { padding: 20px; align-items: center; } .game-shell { min-height: min(850px, calc(100dvh - 40px)); width: min(480px, calc((100dvh - 40px) * 9 / 16)); min-width: min(320px, 100%); border: 1px solid #64716c; border-radius: 12px; } }
