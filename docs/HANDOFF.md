@@ -9,3 +9,6 @@ Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07；程式
 新增 12 項 checkout E2E/規則案例，dev/preview 各跑一次；預計 68 項（44 回歸＋24 新增），待 CI 實際結果。
 首次 CI 48826953073：型別檢查因收銀提示字串被替換操作破壞而失敗；已修正 useGameSession，待重測。未執行 E2E 或部署。
 CI 48827097246：型別與 build 通過；68 項中 66 通過、2 項桌機拖曳掃描失敗。增加靠近貨架的黏性掃描區、限制貨架捲動高度、禁止拖曳文字選取；保留真實滑鼠拖曳測試，待重跑。未部署。
+
+## 最新實測與交付
+PR #4 https://github.com/SyzDesignLab/apocalypse-mart/pull/4 。CI 48827388295（f0802c01a2af110fe1205470376ec6bba8a16514）completed/success：npm ci、typecheck、Vite build、68 項 Playwright（dev/preview 各34；44 回歸＋24 新增）、Pages 部署、公開 HTML 與 build-info commit 核對成功。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48827388295 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。先前字串與拖曳兩項失敗均已修正。最後補記僅文件，遊戲程式不變；核對最新 CI。使用者直接線上驗收，確認後親自 Merge PR #4。DEV-04 只在 PR #4 merged 且 main 含成果後開始。GDD V1.0（6/15）不變。限制：目前手機點擊、桌機拖曳，手機拖曳未實作；特殊劇情、好感/回訪、對話快轉/已讀跳過、折價/贈送/物資包/以物易物尚未接入，按後續批次及已定案方向補齊；財務勝負留 DEV-04/11，市場價格留 DEV-05。每日交易明細僅存當日，跨日重新生成；完整跨日財務帳本留 DEV-04。現行供應/訂單驗證依資料配置，未來調整前須安排相容遷移。暫定值非實戰平衡結果。
