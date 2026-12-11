@@ -17,3 +17,8 @@ PR #4 https://github.com/SyzDesignLab/apocalypse-mart/pull/4 。CI 48827388295�
 
 ## 驗收修正最新實測
 CI 48831226711 對 abed917a9d870a6bdf8f599fea084e5f7deda7fc：npm ci、typecheck、build、76 項測試（原68＋新增8）、Pages 部署及公開版本核對均通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48831226711 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。本次後續文件補記不改程式。PR #4 重新待使用者驗收，需驗證錯誤結帳、生氣文字、超預算處理暫定方案及實際介面與參考圖的視覺對照；自動化測試確認布局順序與操作，不等於像素級美術驗收。生氣台詞目前顯示為上一位顧客反應，末位於摘要；未做獨立生氣人物動畫。未 Merge 不得進 DEV-04。
+
+
+# 最新工作｜GDD V1.1 / DEV-03.1
+PR #4、#5 已由使用者合併，main 3fad44b0ee219c8fa04ba32c90524919381c6a02；企劃 7/15，下一企劃 08。分支 dev/DEV-03-1-commerce，不代 Merge。
+範圍：錯誤直接結帳改為顧客帶走整個未經協商的購物籃、零收入零小費、罰款等於扣除的實際平均庫存成本（整數按 removeStock）；錯誤優先於超預算，能匹配需求但超預算仍拒付，協商替代/部分保留。罰款可令負債加深（非購買）。混合正誤、未協商替代/部分整籃視為錯誤，為待驗收的工程邊界，不冒稱使用者定案。舊 wrong 收據保留歷史不追扣；新增 penalty mode、獨立罰款統計與顯示。採購改商品卡、購物車圖示、獨立確認頁、增減移除、預覽可成交與未成交明細；選購不扣款/入庫/供應，按加入順序逐件套用既有規則，確認原子保存成交後清空選購（未成交明示）；選購存檔可刷新恢復，開始營業前有未結帳購物車須確認捨棄，跨日清空。V5 相容 V1–V4。React 分層：domain checkout/procurement/session、storage、state、feature UI/CSS、tests、文件；不改正式商品價格，不進 DEV-04。驗收既有76項回歸（修訂失效預期）＋購物車持久化、調整、預覽/逐件透支、容量、寫入失敗、懲罰含超預算/負債、舊收據遷移、手機及 Pages。待實作/CI；使用者線上驗收及親自 Merge。
