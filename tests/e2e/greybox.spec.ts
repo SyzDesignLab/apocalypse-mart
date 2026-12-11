@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 const key = 'apocalypse-mart:save';
-const actions = ['測試：開始營業', '測試：提前打烊', '測試：進入夜晚', '測試：結束夜晚'];
+const actions = ['開始營業', '提前打烊', '測試：進入夜晚', '測試：結束夜晚'];
 const names = ['清晨', '白天', '黃昏', '夜晚', '深夜'];
 const active = (page: Page) => page.getByRole('list', { name: '每日階段' }).locator('[aria-current="step"]');
 async function start(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '開始新遊戲' }).click(); }
@@ -32,7 +32,7 @@ test('resume each phase and next day', async ({ page }) => {
   for (let i = 0; i < names.length; i++) {
     await resume(page); await expect(active(page)).toHaveText(names[i]!);
     await expect(page.getByText('第 1 / 7 日', { exact: true })).toBeVisible();
-    if (i < actions.length) await page.getByRole('button', { name: actions[i]! }).click();
+    if (i < actions.length) { if(i===1)page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: actions[i]! }).click(); }
   }
   await page.getByRole('button', { name: '確認，進入下一天' }).click();
   await expect(page.getByText('第 2 / 7 日', { exact: true })).toBeVisible();
@@ -44,7 +44,7 @@ test('resume each phase and next day', async ({ page }) => {
 test('seven-day cap and saved terminal state', async ({ page }) => {
   await start(page);
   for (let day = 1; day <= 7; day++) {
-    for (const action of actions) await page.getByRole('button', { name: action }).click();
+    for (const action of actions) { if(action==='提前打烊')page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: action }).click(); }
     await page.getByRole('button', { name: day === 7 ? '確認，結束流程測試' : '確認，進入下一天' }).click();
   }
   await resume(page); await expect(page.getByRole('heading', { name: '七日流程測試結束' })).toBeVisible();

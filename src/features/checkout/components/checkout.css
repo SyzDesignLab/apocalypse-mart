@@ -1,0 +1,23 @@
+.checkout-panel{display:grid;gap:0;color:#283a33;background:#d9cfb6;border:1px solid #a89b7f;min-width:0}
+.customer-scene{position:relative;min-height:160px;background:linear-gradient(90deg,transparent 49%,#d6d7c2 49% 51%,transparent 51%),linear-gradient(0deg,transparent 49%,#d6d7c2 49% 52%,transparent 52%),#9dafaa;border:8px solid #d9cfb6;border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.speech{z-index:1;background:#fff9e6;color:#39443a;border-radius:8px;padding:8px 10px;margin:6px 6px 0;width:calc(100% - 12px);font-size:.83rem}
+.speech p{margin:3px 0;line-height:1.35}.speech small{font-size:.7rem}.customer-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:.72rem}
+.hint-button{background:transparent;border:1px solid #b5b89f;border-radius:5px;color:#36463b;font:inherit;min-height:30px;cursor:pointer}.hint{font-size:.75rem}
+.customer-portrait{width:132px;height:94px;flex:none;display:block;margin-top:auto}
+.register{background:#b09570;padding:9px;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(96px,1fr);gap:8px;align-items:stretch}
+.scan-zone{min-width:0;min-height:81px;background:#626f64;border:6px solid #c8b99b;border-radius:7px;display:flex;gap:3px;align-items:center;justify-content:center;color:#f9f3dc;padding:3px}
+.scan-placeholder{font-size:.7rem;text-align:center}.cart-item{flex:1;max-width:25%;min-width:0;background:transparent;border:0;color:#fff9e6;padding:2px;cursor:pointer;position:relative}.cart-item small{display:block;font-size:.6rem;overflow-wrap:anywhere}.cart-item>span{position:absolute;top:0;right:1px;font-size:.7rem}
+.product-icon{display:block;width:100%;max-width:38px;height:40px;margin:auto}
+.register-display{background:#46584c;padding:6px;border-radius:7px;display:grid;gap:5px}.register-display strong{background:#b9cba6;color:#304238;border-radius:3px;display:grid;place-items:center;font-size:.92rem;white-space:nowrap;padding:4px}
+.checkout-button{background:#96b18a;color:#243a2d;border:0;border-radius:4px;font:inherit;font-size:.85rem;font-weight:700;min-height:44px;cursor:pointer}.checkout-button:disabled{opacity:.55;cursor:not-allowed}
+.customer-feedback{background:#ede3c9;color:#3a493e;font-size:.74rem;min-height:28px;padding:5px 8px;line-height:1.35}.angry{color:#9d342d;font-weight:700}
+.category-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#344b40;padding:6px}
+.category-tabs button{border:0;border-radius:4px;background:#536d60;color:#f5f0dd;min-height:40px;font:inherit;font-size:.75rem;padding:2px;cursor:pointer}.category-tabs button[aria-pressed=true]{background:#d7c29c;color:#38473b}
+.shelf-wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#e2d9c2;padding:7px;max-height:184px;overflow-y:auto;overscroll-behavior:contain;min-width:0}
+.shelf-item{min-width:0;min-height:76px;display:grid;align-content:end;background:#b6b6a3;border:0;border-bottom:5px solid #82785d;padding:3px;cursor:pointer;color:#3a4236;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.shelf-icons{display:flex;justify-content:center;align-items:center;min-height:39px;gap:1px}.shelf-icons .product-icon{min-width:0;width:30%;height:37px;margin:0}.shelf-label{background:#f6efd9;font-size:.63rem;line-height:1.2;overflow-wrap:anywhere;padding:4px 1px;text-align:center}
+.shelf-item.empty{background:#c8c4b0}.empty-slot{font-size:.7rem;color:#68685b}.shelf-item:disabled{cursor:not-allowed}.stock-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;background:#344b40;color:#f5f0dd;font-size:.7rem;padding:8px}
+.checkout-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;background:#344b40}.checkout-options .action{font-size:.68rem;min-height:40px;padding:4px;background:#52695b;color:#f5f0dd}
+.day-hud{display:grid;gap:4px;background:#344b40;color:#f5f0dd;padding:8px}.day-hud header .eyebrow,.day-hud header h1,.day-hud header>.muted{display:none}.day-hud .status{border:0;padding:2px 4px;font-size:.85rem}.day-hud .phases{gap:3px}.day-hud .phases li{font-size:.65rem;padding:3px}
+.day-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}.day-controls .action{min-height:44px;font-size:.8rem;padding:6px}
+@media(min-width:600px){.customer-scene{min-height:174px}.customer-portrait{height:104px}.shelf-wall{max-height:200px}}
