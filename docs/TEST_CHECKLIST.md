@@ -1,0 +1,50 @@
+# 驗收清單
+## DEV-00（2026-12-11）
+- [x] 五個測試來源檔案 Git blob SHA 與遠端一致：src/main.ts、src/config/game.ts、src/style.css、tsconfig.json、package.json。
+- [x] Node 22.16.0、系統 TypeScript 5.8.3：npm run typecheck 通過；非指定 5.9.3。
+- [x] 編譯後 JS 以 Node DOM stub 測試：標題、$300（暫定）、第 1/7 日、五階段、僅第一階段高亮、無假按鈕。
+- [x] Chromium 內嵌編譯後 JS/CSS 測試 320×568、390×844、1440×900，無水平溢出、水平置中、無 console/page error；320×568 需垂直捲動（738 px 高）。
+- [ ] npm install 成功並提交 lockfile。實測 npm install --offline --ignore-scripts --no-audit --no-fund：ENOTCACHED。
+- [ ] 使用 package.json 指定版本執行 npm run typecheck。
+- [ ] npm run build 成功且 dist/index.html 存在。實測失敗：vite: not found（依賴未安裝）。
+- [ ] npm run dev 與 preview 可開啟。localhost HTTP 測試遭環境 ERR_BLOCKED_BY_ADMINISTRATOR，未能驗證 Vite 伺服器。
+- [ ] 正式 Vite 產物實際瀏覽器測試。
+## DEV-01（未開始）
+- [ ] 存檔與恢復各階段，版本驗證，損壞檔案處理；隨機結果不可因重讀改變。
+## 後續回歸測試（未開始）
+- [ ] 不重複扣進貨成本；逐件透支、負數禁付費；非緊急升級不得透支；三日及末日負債破產。
+- [ ] 倉庫同種一格、零釋放、10+5；不設一般商品效期。
+- [ ] 白天無倒數；夜戰暫停與操作限制；合成不可免費維修、免費初始設備不可變現。
+- [ ] 每階段存檔、章節／無盡進度隔離、永久解鎖保留。
+測試必須記錄執行命令、結果、環境及阻礙；不得將未執行項目標示通過。
+
+## GitHub Actions 補充（2026-12-11）
+- [x] run 48811880058：npm install 成功（lockfile 尚未提交）。
+- [x] 指定版本 npm run typecheck 成功。
+- [x] npm run build 成功，test -f dist/index.html 成功。
+- [ ] 正式 Vite dev/preview 與正式產物瀏覽器測試。
+- [ ] 提交 package-lock.json。
+CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48811880058。上方本機阻礙為歷史紀錄，正式建置已由 CI 通過。
+
+## DEV-00 React 遷移（本次驗收）
+舊版通過紀錄只代表舊版，不得沿用為 React 結果。
+- [ ] CI 安裝、指定版本 typecheck、build、dist/index.html。
+- [ ] Playwright Chromium：dev 與 preview 伺服器、320×568、390×844、1440×900；標題、$300、第 1/7 日、五階段、清晨高亮、無水平溢出、水平置中、無 page error/console error。
+- [ ] package-lock.json 提交，後續 npm ci 可重現。
+### 使用者人工驗收（線上）
+不下載、不安裝、不執行終端指令。待 GitHub Pages 部署成功、核對版本後，直接用手機與電腦瀏覽器開啟助手提供的線上測試網址。確認標題、$300（暫定）、第 1/7 日、五階段與清晨高亮；桌機置中、手機無水平溢出或文字截斷；重新整理正常。短視窗可垂直捲動。發現錯誤回報截圖及裝置。CI 與人工驗收完成後親自 Merge PR #1。
+
+React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwright 瀏覽器安裝失敗（Ubuntu 26.04 不相容），E2E 未執行。修正 CI runner 為 Ubuntu 24.04 後重新驗證。
+
+## 最新 React 驗收
+- [x] CI 48812916888 依賴安裝、指定版本 typecheck、build、dist。
+- [x] Playwright dev/preview 三尺寸共六項通過；無頁面錯誤、水平溢出，置中、標題、資金、天數、階段及刷新正常。
+- [x] 從該次 CI 取回實際生成的 package-lock.json 並提交。
+- [x] 最終提交 npm ci 與完整 CI 再驗證：48814122554 success。
+- [ ] 使用者人工驗收（灰盒，沒有可玩功能）；親自 Merge PR #1。
+
+## 線上部署驗收
+- [ ] GitHub Pages 已啟用且允許開發分支部署。
+- [ ] 當前開發分支 CI 成功、Pages 部署成功。
+- [ ] 線上網頁與 build-info.json 可讀取，commit/ref 與本批版本相符。
+- [ ] 使用者只用瀏覽器人工驗收，親自 Merge。

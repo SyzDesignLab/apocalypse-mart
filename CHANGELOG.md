@@ -1,0 +1,18 @@
+# Changelog
+## DEV-00 / 0.0.1 — 2026-12-11
+- 初始化 GDD V1.0、永久工作規範、決策、交接、測試、路線與數值文件。
+- 建立 Vite + TypeScript 靜態灰盒框架、五階段顯示、直式 CSS 及集中設定。
+- 驗證五個來源檔案 blob SHA；系統 TS 5.8.3 型別檢查、Node DOM stub、Chromium 三尺寸內嵌測試通過。
+- 環境無依賴快取且無外網，正式 Vite build/dev/preview 及 lockfile 未完成；詳見 TEST_CHECKLIST。
+- 不包含存檔、採購、販售、加工、塔防或完整七日循環；尚未完整驗收。
+
+- GitHub Actions run 48811880058（d98ca4441964dd68bd7ecf115e80a237ffafc1f2）依賴安裝、指定版本型別檢查、Vite build 與 dist/index.html 均通過；正式產物瀏覽器測試及 lockfile 未完成。PR #1 為草稿。
+
+## DEV-00 React 修訂 — 2026-12-11
+- 使用者指定 React、分層分類、每批手動 Merge、永久交接與人工測試回報。
+- 改為 TSX React 元件、Vite React plugin、分類目錄；保留原灰盒規格，未新增玩法。
+- 新增 Playwright dev/preview 瀏覽器檢查及 CI 產物；此次結果待驗證。
+- React CI 48812698500 正式建置通過；Playwright 不支援 Ubuntu 26.04，固定 Ubuntu 24.04 後重測；新增鎖定檔回存用輸出。
+- CI 48812916888 成功（Ubuntu 24.04）：React build、dev/preview Chromium 六項 E2E 全通過。取回真實 package-lock.json、改用 npm ci；待最終 CI 驗證與使用者 Merge。
+- 最終鎖定檔 CI 48814122554 成功。
+- 使用者指定人工驗收不下載、不安裝，改 GitHub Pages 線上驗收；新增 CI Pages 部署及 build-info.json，待部署確認。
