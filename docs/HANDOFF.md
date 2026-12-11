@@ -15,3 +15,6 @@ React 遷移提交待 GitHub Actions 驗證；上一版非 React CI run 48811880
 
 ## React CI 初次結果與修正
 run 48812698500：npm install、typecheck、Vite build、dist/index.html 通過；Playwright 安裝因 ubuntu-latest 已變為 26.04、1.56.1 不支援而失敗，E2E 未執行。固定 runner ubuntu-24.04，新增初次鎖定檔回存用輸出；待重跑，仍禁止 Merge 或進 DEV-01。
+
+## 最新驗收（覆蓋上方歷史狀態）
+CI run 48812916888（900a63e64d877de591efbefc12c1aa5a3ea6983b）成功：依賴安裝、型別檢查、Vite build、dev/preview Chromium 三尺寸共六項 E2E 皆通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48812916888 。從成功 CI 取回實際生成的 package-lock.json，核對直接依賴版本與 registry，提交並將 CI 改為 npm ci。鎖定檔提交後的最終 CI 待確認，未部署；不進 DEV-01。若最終 CI 綠燈，使用者可依人工清單自行驗收並手動 Merge PR #1；未合併前禁止進下一批。

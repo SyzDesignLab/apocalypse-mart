@@ -13,3 +13,4 @@
 - 改為 TSX React 元件、Vite React plugin、分類目錄；保留原灰盒規格，未新增玩法。
 - 新增 Playwright dev/preview 瀏覽器檢查及 CI 產物；此次結果待驗證。
 - React CI 48812698500 正式建置通過；Playwright 不支援 Ubuntu 26.04，固定 Ubuntu 24.04 後重測；新增鎖定檔回存用輸出。
+- CI 48812916888 成功（Ubuntu 24.04）：React build、dev/preview Chromium 六項 E2E 全通過。取回真實 package-lock.json、改用 npm ci；待最終 CI 驗證與使用者 Merge。

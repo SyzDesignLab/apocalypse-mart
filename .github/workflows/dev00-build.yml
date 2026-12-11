@@ -16,10 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
-      - name: Export generated lockfile for initial repository setup
-        if: ${{ hashFiles('package-lock.json') != '' }}
-        run: node -e 'const s=Buffer.from(require("fs").readFileSync("package-lock.json")).toString("base64"); for(let i=0;i<s.length;i+=2000) console.log("LOCK_CHUNK:"+s.slice(i,i+2000))'
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
       - run: test -f dist/index.html

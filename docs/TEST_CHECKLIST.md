@@ -40,3 +40,10 @@ CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/
 5. CI 通過且人工驗收無問題後，使用者親自 Merge PR #1。若失敗，回報截圖及尺寸；助手留在同批修正。
 
 React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwright 瀏覽器安裝失敗（Ubuntu 26.04 不相容），E2E 未執行。修正 CI runner 為 Ubuntu 24.04 後重新驗證。
+
+## 最新 React 驗收
+- [x] CI 48812916888 依賴安裝、指定版本 typecheck、build、dist。
+- [x] Playwright dev/preview 三尺寸共六項通過；無頁面錯誤、水平溢出，置中、標題、資金、天數、階段及刷新正常。
+- [x] 從該次 CI 取回實際生成的 package-lock.json 並提交。
+- [ ] 最終提交 npm ci 與完整 CI 再驗證。
+- [ ] 使用者人工驗收（灰盒，沒有可玩功能）；親自 Merge PR #1。
