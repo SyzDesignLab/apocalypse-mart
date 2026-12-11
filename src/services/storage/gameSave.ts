@@ -18,8 +18,9 @@ function legacyValid(v: unknown): v is LegacyRun {
     typeof v.finished === 'boolean' && (!v.finished || (v.day === gameConfig.chapterDays && v.phase === 'midnight'));
 }
 function runValid(v: unknown): v is Run {
-  if (!legacyValid(v) || !record(v)) return false;
-  const seed = v.seed, inventory = v.inventory, supplier = v.supplier;
+  if (!record(v) || !legacyValid(v)) return false;
+  const fields = v as LegacyRun & Record<string, unknown>;
+  const seed = fields.seed, inventory = fields.inventory, supplier = fields.supplier;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 4294967295) return false;
   if (!record(inventory) || typeof inventory.level !== 'number' || !Number.isSafeInteger(inventory.level) || inventory.level < 1 || !Number.isSafeInteger(capacity(inventory.level)) || !Array.isArray(inventory.items) || inventory.items.length > capacity(inventory.level)) return false;
   const ids = new Set<string>();
@@ -29,9 +30,10 @@ function runValid(v: unknown): v is Run {
   }
   if (!record(supplier) || supplier.day !== v.day || !Array.isArray(supplier.offers)) return false;
   const expected = generateSupplier(seed, v.day).offers;
-  if (supplier.offers.length !== expected.length) return false;
+  const offers = supplier.offers;
+  if (offers.length !== expected.length) return false;
   return expected.every((offer, index) => {
-    const actual = supplier.offers[index];
+    const actual = offers[index];
     return record(actual) && actual.productId === offer.productId && actual.price === offer.price && typeof actual.remaining === 'number' && Number.isInteger(actual.remaining) && actual.remaining >= 0 && actual.remaining <= offer.remaining;
   });
 }
