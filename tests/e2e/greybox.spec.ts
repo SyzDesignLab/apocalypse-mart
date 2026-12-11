@@ -59,7 +59,7 @@ test('restart confirmation and permanent data', async ({ page }) => {
   await page.getByRole('button', { name: '返回主選單' }).click(); page.once('dialog', d => d.accept());
   await page.getByRole('button', { name: '開始新遊戲' }).click(); await expect(active(page)).toHaveText('清晨');
   const s = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
-  expect(s.permanent.blueprints).toEqual(['test-blueprint']); expect(s.run).toEqual({ day: 1, phase: 'morning', money: 300, finished: false });
+  expect(s.permanent.blueprints).toEqual(['test-blueprint']); expect(s.run).toMatchObject({ day: 1, phase: 'morning', money: 300, finished: false, inventory: { level: 1, items: [] } });
 });
 for (const raw of ['broken JSON', '{"version":99}', '{"version":1,"permanent":{},"run":{"day":8}}']) {
   test(`invalid save preserved: ${raw}`, async ({ page }) => {

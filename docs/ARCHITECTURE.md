@@ -25,3 +25,8 @@ GitHub Actions 建置與 E2E 成功後，受信任 dev/** 與 main push 以 GitH
 - services/storage/gameSave.ts：LocalStorage schema v1、欄位驗證、同步寫入及舊值比對（非原子跨分頁鎖）。
 - state/useGameSession.ts：先寫入成功才更新 React 畫面，讀取不覆蓋。
 - features/menu、features/session：主選單、流程操作；手動推進僅灰盒。
+## DEV-02
+- data/products.ts：暫定商品、分類、用途、特性、基礎成本與售價。config/game.ts：容量及供應參數。
+- domain/inventory.ts：容量、堆疊、成本與扣庫存（販售尚未接入）；domain/procurement.ts：每日 seed 供應、逐件購買、負債限制。
+- features/procurement 與 inventory：清晨採購與倉庫唯讀；狀態 hook 原子式先保存再呈現，非跨分頁鎖。
+- schema v2：同一 envelope 保存 seed、當日供應、庫存；v1 遷移保留當局及永久資料，固定 hash seed，繼續前先寫入；新局/跨日生成且同步寫入。未知/壞檔不自動覆蓋。
