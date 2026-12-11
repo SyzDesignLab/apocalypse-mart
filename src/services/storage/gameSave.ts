@@ -1,8 +1,9 @@
 import { gameConfig } from '../../config/game';
-import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, upgradeRun } from '../../domain/session';
+import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, upgradeRun, upgradeV2 } from '../../domain/session';
 import { capacity } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
-import { productById } from '../../data/products';
+import { generateTradingDay, evaluateCart, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
   | { kind: 'empty'; raw: null }
@@ -17,7 +18,7 @@ function legacyValid(v: unknown): v is LegacyRun {
     typeof v.phase === 'string' && PHASES.includes(v.phase as Phase) && typeof v.money === 'number' && Number.isSafeInteger(v.money) &&
     typeof v.finished === 'boolean' && (!v.finished || (v.day === gameConfig.chapterDays && v.phase === 'midnight'));
 }
-function runValid(v: unknown): v is Run {
+function runV2Valid(v: unknown): v is RunV2 {
   if (!record(v) || !legacyValid(v)) return false;
   const fields = v as LegacyRun & Record<string, unknown>;
   const seed = fields.seed, inventory = fields.inventory, supplier = fields.supplier;
@@ -37,6 +38,26 @@ function runValid(v: unknown): v is Run {
     return record(actual) && actual.productId === offer.productId && actual.price === offer.price && typeof actual.remaining === 'number' && Number.isInteger(actual.remaining) && actual.remaining >= 0 && actual.remaining <= offer.remaining;
   });
 }
+function runValid(v:unknown):v is Run {
+  if(!runV2Valid(v))return false;
+  const t=(v as RunV2 & {trading?:unknown}).trading;
+  if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
+  const expected=generateTradingDay(v.seed,v.day);
+  if(JSON.stringify(t.orderIds)!==JSON.stringify(expected.orderIds)||Object.keys(t.prices).length!==products.length||!products.every(p=>t.prices && (t.prices as Record<string,unknown>)[p.id]===expected.prices[p.id]))return false;
+  if(t.index<0||t.index>expected.orderIds.length||t.receipts.length!==t.index||t.cart.length>gameConfig.checkoutCartLimit)return false;
+  if(t.closed!==(v.phase!=='morning'&&v.phase!=='day')||(!t.closed&&t.index===expected.orderIds.length))return false;
+  if(v.phase==='morning'&&(t.index!==0||t.cart.length!==0)||v.phase!=='day'&&t.cart.length!==0)return false;
+  const cart=t.cart;
+  if(!cart.every(id=>typeof id==='string'&&!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0)))return false;
+  return t.receipts.every((r,i)=>{
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject'].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    const mode=r.mode as SaleMode;
+    const trading={...expected,index:i,cart:r.items} as TradingDay;
+    const amount=subtotal(trading);
+    const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
+    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
+  });
+}
 export function readGameSave(): ReadResult {
   let raw: string | null;
   try { raw = window.localStorage.getItem(SAVE_KEY); } catch { return { kind: 'unavailable', reason: '無法讀取本機存檔，請確認瀏覽器允許儲存資料。' }; }
@@ -44,9 +65,12 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
     return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: upgradeRun(data.run, seedFromLegacy(raw)) } };
+  }
+  if (data.version===2 && permanentValid(data.permanent) && runV2Valid(data.run)) {
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV2(data.run)}};
   }
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };

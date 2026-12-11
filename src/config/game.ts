@@ -7,6 +7,10 @@ export const gameConfig = {
   procurementPricePercent: 10, // provisional
   supplierMinStock: 3, // provisional
   supplierMaxStock: 8, // provisional
+  firstDailyCustomers: 4, // provisional
+  maxDailyCustomers: 10, // provisional
+  checkoutTipPercent: 10, // provisional
+  checkoutCartLimit: 4, // greybox counter capacity; not warehouse limit
   currency: '$', // provisional
   phases: ['清晨', '白天', '黃昏', '夜晚', '深夜'],
 } as const;

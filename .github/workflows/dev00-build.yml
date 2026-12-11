@@ -20,7 +20,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: test -f dist/index.html
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium with bounded retry
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          exit 1
       - run: npm run test:e2e
       - name: Stamp exact preview version
         run: node -e 'require("fs").writeFileSync("dist/build-info.json", JSON.stringify({commit:process.env.GITHUB_SHA,ref:process.env.GITHUB_REF_NAME})+"\n")'

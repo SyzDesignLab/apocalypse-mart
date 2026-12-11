@@ -1,0 +1,102 @@
+import { gameConfig } from '../config/game';
+import { products, productById } from '../data/products';
+import { templates, templateById, type Need } from '../data/orders';
+import { removeStock, type Inventory } from './inventory';
+
+export const ratings = ['非常滿意','滿意','普通','不滿意'] as const;
+export type Rating = typeof ratings[number];
+export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject';
+export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number };
+export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean };
+type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay };
+
+export function generateTradingDay(seed:number, day:number): TradingDay {
+  let state = (seed ^ Math.imul(day,0x85ebca6b) ^ 0xc2b2ae35) >>> 0;
+  const count = Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
+  const orderIds = Array.from({length:count},(_,i)=>{
+    state=(Math.imul(state,1664525)+1013904223)>>>0;
+    // First customer is predictable during greybox onboarding.
+    return day===1 && i===0 ? 'water' : templates[state % templates.length]!.id;
+  });
+  return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,p.baseSale])),index:0,cart:[],receipts:[],closed:false};
+}
+export const currentOrder = (trading:TradingDay) => templateById(trading.orderIds[trading.index] ?? '');
+export const quantityInCart = (trading:TradingDay,id:string) => trading.cart.filter(x=>x===id).length;
+export const available = (run:TradingRun,id:string) => (run.inventory.items.find(i=>i.productId===id)?.quantity ?? 0)-quantityInCart(run.trading,id);
+export const subtotal = (trading:TradingDay,cart=trading.cart) => cart.reduce((sum,id)=>sum+(trading.prices[id] ?? 0),0);
+export function activeTrading(run:TradingRun) {return run.phase==='day' && !run.finished && !run.trading.closed && !!currentOrder(run.trading);}
+export function changeCart<T extends TradingRun>(run:T,id:string,add:boolean):T {
+  if(!activeTrading(run) || !productById(id)) return run;
+  const cart=[...run.trading.cart];
+  if(add) {
+    if(available(run,id)<=0 || cart.length>=gameConfig.checkoutCartLimit) return run;
+    cart.push(id);
+  } else {
+    const at=cart.lastIndexOf(id); if(at<0)return run; cart.splice(at,1);
+  }
+  return {...run,trading:{...run.trading,cart}};
+}
+function matches(id:string,need:Need,substitute:boolean):boolean {
+  const p=productById(id); if(!p)return false;
+  if(need.kind==='category')return p.category===need.value;
+  if(need.kind==='purpose')return p.purpose===need.value;
+  if(id===need.value)return true;
+  const target=productById(need.value);
+  return substitute && !!target && p.category===target.category && p.purpose===target.purpose;
+}
+// Bipartite matching: each scanned item fulfills at most one need.
+function canMatch(cart:string[],needs:readonly Need[],substitute:boolean):boolean {
+  if(cart.length>needs.length)return false;
+  function visit(i:number,used:Set<number>):boolean {
+    if(i===cart.length)return true;
+    return needs.some((n,j)=>{
+      if(used.has(j)||!matches(cart[i]!,n,substitute))return false;
+      const next=new Set(used);next.add(j);return visit(i+1,next);
+    });
+  }
+  return visit(0,new Set());
+}
+export function evaluateCart(trading:TradingDay):{mode:'exact'|'substitute'|'partial'|null;reason:string} {
+  const order=currentOrder(trading);const cart=trading.cart;
+  if(!order||!cart.length)return {mode:null,reason:'請先取貨，或拒絕訂單'};
+  if(subtotal(trading)>order.budget)return {mode:null,reason:'超出顧客預算'};
+  if(cart.length===order.needs.length && canMatch(cart,order.needs,false))return {mode:'exact',reason:'符合全部需求'};
+  if(cart.length===order.needs.length && canMatch(cart,order.needs,true))return {mode:'substitute',reason:'可推薦同用途替代商品'};
+  if(cart.length<order.needs.length && canMatch(cart,order.needs,true))return {mode:'partial',reason:'可詢問部分成交'};
+  return {mode:null,reason:'商品或數量不符合訂單'};
+}
+export function hint(trading:TradingDay):string {
+  const order=currentOrder(trading);
+  if(!order)return '';
+  return order.needs.map(n=>n.kind==='product'?(productById(n.value)?.name??n.value):n.value).join(' ＋ ')+'；預算 $'+order.budget;
+}
+export function closeTrading<T extends TradingRun>(run:T):T {
+  if(!activeTrading(run))return run;
+  return {...run,phase:'dusk',trading:{...run.trading,cart:[],closed:true}};
+}
+export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt?:Receipt;reason?:string} {
+  if(!activeTrading(run))return {run,reason:'目前無可處理的顧客'};
+  const trading=run.trading;
+  if(mode!=='reject' && evaluateCart(trading).mode!==mode)return {run,reason:'訂單不符合此成交方式'};
+  let inventory=run.inventory;
+  const items=mode==='reject'?[]:[...trading.cart];
+  let cost=0;
+  for(const id of new Set(items)) {
+    const before=inventory.items.find(i=>i.productId===id);
+    const next=removeStock(inventory,id,items.filter(x=>x===id).length);
+    if(!before||!next)return {run,reason:'庫存不足'};
+    cost+=before.totalCost-(next.items.find(i=>i.productId===id)?.totalCost??0);
+    inventory=next;
+  }
+  const amount=subtotal(trading,items);
+  const tip=mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0;
+  if(!Number.isSafeInteger(run.money+amount+tip)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
+  const rating:Rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
+  const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost};
+  const index=trading.index+1;
+  const closed=index===trading.orderIds.length;
+  return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip,inventory,trading:{...trading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
+}
+export function totals(day:TradingDay) {
+  return day.receipts.reduce((s,r)=>({revenue:s.revenue+r.subtotal+r.tip,tip:s.tip+r.tip,cost:s.cost+r.cost,transactions:s.transactions+(r.mode==='reject'?0:1)}),{revenue:0,tip:0,cost:0,transactions:0});
+}

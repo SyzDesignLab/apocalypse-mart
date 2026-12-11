@@ -34,7 +34,8 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   while ((await save(page)).run.supplier.offers[0].remaining > 0) await buy(page,'瓶裝水',5).click();
   await expect(buy(page,'瓶裝水')).toBeDisabled();
   const exhausted = await save(page); await resume(page); expect(await save(page)).toEqual(exhausted);
-  for (const name of ['測試：開始營業','測試：提前打烊','測試：進入夜晚','測試：結束夜晚']) {
+  for (const name of ['開始營業','提前打烊','測試：進入夜晚','測試：結束夜晚']) {
+    if(name==='提前打烊')page.once('dialog',d=>d.accept());
     await page.getByRole('button',{name}).click();
     await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
   }
@@ -59,11 +60,11 @@ test('purchase write failure leaves all fields unchanged', async ({page}) => {
   await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');
   expect(await save(page)).toEqual(before);
 });
-test('v1 migration preserves old run and permanent; writes v2 before entering', async ({page}) => {
+test('v1 migration preserves old run and permanent; writes v3 before entering', async ({page}) => {
   await page.goto('/'); const legacy={version:1,permanent:{encyclopedia:[],blueprints:['old'],story:[],unlocks:[]},run:{day:3,phase:'day',money:155,finished:false}};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
   await page.reload(); expect(await save(page)).toEqual(legacy); await page.getByRole('button',{name:'繼續遊戲'}).click();
-  const upgraded=await save(page); expect(upgraded.version).toBe(2); expect(upgraded.permanent).toEqual(legacy.permanent);
+  const upgraded=await save(page); expect(upgraded.version).toBe(3); expect(upgraded.permanent).toEqual(legacy.permanent);
   expect(upgraded.run).toMatchObject({...legacy.run,inventory:{level:1,items:[]}}); expect(upgraded.run.supplier.day).toBe(3);
   await resume(page); expect(await save(page)).toEqual(upgraded);
 });
