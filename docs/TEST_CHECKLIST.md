@@ -17,3 +17,11 @@
 - [ ] 白天無倒數；夜戰暫停與操作限制；合成不可免費維修、免費初始設備不可變現。
 - [ ] 每階段存檔、章節／無盡進度隔離、永久解鎖保留。
 測試必須記錄執行命令、結果、環境及阻礙；不得將未執行項目標示通過。
+
+## GitHub Actions 補充（2026-12-11）
+- [x] run 48811880058：npm install 成功（lockfile 尚未提交）。
+- [x] 指定版本 npm run typecheck 成功。
+- [x] npm run build 成功，test -f dist/index.html 成功。
+- [ ] 正式 Vite dev/preview 與正式產物瀏覽器測試。
+- [ ] 提交 package-lock.json。
+CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48811880058。上方本機阻礙為歷史紀錄，正式建置已由 CI 通過。
