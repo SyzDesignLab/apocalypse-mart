@@ -12,3 +12,6 @@ React 遷移提交待 GitHub Actions 驗證；上一版非 React CI run 48811880
 待 CI 通過且 PR 可合併後，依 TEST_CHECKLIST.md 驗收，親自 Merge PR #1；不需自行寫程式。若發現錯誤，在同一 PR 修正，禁止先開 DEV-01。
 ## 下一步
 只在 GitHub 確認 PR #1 merged 且 main 含此批成果之後，從 main 建 DEV-01 分支；先讀 AGENTS.md、GDD.md、DECISIONS.md、ARCHITECTURE.md、DEVELOPMENT_ROADMAP.md、TEST_CHECKLIST.md、BALANCE.md、CHANGELOG.md。狀態管理、本機存檔與直式可操作框架屬 DEV-01。DEV-07 起待對應企劃確認。
+
+## React CI 初次結果與修正
+run 48812698500：npm install、typecheck、Vite build、dist/index.html 通過；Playwright 安裝因 ubuntu-latest 已變為 26.04、1.56.1 不支援而失敗，E2E 未執行。固定 runner ubuntu-24.04，新增初次鎖定檔回存用輸出；待重跑，仍禁止 Merge 或進 DEV-01。

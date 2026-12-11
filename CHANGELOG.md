@@ -12,3 +12,4 @@
 - 使用者指定 React、分層分類、每批手動 Merge、永久交接與人工測試回報。
 - 改為 TSX React 元件、Vite React plugin、分類目錄；保留原灰盒規格，未新增玩法。
 - 新增 Playwright dev/preview 瀏覽器檢查及 CI 產物；此次結果待驗證。
+- React CI 48812698500 正式建置通過；Playwright 不支援 Ubuntu 26.04，固定 Ubuntu 24.04 後重測；新增鎖定檔回存用輸出。

@@ -38,3 +38,5 @@ CI：d98ca4441964dd68bd7ecf115e80a237ffafc1f2；https://github.com/SyzDesignLab/
 3. 重新整理：靜態初始畫面正常，無白屏；此批沒有存檔或玩法，無需測這些。
 4. F12 Console：無紅色程式錯誤。
 5. CI 通過且人工驗收無問題後，使用者親自 Merge PR #1。若失敗，回報截圖及尺寸；助手留在同批修正。
+
+React 初次 CI 48812698500：依賴、typecheck、build、dist 通過；Playwright 瀏覽器安裝失敗（Ubuntu 26.04 不相容），E2E 未執行。修正 CI runner 為 Ubuntu 24.04 後重新驗證。

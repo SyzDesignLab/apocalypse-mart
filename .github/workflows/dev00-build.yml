@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: '22'
       - run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Export generated lockfile for initial repository setup
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: node -e 'const s=Buffer.from(require("fs").readFileSync("package-lock.json")).toString("base64"); for(let i=0;i<s.length;i+=2000) console.log("LOCK_CHUNK:"+s.slice(i,i+2000))'
       - run: npm run typecheck
       - run: npm run build
       - run: test -f dist/index.html
