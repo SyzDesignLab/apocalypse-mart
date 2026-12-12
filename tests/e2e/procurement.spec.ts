@@ -223,3 +223,25 @@ test('negative cash remains visible, cannot add or confirm an existing cart',asy
  await openCart(page);await expect(page.getByRole('button',{name:'確認進貨',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'確認進貨',exact:true})).toHaveClass(/purchase-blocked/);await page.getByRole('button',{name:'確認進貨',exact:true}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
  await page.getByRole('button',{name:'water 移除'}).click();await expect(page.getByTestId('order-budget')).toHaveClass(/over/);expect((await save(page)).run.money).toBe(-5);
 });
+test('multi-product over-budget checkout rejects every line and can settle after removing a line',async({page})=>{
+ await start(page);
+ await page.evaluate(key=>{
+  const s=JSON.parse(localStorage.getItem(key)!);
+  const water=s.run.supplier.offers.find((o:{productId:string})=>o.productId==='water');
+  const tea=s.run.supplier.offers.find((o:{productId:string})=>o.productId==='tea');
+  s.run.money=water.price;
+  s.run.purchaseCart=[{productId:water.productId,quantity:1},{productId:tea.productId,quantity:1}];
+  localStorage.setItem(key,JSON.stringify(s));
+ },key);
+ await resume(page);const before=await save(page);await openCart(page);
+ await expect(page.getByTestId('purchase-preview')).toContainText('0 / 2 件｜扣款 $0');
+ for(const id of ['water','tea'])await expect(page.getByTestId('line-settlement-'+id)).toContainText('實際進貨 0 件｜扣款 $0');
+ const confirmButton=page.getByRole('button',{name:'確認進貨',exact:true});
+ await expect(confirmButton).toBeEnabled();
+ for(let i=0;i<2;i++){await confirmButton.click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);}
+ await page.getByRole('button',{name:'tea 移除'}).click();
+ await expect(confirmButton).not.toHaveClass(/purchase-blocked/);await confirmButton.click();
+ const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.items).toEqual([{productId:'water',quantity:1,totalCost:before.run.money}]);expect(after.run.purchaseCart).toEqual([]);
+ expect(after.run.supplier.offers.find((o:{productId:string})=>o.productId==='tea')).toEqual(before.run.supplier.offers.find((o:{productId:string})=>o.productId==='tea'));
+ await resume(page);expect(await save(page)).toEqual(after);
+});
