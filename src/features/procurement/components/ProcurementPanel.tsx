@@ -13,7 +13,7 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase}:Props){
  const preview=previewPurchase(run);
  const floating=useFloatingWarnings();
  const total=orderAmount(run);
- const over=total>run.money&&preview.requested>0;
+ const over=total>run.money;
  return <section className="panel procurement-panel" aria-label="清晨採購">
   <div className="shop-header"><div><p className="eyebrow">DEV-03.2 · 綜合供應商</p><h2>清晨採購</h2><p className="small">第 {run.day} 日｜金錢 ${run.money}</p></div><button className="action shop-cart" aria-label="開啟購物車" onClick={()=>setView('cart')}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 3h3l3 13h12l2-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span>{preview.requested} 件</span></button></div>
   <p data-testid="order-budget" className={over?'order-budget over':'order-budget'}>下訂金額 / 目前擁有金額：${total} / ${run.money}</p>
