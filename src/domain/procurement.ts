@@ -19,12 +19,13 @@ export function generateSupplier(seed: number, day: number): Supplier {
 }
 export function purchaseBlockReason(run: PurchasingRun, productId: string): string | null {
   if (run.finished || run.phase !== 'morning') return '僅清晨可採購';
-  if (run.money < 0) return '負債中，禁止付費採購';
+  
   const offer = run.supplier.offers.find(o => o.productId === productId);
   if (!productById(productId) || !offer || run.supplier.day !== run.day) return '商品無法採購';
   if (offer.remaining <= 0) return '今日已售完';
+  if (run.money < offer.price) return '金額不足';
   const item = run.inventory.items.find(i => i.productId === productId);
-  if (!item && run.inventory.items.length >= capacity(run.inventory.level)) return '倉庫種類已滿';
+  if (!item && run.inventory.items.length >= capacity(run.inventory.level)) return '貨架種類已滿';
   if (!Number.isSafeInteger(run.money - offer.price) || (item && (!Number.isSafeInteger(item.quantity + 1) || !Number.isSafeInteger(item.totalCost + offer.price)))) return '數值超出可儲存範圍';
   return null;
 }

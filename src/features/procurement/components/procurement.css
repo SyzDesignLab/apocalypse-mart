@@ -2,3 +2,5 @@
 .order-budget{font-weight:700;line-height:1.4}.order-budget.over{color:#ff7777}
 
 .shop-product.sold-out{background:#1a2020;border-color:#46514c;color:#aeb6b1}.shop-product.sold-out .shop-art,.shop-product.sold-out .action{filter:brightness(.57)}.shop-product.sold-out .muted{color:#818b85}.sold-out-text{color:#ff7777;font-weight:700}.floating-warnings{position:fixed;inset:0;pointer-events:none;z-index:10000}.floating-warning{position:absolute;white-space:nowrap;color:#ff5757;font-size:1rem;font-weight:800;text-shadow:0 1px 3px #101414,0 0 4px #101414;animation:purchase-float 1.2s ease-out forwards;pointer-events:none}@keyframes purchase-float{0%{opacity:1;transform:translate(-50%,-50%)}35%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(-50% - 52px))}}@media(prefers-reduced-motion:reduce){@keyframes purchase-float{0%,35%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}}
+
+.purchase-blocked{opacity:.55;cursor:not-allowed}.purchase-blocked:focus-visible{outline:2px solid #ff7777}
