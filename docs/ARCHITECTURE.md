@@ -37,3 +37,7 @@ GitHub Actions 建置與 E2E 成功後，受信任 dev/** 與 main push 以 GitH
 DEV-03 驗收修正：ProductIcon 為灰盒 SVG；白天獨立 compact HUD / scene / register / category tabs / shelves；domain directMode 與 reaction 區分錯誤成交和超預算拒付，收據保存反應依據。V4 可遷移既有 V3，新增收據 mode；overBudget items 記錄嘗試商品而非售出品，subtotal/cost=0，統計不算成交。
 DEV-03.1：domain/purchaseCart 純預覽與編輯，沿用 purchase 逐件計算；state 確認原子存檔，V5 purchaseCart 清晨限定，V1–V4 遷移保留歷史收據。penalty 模式以 cost 記錄移出存貨與額外現金罰款，統計分離，舊 wrong 保持歷史語意。procurement feature 分離 CSS 與購物車頁。
 V6：feedbackPending 及 budgetSale，交易先原子存檔，再由玩家確認反應；末位內部已結算但介面仍為白天，確認後才顯示黃昏。V5 舊拒付收據保留。
+## DEV-03.2 採購驗收修訂
+- 剩餘可買 0 件時紅字、整張商品卡暗化、供應用盡禁按。
+- 金額不足、倉庫格不足以紅色漂浮文字從點擊處向上淡出，取代原金額不足 alert。保留既有逐件透支規則。
+- 未成交商品不得扣款或減少實際供應；預覽與成交按同一計畫，超額新種類不加入購物車。工程處理：既有超額或部分成交的未成交行留在購物車供調整，不再默默清除；無歷史退款機制。
