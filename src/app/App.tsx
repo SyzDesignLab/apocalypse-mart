@@ -8,6 +8,6 @@ export function App() {
     {session.screen === 'game' && session.loaded.kind === 'valid'
       ? <SessionScreen run={session.loaded.save.run} onAdvance={session.advance} onMenu={session.returnToMenu} notice={session.notice} onBuy={session.buy} onConfirmPurchase={session.confirmPurchase} onScan={session.scan} onCheckout={session.checkout} onAcknowledge={session.acknowledgeCustomer} />
       : <MainMenu loaded={session.loaded} onStart={session.startNew} onResume={session.resume} />}
-    <footer>GDD V1.1 · 企劃 7/15 · DEV-03.1</footer>
+    <footer>GDD V1.1 · 企劃 7/15 · DEV-03.2</footer>
   </article>;
 }

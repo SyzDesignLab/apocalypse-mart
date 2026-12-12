@@ -8,7 +8,7 @@ type GameHeaderProps = {
 export function GameHeader({ day, chapterDays, money, currency }: GameHeaderProps) {
   return (
     <header>
-      <p className="eyebrow">APOCALYPSE MART · DEV-03.1</p>
+      <p className="eyebrow">APOCALYPSE MART · DEV-03.2</p>
       <h1>末日便利商店</h1>
       <p className="muted">世界已經崩壞，但生活仍要繼續。</p>
       <div className="status">

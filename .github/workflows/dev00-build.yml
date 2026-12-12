@@ -1,4 +1,4 @@
-name: DEV build, browser check and web preview
+name: DEV quality checks (no public deployment)
 on:
   push:
     branches: ['dev/**', main]
@@ -17,9 +17,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: npm run lint
       - run: npm run typecheck
-      - run: npm run build
-      - run: test -f dist/index.html
       - name: Install Chromium with bounded retry
         run: |
           for attempt in 1 2 3; do
@@ -27,8 +26,9 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep 10; fi
           done
           exit 1
-      - run: npm run test:e2e
-      - name: Stamp exact preview version
+      - run: npm test
+      - run: test -f dist/index.html
+      - name: Stamp build artifact version
         run: node -e 'require("fs").writeFileSync("dist/build-info.json", JSON.stringify({commit:process.env.GITHUB_SHA,ref:process.env.GITHUB_REF_NAME})+"\n")'
       - uses: actions/upload-artifact@v4
         with:
@@ -37,47 +37,3 @@ jobs:
             dist/
             package-lock.json
           if-no-files-found: error
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/dev/') || github.ref == 'refs/heads/main')
-        with:
-          path: dist
-  deploy:
-    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/dev/') || github.ref == 'refs/heads/main')
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy verified build to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-      - name: Verify published page and exact version
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          node --input-type=module <<'JS'
-          const base = new URL(process.env.PAGE_URL);
-          for (let i = 0; i < 12; i++) {
-            try {
-              const url = new URL('build-info.json', base);
-              url.searchParams.set('commit', process.env.GITHUB_SHA);
-              const info = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(10000)});
-              const html = await fetch(base, {cache:'no-store', signal:AbortSignal.timeout(10000)});
-              if (info.ok && html.ok && (await info.json()).commit === process.env.GITHUB_SHA && (await html.text()).includes('末日便利商店')) {
-                console.log('Published page and build-info verified:', process.env.GITHUB_SHA);
-                process.exit(0);
-              }
-            } catch (e) { console.log('Preview not ready:', String(e)); }
-            await new Promise(resolve => setTimeout(resolve, 5000));
-          }
-          throw new Error('Published preview did not match tested commit');
-          JS
