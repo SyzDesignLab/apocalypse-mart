@@ -61,3 +61,10 @@ PR #7 https://github.com/SyzDesignLab/apocalypse-mart/pull/7 。PR CI 4897747577
 - 本次只取消清晨商品採購的最後單件透支；其他夜間設備、必要維修等尚未實作的透支規則不擅自變更。錯誤交易罰款仍可造成負債，破產規則不變。
 
 PR #7 尚未合併，已轉回 Draft；上版 HEAD 26281303d3f83025f7dd45b8638c0d513547920a 的 CI 48977763816／48977768654 及公開版本核對成功；本次追加新規則後須重新驗證。V6 不變；不開始 DEV-04。核心提交 6b1d8ffe、測試 ea913241；預計106項（既有104項修訂＋2新增）。待 CI 及部署；不得提前 Merge。
+
+### 本次修正執行情形
+PR #7 尚為 Draft，main 未變。上次 HEAD bbe23b8e 的 push CI 48979988919 failure，實際檢視 useGameSession 有損壞字串及重複尾段，已重建受影響函式並移除重複段。程式/CI 8e47c85、測試 3aed049 已提交，待最新 CI。預計110項（原106＋4）。strict TS/Node/lockfile 沿用，新增 scripts/lint.mjs 架構 lint、npm test（build+Playwright）；不是完整 ESLint Hooks 規則，無新增依賴。文件新增 GAME_DESIGN、UI_UX、SAVE_DATA、TEST_PLAN、ASSET_LICENSES、ROADMAP、RELEASE、SECURITY_PRIVACY。啟動方式 README；無下載要求。變更：domain/purchaseCart、state/useGameSession、ProcurementPanel、tests/e2e/procurement.spec、package scripts、gitignore、workflow、scripts/lint、專案文件。現行 V6 保留，尚未驗證最新 CI/人工驗收。公開部署暫停，舊站不是最新版；未經授權不得更新。下一步核對檢查、使用者決定如何驗收，通過後自行 Merge，才進 DEV-04。
+## DEV-03.2 最新驗收與工程規範（2026-12-12）
+- 批量選購按 min(欲增加數量、剩餘供應量、剩餘預算可買量) 加入；預算限制使數量減少時仍顯示紅色「金額不足」。例如單價10、剩餘預算30、供應至少5，按+5實際加入3。新種類超出貨架格時加入0。只有選購，不扣現金。
+- 確認進貨仍整筆原子驗證，若金額不足或貨架格不足，紅色漂浮提示、購物車保留、現金/庫存/供應不變；既有負債仍顯示，不擅自清除，禁止再進貨形成或增加負債。
+- 本次起不得自行公開部署；CI 僅檢查與產出 build artifact，公開站需使用者另行明確授權。已存在的網站不擅自下架。
