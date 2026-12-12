@@ -72,3 +72,7 @@ PR #7 尚為 Draft，main 未變。上次 HEAD bbe23b8e 的 push CI 48979988919 
 購物車總額超出現金時，確認進貨為真正 disabled、灰暗樣式；非空且不合法購物車的按鈕位置設獨立提示按鈕（可鍵盤操作），只顯示原本紅色漂浮原因，不呼叫進貨 action。貨架超額同樣停用；減量恢復合法時自動啟用。空車仍停用，不顯示無意義警告。保留 domain/state 整筆驗證、批量可負擔量及 V6；不改經濟規則。
 
 前版 fc1f1f7d2e8ca7048e6724a51cc6c12d613029de PR CI 48988633701 completed/success，npm ci、lint（27 TS files）、typecheck、build、110 Playwright passed、artifact 成功，無公開部署。此次同 PR #7 Draft 修正採購確認 UI：ProcurementPanel.tsx、procurement.css、tests/e2e/procurement.spec.ts 與文件；測試更新原有3個無效購物車案例，加入 disabled/鍵盤/程式 click/減量恢復驗證，預計仍110項。啟動方式 README；無新依賴、未改存檔。新提交待 CI；不自行公開部署，人工驗收需經授權的預覽；不 Merge、不進 DEV-04。
+## DEV-03.2 確認進貨互動修訂（最新使用者決策）
+取代前次真正 disabled 加獨立提示控制的方案：非空購物車的「確認進貨」維持同一個可點擊按鈕；若金額不足或貨架格不足，按鈕以灰暗樣式表示不能成交，點擊／鍵盤觸發只顯示紅色漂浮原因，不呼叫進貨 action、不扣款、不改庫存/供應/購物車。調整至合法時直接恢復正常成交；空車仍維持 disabled。保留 domain/state 防護，不改 V6 或其他規則。
+
+前版 157dbf8fee8253908bb16a2df5000fba0db84789 PR CI 48992773872 查詢 completed/success。本次修正 ProcurementPanel、CSS、三個既有瀏覽器測試及文件；移除獨立提示按鈕；仍預計110項，最新 CI 待確認。未公開部署、PR #7 Draft、未 Merge 不進 DEV-04。人工驗收須授權預覽，使用者無需下載。啟動方式見 README。
