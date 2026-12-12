@@ -38,3 +38,6 @@ GDD V1.1，企劃 7/15；PR #4/#5 已合併，PR #6 https://github.com/SyzDesign
 
 PR #6 尚未合併，轉回 Draft；本次以 V6 存檔保存 feedbackPending，V1–V5 遷移不追改舊交易。超預算新 mode budgetSale，完整精確匹配才適用（未協商替代/部分仍沿用罰款），舊 overBudget 拒付收據保留。末位交易內部已完成日營業，畫面停留白天反應至確認；暫不實作正式顧客故事。超額首次跨越時彈窗提示，仍允許依法定原企劃透支。已提交，測試及部署待確認，不可 Merge。
 第二次驗收測試：更新現行 88 項的交易確認與 V6 遷移預期，新增 4 案例×2環境，預計96項。待 CI。
+
+## 第二次驗收修正實測與交付（最新）
+PR #6，GDD V1.1 7/15，DEV-03.1。CI 48955710152 對 c5f1fca859d9dc4d161e2607570fbf37a68d4c4e：96 passed（88 回歸含修訂＋8 新增），型別、正式建置、Pages 部署及公開版本核對均通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48955710152 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。五項新決策已實作，V6 相容 V1–V5；未追改舊交易。工程選擇：超額首次跨越彈窗，保留逐件透支；超預算按預算成交適用完全匹配，未協商替代/部分仍按前次規則；暫定最低滿意度、無小費；末位交易已保存，畫面停留反應至確認。自動化驗證非實戰平衡。此提交只補文件，程式不變；使用者重新線上驗收並確認最新 CI 再親自 Merge #6，合併後才進 DEV-04。
