@@ -1,8 +1,8 @@
 import { gameConfig } from '../../config/game';
-import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, upgradeRun, upgradeV2 } from '../../domain/session';
+import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, upgradeRun, upgradeV2 } from '../../domain/session';
 import { capacity } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
-import { generateTradingDay, evaluateCart, directMode, legacyDirectMode, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import { generateTradingDay, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
@@ -38,7 +38,7 @@ function runV2Valid(v: unknown): v is RunV2 {
     return record(actual) && actual.productId === offer.productId && actual.price === offer.price && typeof actual.remaining === 'number' && Number.isInteger(actual.remaining) && actual.remaining >= 0 && actual.remaining <= offer.remaining;
   });
 }
-function runV4Valid(v:unknown,allowPenalty=false):v is RunV4 {
+function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false):v is RunV4 {
   if(!runV2Valid(v))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
@@ -50,16 +50,16 @@ function runV4Valid(v:unknown,allowPenalty=false):v is RunV4 {
   const cart=t.cart;
   if(!cart.every(id=>typeof id==='string'&&!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0)))return false;
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
-    const amount=mode==='overBudget'||mode==='penalty'?0:subtotal(trading);
+    const amount=mode==='overBudget'||mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
+    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
   });
 }
-function runValid(v:unknown):v is Run {
-  if(!runV4Valid(v,true))return false;
+function runV5Valid(v:unknown,allowBudgetSale=false):v is RunV5 {
+  if(!runV4Valid(v,true,allowBudgetSale))return false;
   const cart=(v as RunV4&{purchaseCart?:unknown}).purchaseCart;
   if(!Array.isArray(cart)||cart.length>products.length||(v.phase!=='morning'&&cart.length>0))return false;
   const ids=new Set<string>();
@@ -70,6 +70,11 @@ function runValid(v:unknown):v is Run {
     ids.add(line.productId);return true;
   });
 }
+function runValid(v:unknown):v is Run {
+  if(!runV5Valid(v,true))return false;
+  const pending=(v as RunV5&{feedbackPending?:unknown}).feedbackPending;
+  return typeof pending==='boolean'&&(!pending||(!v.finished&&(v.phase==='day'||v.phase==='dusk')&&v.trading.index>0&&v.trading.cart.length===0&&(v.phase!=='dusk'||v.trading.index===v.trading.orderIds.length)));
+}
 export function readGameSave(): ReadResult {
   let raw: string | null;
   try { raw = window.localStorage.getItem(SAVE_KEY); } catch { return { kind: 'unavailable', reason: '無法讀取本機存檔，請確認瀏覽器允許儲存資料。' }; }
@@ -77,7 +82,7 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
     return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: upgradeRun(data.run, seedFromLegacy(raw)) } };
   }
@@ -85,7 +90,10 @@ export function readGameSave(): ReadResult {
     return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV2(data.run)}};
   }
   if((data.version===3||data.version===4)&&permanentValid(data.permanent)&&runV4Valid(data.run)){
-    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:{...data.run,purchaseCart:[]}}};
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:{...data.run,purchaseCart:[],feedbackPending:false}}};
+  }
+  if(data.version===5&&permanentValid(data.permanent)&&runV5Valid(data.run)){
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:{...data.run,feedbackPending:false}}};
   }
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };

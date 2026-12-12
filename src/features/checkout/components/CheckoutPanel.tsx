@@ -1,7 +1,7 @@
 import {useState,type DragEvent} from 'react';
 import {gameConfig} from '../../../config/game';
 import {categories,products,productById,type Category} from '../../../data/products';
-import {available,currentOrder,evaluateCart,hint,subtotal,directMode,reaction,cashPenalty,type SaleMode} from '../../../domain/checkout';
+import {available,currentOrder,evaluateCart,hint,subtotal,directMode,type SaleMode} from '../../../domain/checkout';
 import {capacity} from '../../../domain/inventory';
 import type {Run} from '../../../domain/session';
 import {ProductIcon} from './ProductIcon';
@@ -11,8 +11,7 @@ export function CheckoutPanel({run,notice,onScan,onCheckout}:Props){
  const [showHint,setShowHint]=useState(false);
  const [category,setCategory]=useState<Category|'全部'>('全部');
  const trading=run.trading;const order=currentOrder(trading);if(!order)return null;
- const evaluation=evaluateCart(trading);const latest=trading.receipts.at(-1);
- const angry=latest?reaction(latest):'';
+ const evaluation=evaluateCart(trading);
  const visible=products.filter(p=>category==='全部'||p.category===category);
  const tabs=['全部',...categories] as const;
  const drop=(e:DragEvent)=>{e.preventDefault();onScan(e.dataTransfer.getData('application/x-apocalypse-product'),true);};
@@ -30,7 +29,7 @@ export function CheckoutPanel({run,notice,onScan,onCheckout}:Props){
    </div>
    <div className="register-display"><strong data-testid="cart-total">合計 ${subtotal(trading)}</strong><button className="checkout-button" disabled={!trading.cart.length} onClick={()=>onCheckout(directMode(trading),trading.index)}>確認結帳</button></div>
   </div>
-  <div className="customer-feedback" role="status">{angry?<span className="angry" data-testid="angry-dialogue">上一位顧客（生氣）：{angry}{latest&&cashPenalty(latest)>0&&<span>｜罰款 −${cashPenalty(latest)}，商品已帶走</span>}</span>:notice||(latest?latest.rating+'｜上筆收入 $'+(latest.subtotal+latest.tip):'點擊商品取貨，點擊收銀台商品退回。')}</div>
+  <div className="customer-feedback" role="status">{notice||"點擊商品取貨，點擊收銀台商品退回。"}</div>
   <div className="category-tabs" data-testid="category-tabs" aria-label="商品分類">{tabs.map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c==='生活用品'?'用品':c}</button>)}</div>
   <div className="shelf-wall" data-testid="shelf-wall" aria-label="分類貨架">{visible.map(p=>{
     const left=available(run,p.id);const disabled=left<=0||trading.cart.length>=gameConfig.checkoutCartLimit;

@@ -3,6 +3,7 @@ import { PhaseTimeline } from '../../../components/layout/PhaseTimeline';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
 import { ProcurementPanel } from '../../procurement/components/ProcurementPanel';
 import { InventoryPanel } from '../../inventory/components/InventoryPanel';
+import {CustomerFeedback} from '../../checkout/components/CustomerFeedback';
 import { CheckoutPanel } from '../../checkout/components/CheckoutPanel';
 import { TradingSummary } from '../../checkout/components/TradingSummary';
 import type { SaleMode } from '../../../domain/checkout';
@@ -15,9 +16,14 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
   midnight: { title: '深夜｜每日結算', description: '目前尚無正式負債或勝負判定，確認後才推進日期。', action: '確認，進入下一天' },
 };
-type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; onBuy: (id: string, quantity: number) => void; onConfirmPurchase:()=>void; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void };
-export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirmPurchase, onScan, onCheckout }: Props) {
+type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; onBuy: (id: string, quantity: number) => void; onConfirmPurchase:()=>void; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void };
+export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirmPurchase, onScan, onCheckout, onAcknowledge }: Props) {
   const copy = phaseCopy[run.phase];
+  if(run.feedbackPending)return <>
+    <div className="day-hud"><GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf('day')}/></div>
+    <CustomerFeedback run={run} onNext={onAcknowledge}/>
+    <button className="action" onClick={onMenu}>返回主選單</button>
+  </>;
   if(run.phase==='day'&&!run.finished)return <>
     <div className="day-hud"><GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)}/></div>
     <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout}/>
