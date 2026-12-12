@@ -1,39 +1,37 @@
 # 末日便利商店｜Apocalypse Mart
-世界已經崩壞，但生活仍要繼續。
+React + Vite + TypeScript 直式 2D 模擬經營、合成塔防、Roguelite。GDD V1.1（7/15），DEV-03.2 PR #7 待驗收；非完整七日可玩原型。最新事實以 HANDOFF 為準。
 
-直式 2D 模擬經營 × 合成塔防 × Roguelite 網頁遊戲。
-目前：GDD V1.0（6/15），DEV-03 採購及白天販售原型，尚非可玩七日原型。
-
-## 使用者線上驗收
-使用瀏覽器直接開啟已確認的 GitHub Pages 測試網址（https://syzdesignlab.github.io/apocalypse-mart/；部署狀態以 HANDOFF.md 為準）。無需下載、安裝或終端指令。
-
-## 開發者本機指令（非使用者驗收要求）
-需要 Node.js 22 LTS（至少 22.12）與 npm。
+## 開發者啟動（非使用者下載要求）
+Node >=22.12，npm；提交 lockfile，使用 npm ci。
 ```sh
-npm install
+npm ci
 npm run dev
+npm run lint
 npm run typecheck
 npm run build
+npx playwright install chromium
+npm test
 npm run preview
 ```
-開發伺服器網址以終端輸出為準；build 產出 dist/。
-開發與自動測試由 GitHub Actions 處理；已提交 package-lock.json。線上部署狀態見 HANDOFF.md。
+CI 在 GitHub Actions 執行，Linux 可需 chromium 系統依賴。npm test 先 build 再測 dev/preview。lint 為現有 TS parser 的自訂架構檢查，非完整 ESLint。未增依賴。人工驗收不要求下載或安裝；未經明確授權不公開部署。既有公開站可能是舊版。
 
-## 文件
-- [程式架構](docs/ARCHITECTURE.md)
-- [正式企劃](docs/GDD.md)
-- [決策紀錄](docs/DECISIONS.md)
-- [工作交接](docs/HANDOFF.md)
-- [開發路線](docs/DEVELOPMENT_ROADMAP.md)
-- [測試清單](docs/TEST_CHECKLIST.md)
-- [數值設定](docs/BALANCE.md)
+## 文件索引
+- [GAME_DESIGN](docs/GAME_DESIGN.md)
+- [GDD](docs/GDD.md)
+- [ARCHITECTURE](docs/ARCHITECTURE.md)
+- [BALANCE](docs/BALANCE.md)
+- [UI_UX](docs/UI_UX.md)
+- [SAVE_DATA](docs/SAVE_DATA.md)
+- [TEST_PLAN](docs/TEST_PLAN.md)
+- [TEST_CHECKLIST](docs/TEST_CHECKLIST.md)
+- [ASSET_LICENSES](docs/ASSET_LICENSES.md)
+- [DECISIONS](docs/DECISIONS.md)
+- [ROADMAP](docs/ROADMAP.md)
+- [DEVELOPMENT_ROADMAP](docs/DEVELOPMENT_ROADMAP.md)
+- [HANDOFF](docs/HANDOFF.md)
+- [RELEASE](docs/RELEASE.md)
+- [SECURITY_PRIVACY](docs/SECURITY_PRIVACY.md)
+- [AGENTS](AGENTS.md) — 開發規範
+- [CHANGELOG](CHANGELOG.md) — 變更歷史
 
-目前使用灰盒素材；不要把畫面占位、文件或預留介面視為完成的玩法。
-
-開發採每批一 PR，由使用者手動 Merge 後才進下一批。人工驗收見 TEST_CHECKLIST.md；交接以 HANDOFF.md 為準。
-DEV-01：手動測試五階段與七日上限，成功轉移立即存檔，不是正式勝負。請勿同時操作多分頁。
-DEV-02：清晨採購、倉庫及每日供應；舊 v1 存檔繼續時遷移 v2，尚無實際販售或戰鬥。
-DEV-03：白天取貨、收銀與顧客訂單；結帳收入與庫存即時保存。V1/V2 繼續時遷移 V3；夜戰仍為占位。
-DEV-03.1：採購購物車與錯誤結帳懲罰，GDD V1.1（7/15），存檔 V5；CI 待驗證。
-
-DEV-03.1 已通過 88 項測試與 Pages 版本核對（CI 48838130615）；待使用者驗收及 Merge #6。
+每批使用者手動 Merge；先核對最新版、測試及交接，再繼續。

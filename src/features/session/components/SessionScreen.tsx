@@ -16,7 +16,7 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
   midnight: { title: '深夜｜每日結算', description: '目前尚無正式負債或勝負判定，確認後才推進日期。', action: '確認，進入下一天' },
 };
-type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; onBuy: (id: string, quantity: number) => void; onConfirmPurchase:()=>void; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void };
+type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void };
 export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirmPurchase, onScan, onCheckout, onAcknowledge }: Props) {
   const copy = phaseCopy[run.phase];
   if(run.feedbackPending)return <>
@@ -36,7 +36,7 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirm
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
     {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} />}
     <InventoryPanel inventory={run.inventory} />
-    <section className="panel session-panel"><p className="eyebrow">DEV-03.1 · 灰盒原型</p>
+    <section className="panel session-panel"><p className="eyebrow">DEV-03.2 · 灰盒原型</p>
       <h2>{run.finished ? '七日流程測試結束' : copy.title}</h2>
       <p>{run.finished ? '已到達第七日結算上限，尚未判定遊戲通關或失敗。' : copy.description}</p>
       {!run.finished && <button className="action primary" onClick={onAdvance}>{run.phase === 'midnight' && run.day === gameConfig.chapterDays ? '確認，結束流程測試' : copy.action}</button>}

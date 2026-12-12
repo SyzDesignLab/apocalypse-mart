@@ -1,0 +1,17 @@
+import {useRef,useState,type MouseEvent} from 'react';
+import {createPortal} from 'react-dom';
+type Warning={id:number;message:string;x:number;y:number};
+export function useFloatingWarnings(){
+ const [warnings,setWarnings]=useState<Warning[]>([]);
+ const sequence=useRef(0);
+ function show(event:MouseEvent<HTMLButtonElement>,messages:string[]){
+  if(!messages.length)return;
+  const rect=event.currentTarget.getBoundingClientRect();
+  const x=event.detail===0?rect.left+rect.width/2:event.clientX;
+  const y=event.detail===0?rect.top+rect.height/2:event.clientY;
+  const batch=messages.map((message,i)=>({id:++sequence.current,message,x:Math.max(64,Math.min(window.innerWidth-64,x)),y:Math.max(54,y-i*24)}));
+  setWarnings(old=>[...old,...batch]);
+ }
+ const layer=createPortal(<div className="floating-warnings" aria-live="polite">{warnings.map(w=><span key={w.id} data-testid="floating-warning" className="floating-warning" style={{left:w.x,top:w.y}} onAnimationEnd={()=>setWarnings(old=>old.filter(item=>item.id!==w.id))}>{w.message}</span>)}</div>,document.body);
+ return {show,layer};
+}
