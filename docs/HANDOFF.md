@@ -17,3 +17,27 @@ PR #4 https://github.com/SyzDesignLab/apocalypse-mart/pull/4 。CI 48827388295�
 
 ## 驗收修正最新實測
 CI 48831226711 對 abed917a9d870a6bdf8f599fea084e5f7deda7fc：npm ci、typecheck、build、76 項測試（原68＋新增8）、Pages 部署及公開版本核對均通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48831226711 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。本次後續文件補記不改程式。PR #4 重新待使用者驗收，需驗證錯誤結帳、生氣文字、超預算處理暫定方案及實際介面與參考圖的視覺對照；自動化測試確認布局順序與操作，不等於像素級美術驗收。生氣台詞目前顯示為上一位顧客反應，末位於摘要；未做獨立生氣人物動畫。未 Merge 不得進 DEV-04。
+
+
+# 最新工作｜GDD V1.1 / DEV-03.1
+PR #4、#5 已由使用者合併，main 3fad44b0ee219c8fa04ba32c90524919381c6a02；企劃 7/15，下一企劃 08。分支 dev/DEV-03-1-commerce，不代 Merge。
+範圍：錯誤直接結帳改為顧客帶走整個未經協商的購物籃、零收入零小費、罰款等於扣除的實際平均庫存成本（整數按 removeStock）；錯誤優先於超預算，能匹配需求但超預算仍拒付，協商替代/部分保留。罰款可令負債加深（非購買）。混合正誤、未協商替代/部分整籃視為錯誤，為待驗收的工程邊界，不冒稱使用者定案。舊 wrong 收據保留歷史不追扣；新增 penalty mode、獨立罰款統計與顯示。採購改商品卡、購物車圖示、獨立確認頁、增減移除、預覽可成交與未成交明細；選購不扣款/入庫/供應，按加入順序逐件套用既有規則，確認原子保存成交後清空選購（未成交明示）；選購存檔可刷新恢復，開始營業前有未結帳購物車須確認捨棄，跨日清空。V5 相容 V1–V4。React 分層：domain checkout/procurement/session、storage、state、feature UI/CSS、tests、文件；不改正式商品價格，不進 DEV-04。驗收既有76項回歸（修訂失效預期）＋購物車持久化、調整、預覽/逐件透支、容量、寫入失敗、懲罰含超預算/負債、舊收據遷移、手機及 Pages。待實作/CI；使用者線上驗收及親自 Merge。
+已提交 DEV-03.1 核心：penalty 收據及獨立罰款、採購購物車 domain/UI、V5 遷移、最新 HUD 版本；待測試更新與 CI，未驗收，不可 Merge。
+測試已更新：舊採購操作改為購物車確認；新增 6 案例（各環境），預計 88 項。尚未驗證。
+
+CI 48837938102 首次 TypeScript 失敗：提示字串替換破壞程式，已修正狀態 hook；未執行 E2E/部署，待重測。
+
+
+## DEV-03.1 最新實測與交付（覆蓋前述待測狀態）
+GDD V1.1，企劃 7/15；PR #4/#5 已合併，PR #6 https://github.com/SyzDesignLab/apocalypse-mart/pull/6 待人工驗收及使用者 Merge。CI 48838130615 對 1caab10b04b3d771a0a93b1b92c31eec598e10be completed/success；npm ci、typecheck、Vite build、Playwright 88 passed（原76＋新增12，兩環境各44）、Pages 部署與公開 HTML/build-info 精確版本核對全部成功。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48838130615 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。首次提示字串語法錯誤已修正。此補記僅文件，遊戲程式不變；合併前核對最新 HEAD CI。使用者無需下載安裝，依 TEST_CHECKLIST.md 驗收購物車與罰款，確認暫定邊界後手動 Merge #6。若有問題在 #6 修正；DEV-04 僅在 #6 merged 且 main 含成果後開始。
+工程選擇待驗收：錯誤整籃扣平均成本（現金與庫存分開計入損益），未協商替代/部分亦罰，錯誤優先超預算，罰款可增加負債；正確/可匹配但超預算仍拒付。購物車按加入順序逐件成交，確認後未成交項清除並提示；跨日不保留，清晨重載保留。V5 遷移 V1–V4 不追扣歷史錯誤收入。數值仍待平衡；無手機拖曳、正式好感/回訪、特殊交易及財務破產。HANDOFF/BALANCE 已同步 GDD V1.1。下一批 DEV-04 經濟、負債、破產、結算，須將罰款獨立記帳，避免重複扣現金。企劃下一階段 08 尚待確認。
+## DEV-03.1 第二次驗收修訂（使用者決策）
+- 採購顯示下訂金額／持有金額，超額紅色及資金不足彈窗；商品列表剩餘可買量隨選購增減，確認頁每列顯示下訂數量／當日供應庫存量。實際供應、資金與倉庫仍於確認成交才異動，保留既有單件透支規則。
+- 完全符合需求但超過預算，按顧客預算成交、商品帶走、無小費，差額為少收收入而非額外現金扣款；與錯給商品的罰款及生氣台詞區分。
+- 每次交易後保留當前顧客的讚美或不滿反應，玩家確認下一位才換人；末位確認後才顯示黃昏。無現實倒數，反應進度保存。
+
+PR #6 尚未合併，轉回 Draft；本次以 V6 存檔保存 feedbackPending，V1–V5 遷移不追改舊交易。超預算新 mode budgetSale，完整精確匹配才適用（未協商替代/部分仍沿用罰款），舊 overBudget 拒付收據保留。末位交易內部已完成日營業，畫面停留白天反應至確認；暫不實作正式顧客故事。超額首次跨越時彈窗提示，仍允許依法定原企劃透支。已提交，測試及部署待確認，不可 Merge。
+第二次驗收測試：更新現行 88 項的交易確認與 V6 遷移預期，新增 4 案例×2環境，預計96項。待 CI。
+
+## 第二次驗收修正實測與交付（最新）
+PR #6，GDD V1.1 7/15，DEV-03.1。CI 48955710152 對 c5f1fca859d9dc4d161e2607570fbf37a68d4c4e：96 passed（88 回歸含修訂＋8 新增），型別、正式建置、Pages 部署及公開版本核對均通過。https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/48955710152 。線上 https://syzdesignlab.github.io/apocalypse-mart/ 。五項新決策已實作，V6 相容 V1–V5；未追改舊交易。工程選擇：超額首次跨越彈窗，保留逐件透支；超預算按預算成交適用完全匹配，未協商替代/部分仍按前次規則；暫定最低滿意度、無小費；末位交易已保存，畫面停留反應至確認。自動化驗證非實戰平衡。此提交只補文件，程式不變；使用者重新線上驗收並確認最新 CI 再親自 Merge #6，合併後才進 DEV-04。

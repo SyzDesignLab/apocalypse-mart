@@ -2,18 +2,21 @@ import { gameConfig } from '../config/game';
 import { emptyInventory, type Inventory } from './inventory';
 import { generateSupplier, type Supplier } from './procurement';
 import { generateTradingDay, closeTrading, type TradingDay } from './checkout';
-export const SAVE_VERSION = 4;
+import type {CartLine} from './purchaseCart';
+export const SAVE_VERSION = 6;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };
 export type RunV2 = LegacyRun & { seed:number;inventory:Inventory;supplier:Supplier };
-export type Run = RunV2 & { trading:TradingDay };
+export type RunV4 = RunV2 & { trading:TradingDay };
+export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
+export type Run = RunV5 & {feedbackPending:boolean};
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
 export type GameSave = { version:typeof SAVE_VERSION;permanent:PermanentProgress;run:Run };
 export function upgradeV2(run:RunV2):Run {
   const trading=generateTradingDay(run.seed,run.day);
   if(run.phase!=='morning'&&run.phase!=='day')trading.closed=true;
-  return {...run,trading};
+  return {...run,trading,purchaseCart:[],feedbackPending:false};
 }
 export function upgradeRun(run:LegacyRun,seed:number):Run {
   return upgradeV2({...run,seed,inventory:emptyInventory(),supplier:generateSupplier(seed,run.day)});
@@ -22,14 +25,14 @@ export function newGame(permanent:PermanentProgress={encyclopedia:[],blueprints:
   return {version:SAVE_VERSION,permanent,run:upgradeRun({day:1,phase:'morning',money:gameConfig.initialMoney,finished:false},seed)};
 }
 export function advanceRun(run:Run):Run {
-  if(run.finished)return run;
+  if(run.finished||run.feedbackPending)return run;
   if(run.phase==='day')return closeTrading(run);
   if(run.phase==='midnight'){
     if(run.day===gameConfig.chapterDays)return {...run,finished:true};
     const day=run.day+1;
-    return {...run,day,phase:'morning',supplier:generateSupplier(run.seed,day),trading:generateTradingDay(run.seed,day)};
+    return {...run,day,phase:'morning',purchaseCart:[],supplier:generateSupplier(run.seed,day),trading:generateTradingDay(run.seed,day)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');
-  return {...run,phase:next};
+  return {...run,phase:next,purchaseCart:[]};
 }

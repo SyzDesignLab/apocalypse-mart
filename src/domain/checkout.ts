@@ -5,7 +5,7 @@ import { removeStock, type Inventory } from './inventory';
 
 export const ratings = ['非常滿意','滿意','普通','不滿意'] as const;
 export type Rating = typeof ratings[number];
-export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget';
+export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'budgetSale';
 export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number };
 export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay };
@@ -74,23 +74,43 @@ export function closeTrading<T extends TradingRun>(run:T):T {
   if(!activeTrading(run))return run;
   return {...run,phase:'dusk',trading:{...run.trading,cart:[],closed:true}};
 }
-export function directMode(trading:TradingDay):SaleMode {
+export function legacyDirectMode(trading:TradingDay):SaleMode {
   if(evaluateCart(trading).mode==='exact')return 'exact';
   const order=currentOrder(trading);
   return order&&subtotal(trading)>order.budget?'overBudget':'wrong';
 }
+export function directMode(trading:TradingDay):SaleMode {
+  if(evaluateCart(trading).mode==='exact')return 'exact';
+  const order=currentOrder(trading);
+  if(order&&trading.cart.length===order.needs.length&&canMatch(trading.cart,order.needs,false)&&subtotal(trading)>order.budget)return 'budgetSale';
+  return 'penalty';
+}
+export const cashPenalty=(receipt:Receipt)=>receipt.mode==='penalty'?receipt.cost:0;
+export const budgetDiscount=(receipt:Receipt,trading:TradingDay)=>receipt.mode==='budgetSale'?subtotal(trading,receipt.items)-receipt.subtotal:0;
+export function customerResponse(receipt:Receipt):string {
+  switch(receipt.mode){
+    case 'exact':return '「太好了，正是我要的！謝謝你。」';
+    case 'substitute':return '「這個也可以，謝謝你幫我找替代品。」';
+    case 'partial':return '「雖然沒有買齊，但至少有一些，謝謝。」';
+    case 'reject':return '「唉，今天又白跑一趟了。」';
+    case 'budgetSale':return '「東西是對的，但太貴了！我只能付預算內的錢。」';
+    case 'overBudget':return '「這超過我的預算了！我不買了。」';
+    default:return '「我明明不是要這些東西！你有沒有在聽？」';
+  }
+}
 export function reaction(receipt:Receipt):string {
-  return receipt.mode==='wrong'?'「我明明不是要這些東西！你有沒有在聽？」':receipt.mode==='overBudget'?'「這超過我的預算了！我不買了。」':'';
+  return receipt.rating==='不滿意'?customerResponse(receipt):'';
 }
 export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt?:Receipt;reason?:string} {
   if(!activeTrading(run))return {run,reason:'目前無可處理的顧客'};
   const trading=run.trading;
-  if(mode==='wrong'||mode==='overBudget'){
+  if(mode==='wrong'||mode==='overBudget')return {run,reason:'舊版交易方式不再使用'};
+  if(mode==='penalty'||mode==='budgetSale'){
     if(!trading.cart.length||directMode(trading)!==mode)return {run,reason:'目前不能使用此成交方式'};
   }else if(mode!=='reject'&&evaluateCart(trading).mode!==mode)return {run,reason:'訂單不符合此成交方式'};
   let inventory=run.inventory;
   const items=mode==='reject'?[]:[...trading.cart];
-  const sold=mode==='overBudget'?[]:items;
+  const sold=items;
   let cost=0;
   for(const id of new Set(sold)) {
     const before=inventory.items.find(i=>i.productId===id);
@@ -99,15 +119,16 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
     cost+=before.totalCost-(next.items.find(i=>i.productId===id)?.totalCost??0);
     inventory=next;
   }
-  const amount=subtotal(trading,sold);
+  const amount=mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)!.budget:subtotal(trading,sold);
+  const penalty=mode==='penalty'?cost:0;
   const tip=mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0;
-  if(!Number.isSafeInteger(run.money+amount+tip)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
+  if(!Number.isSafeInteger(run.money+amount+tip-penalty)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
   const rating:Rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
   const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost};
   const index=trading.index+1;
   const closed=index===trading.orderIds.length;
-  return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip,inventory,trading:{...trading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
+  return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip-penalty,inventory,trading:{...trading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
 }
 export function totals(day:TradingDay) {
-  return day.receipts.reduce((s,r)=>({revenue:s.revenue+r.subtotal+r.tip,tip:s.tip+r.tip,cost:s.cost+r.cost,transactions:s.transactions+(r.mode==='reject'||r.mode==='overBudget'?0:1)}),{revenue:0,tip:0,cost:0,transactions:0});
+  return day.receipts.reduce((s,r)=>({revenue:s.revenue+r.subtotal+r.tip,tip:s.tip+r.tip,cost:s.cost+r.cost,penalty:s.penalty+cashPenalty(r),transactions:s.transactions+(r.mode==='reject'||r.mode==='overBudget'||r.mode==='penalty'?0:1)}),{revenue:0,tip:0,cost:0,penalty:0,transactions:0});
 }

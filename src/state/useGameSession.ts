@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
-import { changeCart, settle, type SaleMode } from '../domain/checkout';
-import { purchase } from '../domain/procurement';
-import { productById } from '../data/products';
+import { changeCart, settle, cashPenalty, type SaleMode } from '../domain/checkout';
+import {editPurchaseCart,previewPurchase} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
   const [loaded, setLoaded] = useState<ReadResult>(readGameSave);
@@ -33,36 +32,52 @@ export function useGameSession() {
     if (previous.migrated && !commit(previous.save)) return;
     setNotice(''); setError(''); setScreen('game');
   }
-  function buy(productId: string, quantity: number) {
-    const previous = current.current;
-    if (previous.kind !== 'valid') return;
-    const result = purchase(previous.save.run, productId, quantity);
-    if (result.bought === 0) { setNotice(result.reason ?? '未成交'); return; }
-    if (commit({ ...previous.save, run: result.run })) {
-      setNotice(`已購入 ${productById(productId)?.name ?? productId} × ${result.bought}，花費 ${result.spent}。${result.reason ? ' 未成交剩餘件數：' + result.reason : ''}`);
-    } else setNotice('');
+  function buy(id:string,delta:number){
+    const previous=current.current;
+    if(previous.kind!=='valid')return;
+    const run=editPurchaseCart(previous.save.run,id,delta);
+    if(run!==previous.save.run&&commit({...previous.save,run})){
+      setNotice('');
+      const amount=(r:typeof run)=>r.purchaseCart.reduce((n,l)=>n+l.quantity*(r.supplier.offers.find(o=>o.productId===l.productId)?.price??0),0);
+      if(amount(run)>run.money&&amount(previous.save.run)<=previous.save.run.money)window.alert('金錢不足！下訂金額超過目前擁有金額。可調整數量，或依原本逐件透支規則進貨。');
+    }
+  }
+  function confirmPurchase(){
+    const previous=current.current;
+    if(previous.kind!=='valid'||previous.save.run.phase!=='morning')return;
+    const result=previewPurchase(previous.save.run);
+    if(!result.bought){setNotice('目前無可成交商品');return;}
+    if(commit({...previous.save,run:{...result.run,purchaseCart:[]}})){
+      setNotice('已進貨 '+result.bought+' 件，花費 $'+result.spent+(result.bought<result.requested?'；未成交 '+(result.requested-result.bought)+' 件（已清空購物車）':''));
+    }
   }
   function scan(id:string,add:boolean) {
     const previous=current.current;
-    if(previous.kind!=='valid')return;
+    if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
     const run=changeCart(previous.save.run,id,add);
     if(run!==previous.save.run && commit({...previous.save,run}))setNotice('');
   }
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
-    if(previous.kind!=='valid'||previous.save.run.trading.index!==orderIndex)return;
+    if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:result.run}))setNotice(result.receipt.rating+'｜收入 $'+(result.receipt.subtotal+result.receipt.tip));
+    if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −$'+cashPenalty(result.receipt):'｜收入 $'+(result.receipt.subtotal+result.receipt.tip)));
     else setNotice('');
+  }
+  function acknowledgeCustomer(){
+    const previous=current.current;
+    if(previous.kind!=='valid'||!previous.save.run.feedbackPending)return;
+    if(commit({...previous.save,run:{...previous.save.run,feedbackPending:false}}))setNotice('');
   }
   function advance() {
     setNotice('');
     const previous=current.current;
-    if(previous.kind!=='valid'||previous.save.run.finished)return;
+    if(previous.kind!=='valid'||previous.save.run.finished||previous.save.run.feedbackPending)return;
+    if(previous.save.run.phase==='morning'&&previous.save.run.purchaseCart.length&&!window.confirm('購物車尚未確認進貨，開始營業將捨棄選購商品。確定？'))return;
     if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
     commit({...previous.save,run:advanceRun(previous.save.run)});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,scan,checkout,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buy,confirmPurchase,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

@@ -35,3 +35,5 @@ GitHub Actions 建置與 E2E 成功後，受信任 dev/** 與 main push 以 GitH
 - features/checkout/components：灰盒貨架/收銀台與營業紀錄、局部 CSS；state hook 同步提交整筆交易。
 - schema v3：V1/V2 遷移、當日 trading 保存訂單、價格、購物籃、收據、處理索引；舊日非營業階段視為已關店。未來變更範本、價格及生成規則前須提供遷移策略；目前驗證依當前配置。
 DEV-03 驗收修正：ProductIcon 為灰盒 SVG；白天獨立 compact HUD / scene / register / category tabs / shelves；domain directMode 與 reaction 區分錯誤成交和超預算拒付，收據保存反應依據。V4 可遷移既有 V3，新增收據 mode；overBudget items 記錄嘗試商品而非售出品，subtotal/cost=0，統計不算成交。
+DEV-03.1：domain/purchaseCart 純預覽與編輯，沿用 purchase 逐件計算；state 確認原子存檔，V5 purchaseCart 清晨限定，V1–V4 遷移保留歷史收據。penalty 模式以 cost 記錄移出存貨與額外現金罰款，統計分離，舊 wrong 保持歷史語意。procurement feature 分離 CSS 與購物車頁。
+V6：feedbackPending 及 budgetSale，交易先原子存檔，再由玩家確認反應；末位內部已結算但介面仍為白天，確認後才顯示黃昏。V5 舊拒付收據保留。
