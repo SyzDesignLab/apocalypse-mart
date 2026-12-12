@@ -86,3 +86,8 @@ PR #7 已由使用者合併至 main 660f0d49cd80d5d3f53f4a40bd57c5dbaafce51e。�
 
 ## DEV-03.3 最新檢查與驗收阻礙
 PR #8 HEAD 16bf3e208a31adc621d8c0cbceb2f154a4de54f9：PR CI 48997320625、push CI 48997299738 均 completed/success。PR job 150705513790 log 確認 npm ci、lint 27 TS files、typecheck、build、112 Playwright passed（110回歸+2新增）與 artifact 通過，無公開部署。使用者實測截圖：初始300，進貨302、現金-2、7件未成交，仍顯示倉庫與部分成交。已核對歷史部署 CI 48977763816 log：公開版本 26281303d3f83025f7dd45b8638c0d513547920a 於 2026-12-12 13:11:44 UTC 核對成功；該 commit 的 purchaseCart 預覽確實部分成交且無整筆預算檢查。無法直接讀取目前公開站 build-info，不能聲稱精確現行部署 SHA。最新 main/PR 核心已禁止上述行為。本次追加只記錄實際結果、驗收阻礙及每次回報規範，未再改核心程式。PR 維持 Draft，等待使用者明確授權更新既有測試站；不要求下載，不要求對舊版再測。未授權不部署；新版核對後才交人工驗收。此文件提交須核對最新 CI；未 Merge 不進 DEV-04。
+
+## 2026-12-13｜恢復先測試後 Merge（最新授權）
+使用者已於 2026-12-13 授權恢復既有 GitHub Pages 公開開發測試站的自動更新。受信任的 dev/**、main push（或同分支手動 workflow_dispatch）在 CI 全通過後部署同一份已測 dist，核對公開 HTML 與 build-info.json 的 commit；PR 事件只測試不部署。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 是公開開發預覽，非正式發布。未核對版本不得交付人工驗收；有問題在原 PR 修正；確認無阻擋問題後由使用者手動 Merge。正式遊戲發布、其他公開網站或渠道仍需另行明確授權。不得提交秘密或私人資料。
+
+本次仍在 DEV-03.3、PR #8，GDD V1.1（7/15）。前版 5e6602f002ce76b4fc14563e41bbc34fc5f7f201 的 push 48998403623 與 PR 48998407865 均 completed/success，無部署（當時停用）。本次修改 .github/workflows/dev00-build.yml 與 AGENTS、README、RELEASE、TEST_PLAN、SECURITY_PRIVACY、ARCHITECTURE、DECISIONS、HANDOFF、TEST_CHECKLIST、CHANGELOG、GDD 文件：恢復歷史已使用的 Pages upload/deploy/公開 commit 核對，保留現行 lint/typecheck/npm test/build/lockfile；不改採購核心、存檔 V6、商品價格或依賴。啟動方式見 README。最新提交 CI 與 Pages 尚待實際核對；不得宣稱已上線或完成驗收。核對後交使用者免下載驗收，通過後自行 Merge #8；才可進 DEV-04。既有舊存檔負債不歸零；測試新採購請用新遊戲並避免覆蓋想保留的舊進度。

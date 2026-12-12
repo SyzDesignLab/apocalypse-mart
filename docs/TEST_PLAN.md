@@ -1,6 +1,9 @@
 # TEST_PLAN｜檢查策略
-依現有 Playwright，tests/e2e 同時覆蓋 dev 和 production preview，含純 domain 測試。現階段不新增 Vitest：先沿用現有 runner，規則擴大後再評估拆 tests/unit。CI: npm ci → npm run lint（自訂 TypeScript AST 架構/語法檢查，非完整 ESLint）→ npm run typecheck → 安裝 Chromium → npm test（build+E2E）。build 自帶 typecheck。實際紀錄及人工步驟見 TEST_CHECKLIST/HANDOFF；本次未宣稱新測試通過。失敗不得 Merge，修正後重跑。公開部署須另經授權。
+依現有 Playwright，tests/e2e 同時覆蓋 dev 和 production preview，含純 domain 測試。現階段不新增 Vitest：先沿用現有 runner，規則擴大後再評估拆 tests/unit。CI: npm ci → npm run lint（自訂 TypeScript AST 架構/語法檢查，非完整 ESLint）→ npm run typecheck → 安裝 Chromium → npm test（build+E2E）。build 自帶 typecheck。實際紀錄及人工步驟見 TEST_CHECKLIST/HANDOFF；本次未宣稱新測試通過。失敗不得 Merge，修正後重跑。既有 GitHub Pages 開發測試站已獲持續部署授權；正式發布須另經授權。
 ## 2026-12-13｜全面取消購買透支（最新使用者正式決策）
 - 取消最後一次單件透支，適用全部付費購買、建造、升級與維修，不論日夜；必須足額，成交後現金不得因上述行為變成負數或增加負債。清晨商品與未來防禦設備購物機制均遵循此原則。其他設備的購買時機、格數及操作規則仍按既有企劃，具體介面待08，不提前實作。
 - 批量選購仍可加入實際可負擔的數量並顯示金額不足；確認購物車時採整筆原子驗證，任何不足均拒絕整筆，不部分成交。非空購物車的確認按鈕維持可點擊，點擊失敗從點擊處紅色漂浮「金額不足」或「貨架格不足」，不扣款、不改庫存/供應/購物車。
 - 現行唯一新增負債來源為錯誤販售商品的現金罰款（允許金錢變負或加深負債）；正確超預算商品按顧客預算成交、只少收收入不另扣差額。歷史存檔既有負債保留，不追溯退款或歸零。負債時可正常販售、出售設備及免費合成，恢復資金後依足額條件購買。三日及章節末破產規則不變。取代所有舊透支例外，包括必要維修與夜間設備。
+
+## 2026-12-13｜恢復先測試後 Merge（最新授權）
+使用者已於 2026-12-13 授權恢復既有 GitHub Pages 公開開發測試站的自動更新。受信任的 dev/**、main push（或同分支手動 workflow_dispatch）在 CI 全通過後部署同一份已測 dist，核對公開 HTML 與 build-info.json 的 commit；PR 事件只測試不部署。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 是公開開發預覽，非正式發布。未核對版本不得交付人工驗收；有問題在原 PR 修正；確認無阻擋問題後由使用者手動 Merge。正式遊戲發布、其他公開網站或渠道仍需另行明確授權。不得提交秘密或私人資料。
