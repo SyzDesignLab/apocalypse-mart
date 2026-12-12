@@ -63,11 +63,11 @@ test('purchase write failure leaves all fields unchanged', async ({page}) => {
   await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');
   expect(await save(page)).toEqual(before);
 });
-test('v1 migration preserves old run and permanent; writes v5 before entering', async ({page}) => {
+test('v1 migration preserves old run and permanent; writes v6 before entering', async ({page}) => {
   await page.goto('/'); const legacy={version:1,permanent:{encyclopedia:[],blueprints:['old'],story:[],unlocks:[]},run:{day:3,phase:'day',money:155,finished:false}};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
   await page.reload(); expect(await save(page)).toEqual(legacy); await page.getByRole('button',{name:'繼續遊戲'}).click();
-  const upgraded=await save(page); expect(upgraded.version).toBe(5); expect(upgraded.permanent).toEqual(legacy.permanent);
+  const upgraded=await save(page); expect(upgraded.version).toBe(6); expect(upgraded.permanent).toEqual(legacy.permanent);
   expect(upgraded.run).toMatchObject({...legacy.run,inventory:{level:1,items:[]}}); expect(upgraded.run.supplier.day).toBe(3);
   await resume(page); expect(await save(page)).toEqual(upgraded);
 });
@@ -140,4 +140,17 @@ test('cart cannot exceed supply and invalid saved cart is preserved',async({page
  await expect(buy(page,'瓶裝水')).toBeDisabled();
  await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.purchaseCart[0].quantity=999;localStorage.setItem(key,JSON.stringify(s));},key);
  const invalid=await save(page);await page.reload();await expect(page.getByRole('button',{name:'繼續遊戲'})).toBeDisabled();expect(await save(page)).toEqual(invalid);
+});
+
+test('order amount, reserved stock, ordered ratio and insufficient funds warning',async({page})=>{
+ await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=1;localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
+ const before=await save(page);const offer=before.run.supplier.offers[0];
+ let warning='';page.once('dialog',d=>{warning=d.message();return d.accept();});
+ await buy(page,'瓶裝水').click();expect(warning).toContain('金錢不足');
+ await expect(page.getByTestId('order-budget')).toContainText('$'+offer.price+' / $1');await expect(page.getByTestId('order-budget')).toHaveClass(/over/);
+ await expect(page.getByTestId('offer-water').getByTestId('remaining')).toHaveText(String(offer.remaining-1));
+ await openCart(page);await expect(page.getByTestId('ordered-stock')).toHaveText('1 / '+offer.remaining);
+ await page.getByRole('button',{name:'water 移除'}).click();await expect(page.getByTestId('order-budget')).not.toHaveClass(/over/);
+ await page.getByRole('button',{name:'繼續選購'}).click();await expect(page.getByTestId('offer-water').getByTestId('remaining')).toHaveText(String(offer.remaining));
+ expect((await save(page)).run.money).toBe(1);expect((await save(page)).run.supplier).toEqual(before.run.supplier);
 });

@@ -64,7 +64,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
 });
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
- for(let i=0;i<4;i++)await page.getByRole('button',{name:'拒絕訂單'}).click();
+ for(let i=0;i<4;i++){await page.getByRole('button',{name:'拒絕訂單'}).click();await page.getByRole('button',{name:i===3?'結束營業':'下一位顧客'}).click();}
  await expect(active(page)).toHaveText('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 $0（含小費 $0）');
  await resume(page);await expect(active(page)).toHaveText('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
@@ -79,7 +79,7 @@ test('v2 migration preserves inventory, supplier and money',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const v3=await save(page);const legacy={...v3,version:2,run:{...v3.run}};delete legacy.run.trading;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});await resume(page);
- const after=await save(page);expect(after.version).toBe(5);expect(after.run.inventory).toEqual(v3.run.inventory);
+ const after=await save(page);expect(after.version).toBe(6);expect(after.run.inventory).toEqual(v3.run.inventory);
  expect(after.run.supplier).toEqual(v3.run.supplier);expect(after.run.money).toBe(v3.run.money);expect(after.run.trading).toEqual(v3.run.trading);
 });
 test('corrupt cart cannot be resumed or overwritten silently',async({page})=>{
@@ -147,17 +147,36 @@ test('existing v3 save migrates without resetting orders, cart or balance',async
  await resume(page);expect(await save(page)).toEqual(v4);await expect(page.getByTestId('cart-total')).toHaveText('合計 $16');
 });
 
-test('domain penalty mixed basket, negative cash, and valid overbudget refusal',()=>{
+test('domain penalty mixed basket, negative cash, and capped budget sale',()=>{
  const run=fixture('water',['water','bandage'],-2);const result=settle(run,directMode(run.trading));
  expect(result.receipt).toMatchObject({mode:'penalty',subtotal:0,tip:0,cost:28});expect(result.run.money).toBe(-30);
  expect(totals(result.run.trading)).toEqual({revenue:0,tip:0,cost:28,penalty:28,transactions:0});
- const over=fixture('travel',['juice','ration']);expect(directMode(over.trading)).toBe('overBudget');
- const rejected=settle(over,'overBudget');expect(rejected.run.money).toBe(over.money);expect(rejected.run.inventory).toEqual(over.inventory);
+ const over=fixture('travel',['juice','ration']);expect(directMode(over.trading)).toBe('budgetSale');
+ const sold=settle(over,'budgetSale');expect(sold.run.money).toBe(over.money+40);expect(sold.receipt).toMatchObject({mode:'budgetSale',subtotal:40,tip:0,rating:'不滿意'});expect(sold.run.inventory.items.find(i=>i.productId==='juice')?.quantity).toBe(2);
 });
 test('v4 legacy wrong receipt retains earned historical balance on migration',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);await scan(page,'crackers');const before=await save(page);
  await page.getByRole('button',{name:'確認結帳'}).click();const current=await save(page);
  const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
- await resume(page);const migrated=await save(page);expect(migrated.version).toBe(5);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
+ await resume(page);const migrated=await save(page);expect(migrated.version).toBe(6);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
+});
+
+test('customer stays after sale, reload restores response and acknowledgement never charges twice',async({page})=>{
+ await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');await page.getByRole('button',{name:'確認結帳'}).click();
+ const paid=await save(page);expect(paid.run.feedbackPending).toBe(true);
+ await expect(page.getByTestId('customer-response')).toContainText('謝謝');await expect(page.getByTestId('order-dialogue')).toHaveCount(0);
+ await resume(page);await expect(page.getByRole('button',{name:'下一位顧客'})).toBeVisible();expect(await save(page)).toEqual(paid);
+ await page.getByRole('button',{name:'下一位顧客'}).click();const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.trading).toEqual(paid.run.trading);expect(next.run.feedbackPending).toBe(false);await expect(page.getByTestId('order-dialogue')).toBeVisible();
+});
+test('last customer response remains visible before dusk',async({page})=>{
+ await start(page);await open(page);
+ for(let i=0;i<3;i++){await page.getByRole('button',{name:'拒絕訂單'}).click();await page.getByRole('button',{name:'下一位顧客'}).click();}
+ await page.getByRole('button',{name:'拒絕訂單'}).click();await expect(active(page)).toHaveText('白天');await expect(page.getByRole('button',{name:'結束營業'})).toBeVisible();
+ await resume(page);await expect(active(page)).toHaveText('白天');await page.getByRole('button',{name:'結束營業'}).click();await expect(active(page)).toHaveText('黃昏');
+});
+test('v5 cart is preserved in v6 migration',async({page})=>{
+ await start(page);await page.getByRole('button',{name:'瓶裝水 加入1件'}).click();const current=await save(page);
+ const old={...current,version:5,run:{...current.run}};delete old.run.feedbackPending;
+ await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual(current);
 });
