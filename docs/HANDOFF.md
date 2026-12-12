@@ -51,3 +51,6 @@ PR #6 已合併，main 7757477220ecc2a73b43009fe0323d1eaf1700e8；GDD V1.1，7/1
 
 已實作，待測試：選購預留種類、唯一成交計畫、保留未成交行、各行實扣、漂浮提示與售完 CSS，V6 不變。不得提前 Merge。
 更新既有測試預期（未成交保留、限制按鈕可點擊顯示回饋、無 alert）；新增4案例×2環境，預計104項。待 CI。
+
+## DEV-03.2 實測狀態（最新）
+PR #7 https://github.com/SyzDesignLab/apocalypse-mart/pull/7 。PR CI 48977475778 對 653de53f813c0829016bc8eb4f274db980800ef5：npm ci、typecheck、Vite build、104 Playwright tests passed（96 回歸含更新＋8 新增）及 artifact 成功；PR 事件按設計不部署。push/Pages CI 48977459752 最後查詢仍 queued，公開版本未核對，不得聲稱部署成功。此提交只補文件，不改程式；PR 維持 Draft，不得提前 Merge。無法證實舊版本已扣錯款，不做追溯退款。使用者待辦：部署及版本核對成功後，依 TEST_CHECKLIST 人工驗收，再自行 Merge #7；無需下載或安裝。合併後才進 DEV-04。若滿倉仍超扣，保留購物車、交易前後金錢與庫存截圖以定位。
