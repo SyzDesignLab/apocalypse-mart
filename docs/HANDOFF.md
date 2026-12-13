@@ -108,3 +108,5 @@ PR #8 已由使用者合併，main f2d9ef466a02c10e27864f8b317dc334352f799d；�
 PR #9 未合併；前版 0dc74f0280acc25e8a5c654ee54ee4ff384d2400 push CI 49069978475 completed/success，實際 log lint 30 TS files、132 passed、Pages 精確版本核對成功。使用者已提出小費取消/現金淨變動正負號修正（前版人工測試完成，但本修正須再驗收）。本次在原分支修改 checkout/config/storage、EconomyPanel/TradingSummary/CustomerFeedback、checkout/economy tests 與 GDD/BALANCE/DECISIONS/HANDOFF/SAVE_DATA/TEST_CHECKLIST/CHANGELOG。V7不升版，舊收入保留，新交易tip=0；新增3案×2，預計138項，最新CI與部署尚待確認。無新依賴、不改其他遊戲規則。仍 Draft，通過CI及部署精確核對後供使用者重驗，再由使用者手動Merge；DEV-05未開始。
 
 首次修訂 f5a635c 的 push CI 49072750338、PR CI 49072754441 失敗：EconomyPanel.tsx JSX 字串替換錯誤，lint 阻擋，未部署。本次直接修正 JSX 格式化表達式，無規則變更；最新 CI 仍待驗證。
+
+最新修正：2e3831d push 49072845164 Lint 仍失敗，根因首次 JS 字串替換中的 $' 特殊替換序列將檔尾重複插入，先前逐行修補未移除重複段。本次以 0dc74f0 已通過132項的原始 EconomyPanel 完整重建，使用函式替換避免特殊序列，核對 EconomyHistory 只定義一次；歷日正負號測試定位至現金淨變動欄。無其他規則變更，最新CI/部署待核對，不要求使用者重跑或Merge。

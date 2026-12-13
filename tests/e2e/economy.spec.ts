@@ -86,7 +86,7 @@ test('cash change displays negative and zero without currency prefix; history re
  await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
  await button(page,'確認，進入下一天').click();
  await page.locator('summary').filter({hasText:'歷日結算'}).click();
- await expect(page.locator('.finance-history').getByText('-'+price,{exact:true})).toBeVisible();
+ await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('現金淨變動',{exact:true})}).locator('dd')).toHaveText('-'+price);
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('0');
 });
 for(const version of [6,7]){

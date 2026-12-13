@@ -24,23 +24,3 @@ export function EconomyPanel({run}:{run:Run}){
 }
 
 export function EconomyHistory({run}:{run:Run}){return <>{run.economy.history.length>0&&<details><summary>歷日結算（{run.economy.history.length} 日）</summary>{run.economy.history.map(d=><div className="finance-history" key={d.day}><h3>第 {d.day} 日</h3><Statement s={d}/><p className="small">連續負債 {d.debtDays} 日</p></div>)}</details>}</>;}
-+value}</dd></div>)}</dl>;
-}
-export function DebtStatus({run}:{run:Run}){
- const count=debtStreak(run.economy.history);
- return <p className={run.money<0?'finance-negative small':'muted small'} data-testid="debt-status">已結算連續負債 {count} / {gameConfig.bankruptcyDays} 日{run.money<0?'｜目前負債 $'+Math.abs(run.money):'｜目前資金非負'}</p>;
-}
-export function EconomyPanel({run}:{run:Run}){
- const last=run.economy.history.at(-1);
- const s=run.finished?last:dailyStatement(run);
- const prediction=s?outcomeFor(s):null;
- return <section className="panel finance-panel" aria-label="財務結算">
-  <h2>{run.phase==='midnight'?'每日財務結算':'今日財務摘要'}</h2>
-  {run.economy.legacyHistory&&<p className="small muted">舊存檔：歷史結算缺失，從第 {run.economy.firstDay} 日起記錄；不補造過去帳目。</p>}
-  {s&&<><Statement s={s} current/><p className="small">進貨已扣款，成本只用於計算損益；確認結算不再次扣款。</p>
-  {run.phase==='midnight'&&!run.finished&&<p data-testid="settlement-debt" className={s.debtDays?'finance-negative':undefined}>本次確認後連續負債 {s.debtDays} / {gameConfig.bankruptcyDays} 日{prediction==='bankrupt'?'｜將判定破產':prediction==='financialComplete'?'｜財務條件達標':''}</p>}</>}
-  <EconomyHistory run={run}/>
- </section>;
-}
-
-export function EconomyHistory({run}:{run:Run}){return <>{run.economy.history.length>0&&<details><summary>歷日結算（{run.economy.history.length} 日）</summary>{run.economy.history.map(d=><div className="finance-history" key={d.day}><h3>第 {d.day} 日</h3><Statement s={d}/><p className="small">連續負債 {d.debtDays} 日</p></div>)}</details>}</>;}
