@@ -1,3 +1,4 @@
+import {offerOf,isSupply} from '../../domain/purchaseCart';
 import {validDefenseBoard,type DefenseBoard} from '../../domain/defense';
 import {defenseCatalog} from '../../data/defense';
 import {storeMax,gateMax} from '../../config/construction';
@@ -9,7 +10,8 @@ import type {MarketEvent} from '../../data/marketEvents';
 import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/economy';
 import { capacity, maxShelfSlots } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
-import { generateTradingDay, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import {paperBagId,bagPackPrice} from '../../domain/bags';
+import { generateTradingDay, withBagOrders, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
@@ -50,31 +52,45 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
   if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3)return false;
-  const expected=generateTradingDay(v.seed,v.day,event,t.orderModel===3?3:t.orderModel===2?2:1);
+  const base=generateTradingDay(v.seed,v.day,event,t.orderModel===3?3:t.orderModel===2?2:1);
+  if(t.bagModel!==undefined&&t.bagModel!==2&&t.bagModel!==3)return false;
+  const expected=t.bagOrders===undefined?base:withBagOrders(base,v.seed,t.bagModel===3?3:t.bagModel===2?2:1);
+  if((t.bagModel===2||t.bagModel===3)&&t.bagOrders===undefined)return false;
+  if(t.bagOrders!==undefined&&(!expected.bagOrders||JSON.stringify(t.bagOrders)!==JSON.stringify(expected.bagOrders)))return false;
   if(JSON.stringify(t.orderIds)!==JSON.stringify(expected.orderIds)||Object.keys(t.prices).length!==products.length||!products.every(p=>t.prices && (t.prices as Record<string,unknown>)[p.id]===expected.prices[p.id]))return false;
   if(t.index<0||t.index>expected.orderIds.length||t.receipts.length!==t.index||t.cart.length>gameConfig.checkoutCartLimit)return false;
   if(t.closed!==(v.phase!=='morning'&&v.phase!=='day')||(!t.closed&&t.index===expected.orderIds.length))return false;
   if(v.phase==='morning'&&(t.index!==0||t.cart.length!==0)||v.phase!=='day'&&t.cart.length!==0)return false;
   const cart=t.cart;
+  if(t.handed!==undefined&&(!Array.isArray(t.handed)||!t.handed.length||v.phase!=='day'||new Set(t.handed).size!==t.handed.length||!t.handed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length)))return false;
   const ps=(v as RunV2&{processing?:unknown}).processing;
-  if(!cart.every(id=>typeof id==='string'&&(id===pc.outputId?t.orderModel===3&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length===1:!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
+  const bags=(v as RunV2&{bagStock?:unknown}).bagStock;
+  if(t.packed!==undefined&&(!Array.isArray(t.packed)||!t.packed.length||!cart.includes(paperBagId)||v.phase!=='day'||new Set(t.packed).size!==t.packed.length||!t.packed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length&&cart[i]!==paperBagId)))return false;
+  if(!cart.every(id=>typeof id==='string'&&(id===paperBagId?record(bags)&&typeof bags.quantity==='number'&&bags.quantity>0&&cart.filter(x=>x===id).length===1:id===pc.outputId?t.orderModel===3&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length===1:!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&t.orderModel===3))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&t.orderModel===3||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(r.items.filter(id=>id===paperBagId).length>1)return false;
+    if(r.bagFine!==undefined&&(!continuous||r.mode!=='bagPenalty'||typeof r.bagFine!=='number'||!Number.isSafeInteger(r.bagFine)||r.bagFine<=0))return false;
+    if(r.compensated!==undefined){
+      const items=r.items,compensated=r.compensated;
+      if(!continuous||r.mode!=='bagPenalty'||r.bagFine===undefined||!Array.isArray(compensated)||compensated.length>items.length||!compensated.every((id,j)=>typeof id==='string'&&id===items[items.length-compensated.length+j]))return false;
+    }
+    const minCost=r.items.filter(id=>id!==paperBagId).length;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
-    const amount=mode==='overBudget'||mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
+    const amount=mode==='overBudget'||mode==='penalty'||mode==='bagPenalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-    return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
+    return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=minCost:mode==='bagPenalty'?r.items.length>0&&['with','separate'].includes(trading.bagOrders?.[i]??'')&&r.cost>=minCost:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=minCost:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=minCost:evaluateCart(trading).mode===mode&&r.cost>=minCost);
   });
 }
 function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEvent,continuous=false):v is RunV5 {
   if(!runV4Valid(v,true,allowBudgetSale,early,event,continuous))return false;
   const cart=(v as RunV4&{purchaseCart?:unknown}).purchaseCart;
-  if(!Array.isArray(cart)||cart.length>products.length||(v.phase!=='morning'&&cart.length>0))return false;
+  if(!Array.isArray(cart)||cart.length>products.length+(continuous?3:0)||(v.phase!=='morning'&&cart.length>0))return false;
   const ids=new Set<string>();
   return cart.every(line=>{
     if(!record(line)||typeof line.productId!=='string'||ids.has(line.productId)||typeof line.quantity!=='number'||!Number.isSafeInteger(line.quantity)||line.quantity<=0)return false;
-    const offer=v.supplier.offers.find(o=>o.productId===line.productId);
+    const offer=isSupply(line.productId)&&continuous?offerOf(v as Run,line.productId):v.supplier.offers.find(o=>o.productId===line.productId);
     if(!offer||line.quantity>offer.remaining)return false;
     ids.add(line.productId);return true;
   });
@@ -89,8 +105,8 @@ function statementValid(v:unknown):v is DailyStatement {
  const keys=['day','openingCash','procurement','sales','tips','cost','penalty','discount','cashChange','profit','closingCash','debtDays'] as const;
  if(!keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])))return false;
  const s=v as DailyStatement;
- if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
- return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)&&s.openingCash+s.cashChange===s.closingCash;
+ if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
+ return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
 function runV7Valid(v:unknown,event?:MarketEvent,continuous=false):v is RunV7 {
  if(!runV6Valid(v,true,event,continuous))return false;
@@ -118,13 +134,14 @@ function marketRunValid(v:unknown,continuous=false):v is Run {
  const skip=m.skipDaySeven===true;
  if(m.skipDaySeven!==undefined&&(!continuous||!skip||v.day<7||m.firstDay>7||m.firstDay%2===0))return false;
  const end=continuous?v.day:Math.min(v.day,gameConfig.legacyChapterDays-1);
- const randomFrom=m.randomFrom;
+ const randomFrom=m.randomFrom,previewFrom=m.previewFrom;
+ if(previewFrom!==undefined&&(!continuous||typeof randomFrom!=='number'||!Number.isSafeInteger(previewFrom)||typeof previewFrom!=='number'||previewFrom<randomFrom||previewFrom>v.day))return false;
  if(randomFrom!==undefined&&(!continuous||typeof randomFrom!=='number'||!Number.isSafeInteger(randomFrom)||randomFrom<m.firstDay||randomFrom>v.day||!record(v.economy)||!Array.isArray(v.economy.history)||v.day-m.firstDay>v.economy.history.length+1))return false;
  const count=Math.max(0,Math.floor((end-m.firstDay)/2)+1)-(skip?1:0);
  if(randomFrom===undefined&&m.notices.length!==count)return false;
- const notices=typeof randomFrom==='number'?scheduledNoticesFor(v.seed,m.firstDay,v.day,randomFrom,skip):noticesFor(v.seed,m.firstDay,v.day,!continuous,skip);
+ const notices=typeof randomFrom==='number'?scheduledNoticesFor(v.seed,m.firstDay,v.day,randomFrom,skip,undefined,typeof previewFrom==='number'?previewFrom:undefined):noticesFor(v.seed,m.firstDay,v.day,!continuous,skip);
  const event=activeEvent(notices,v.day);
- const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers,...(skip?{skipDaySeven:true as const}:{}),...(typeof randomFrom==='number'?{randomFrom}:{})};
+ const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers,...(skip?{skipDaySeven:true as const}:{}),...(typeof randomFrom==='number'?{randomFrom}:{}),...(typeof previewFrom==='number'?{previewFrom}:{})};
  if(JSON.stringify(m)!==JSON.stringify(expected))return false;
  return runV7Valid(v,event,continuous);
 }
@@ -133,6 +150,8 @@ function runValid(v:unknown,legacy=false):v is Run {
  const historical=v.legacyTerminal===true;
  if(v.legacyTerminal!==undefined&&(legacy||!historical||v.finished!==true))return false;
  if(!marketRunValid(v,!legacy&&!historical))return false;
+ const bags=v.bagStock;
+ if(bags!==undefined&&(legacy||historical||!record(bags)||!Number.isSafeInteger(bags.quantity)||bags.quantity<0||!Number.isSafeInteger(bags.purchased)||bags.purchased<0||bags.purchased%bagPackPrice!==0))return false;
  const b=v.construction;
  if(b!==undefined){
   if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>3||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>storeMax(v.inventory.level)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
@@ -142,6 +161,7 @@ function runValid(v:unknown,legacy=false):v is Run {
   if(legacy||historical||!record(defense)||!Array.isArray(defense.units)||!defense.units.every(u=>record(u)&&typeof u.type==='string'&&typeof u.slot==='number'&&typeof u.level==='number'&&typeof u.hp==='number'&&typeof u.paidCost==='number')||!validDefenseBoard(defense as unknown as DefenseBoard,b?.yardLevel??1,defenseCatalog))return false;
  }
  if(v.radioPending!==undefined&&(legacy||historical||v.radioPending!==true||v.phase!=='morning'||v.finished||v.feedbackPending||v.day<2||!v.market?.randomFrom||v.purchaseCart.length!==0||v.economy.history[v.economy.history.length-1]?.day!==v.day-1||v.trading.receipts.length!==0))return false;
+ if(v.deploymentPending!==undefined&&(legacy||historical||v.deploymentPending!==true||v.phase!=='dusk'||v.finished))return false;
  if(v.defensePaused!==undefined&&(legacy||historical||v.defensePaused!==true||v.phase!=='night'||v.finished||v.feedbackPending))return false;
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3;

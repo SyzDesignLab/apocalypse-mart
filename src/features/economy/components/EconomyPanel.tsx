@@ -1,10 +1,11 @@
+import {Voucher} from '../../../components/layout/Voucher';
 import {dailyStatement,debtStreak,outcomeFor,type DailyStatement} from '../../../domain/economy';
 import {gameConfig} from '../../../config/game';
 import type {Run} from '../../../domain/session';
 import './economy.css';
 function Statement({s,current=false}:{s:DailyStatement;current?:boolean}){
- const rows:[string,number][]=[['期初物資券（推算）',s.openingCash],['進貨支出',-s.procurement],...(s.equipment?[['設備支出',-s.equipment] as [string,number]]:[]),...(s.construction?[['建設支出',-s.construction] as [string,number]]:[]),...(s.repairs?[['維修支出',-s.repairs] as [string,number]]:[]),...(s.defensePurchased?[['防禦設備支出',-s.defensePurchased] as [string,number]]:[]),...(s.defenseSold?[['防禦設備出售',s.defenseSold] as [string,number]]:[]),['營業實收',s.sales+s.tips],['錯誤交易罰款',-s.penalty],['物資券淨變動',s.cashChange],['目前物資券',s.closingCash],['移出商品成本',-s.cost],...(s.waste?[['加工品報廢成本',-s.waste] as [string,number]]:[]),['超預算少收（已反映在實收）',s.discount],['營業損益（含罰款）',s.profit]];
- return <dl className="finance-rows">{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd className={value<0?'finance-negative':undefined} data-testid={current?(label==='物資券淨變動'?'cash-change':label==='營業損益（含罰款）'?'daily-profit':undefined):undefined}>{gameConfig.currency+(label==='物資券淨變動'&&value>0?'+'+value:String(value))}</dd></div>)}</dl>;
+ const rows:[string,number][]=[['期初物資券（推算）',s.openingCash],['進貨支出',-s.procurement],...(s.bagPurchased?[['紙袋進貨支出',-s.bagPurchased] as [string,number]]:[]),...(s.equipment?[['設備支出',-s.equipment] as [string,number]]:[]),...(s.construction?[['建設支出',-s.construction] as [string,number]]:[]),...(s.repairs?[['維修支出',-s.repairs] as [string,number]]:[]),...(s.defensePurchased?[['防禦設備支出',-s.defensePurchased] as [string,number]]:[]),...(s.defenseSold?[['防禦設備出售',s.defenseSold] as [string,number]]:[]),['營業實收',s.sales+s.tips],['錯誤交易罰款',-s.penalty],['物資券淨變動',s.cashChange],['目前物資券',s.closingCash],['移出商品成本',-s.cost],...(s.waste?[['加工品報廢成本',-s.waste] as [string,number]]:[]),['超預算少收（已反映在實收）',s.discount],['營業損益（含罰款）',s.profit]];
+ return <dl className="finance-rows">{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd className={value<0?'finance-negative':undefined} data-testid={current?(label==='物資券淨變動'?'cash-change':label==='營業損益（含罰款）'?'daily-profit':undefined):undefined}><Voucher amount={label==='物資券淨變動'&&value>0?'+'+value:value}/></dd></div>)}</dl>;
 }
 export function DebtStatus({run}:{run:Run}){
  const count=debtStreak(run.economy.history);

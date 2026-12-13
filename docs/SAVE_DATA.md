@@ -25,3 +25,11 @@ V11驗收修訂：可選 enhancementLevel 為已選強化的里程碑（5的正�
 V11 DEV-08.1：inventory.shelfSlots optional，整數且不小於舊level對應容量、不超過暫定20；缺欄位沿用舊容量。level只保留舊商店耐久基準，不再升級。貨架費記construction.upgrades，既有歷史與money數值不變。
 
 V11 DEV-08.2：market.randomFrom標記新隨機排程起始日，舊公告前綴保留；新notice.source為random/story，當日生效。舊無randomFrom仍用歷史規則驗證，下一天才切換。run.radioPending=true只允許已結算且次日清晨、無交易未付款配置；原子存檔後呈現廣播，確認清旗標，不重算價格或結算。劇情表及隨機算法須保留版本相容，未來變更需遷移。
+
+V11 DEV-08.3：run.bagStock optional {quantity,purchased}，初始0，清晨買200/10券，跨日purchased清零；trading.bagOrders optional deterministic 'with'/'only'/null陣列，舊無欄位保留；trading.packed optional唯一有效cart索引，需袋存在、白天，取消/結帳/打烊清除。receipt.items允許單一paper-bag，依需求決定收1或0，成本整數累計每20袋1券，歷日bagPurchased列現金流，原始存檔不重算。
+
+V11第三次修訂：purchaseCart允許shop-shelf、shop-bags、shop-heater供應項目，不占一般貨架種類；整筆先購貨架再入庫，紙袋每筆上限10包（暫定），設備限1。trading.bagModel=2標記新版袋需求，舊欄位保留；handed為當前cart中唯一索引，逐件交付預留但未扣庫存，確認整筆或部分成交才扣款、清空。已購買後開箱演出僅UI，刷新不重複扣款。
+
+V11第四次修訂：bagModel=3產生with/separate/only/null，原model1/2日不重抽；新收據mode=bagPenalty，實際交付商品成本按舊規則、無收入、固定罰1券；handed及packed仍沿用索引，分開交付逐件預留後原子完成。
+
+第五次修訂V11：market.previewFrom標記首個提前公告日，新生成排程預告effectiveDay=announcedDay+1，舊前綴及已承諾事件不重抽，轉換日未承諾事件不補造；bagPenalty收據可選bagFine、compensated（實際庫存賠償附於items尾端），舊無bagFine固定1券，缺貨暫以基礎進價且庫存不負；deploymentPending僅dusk，營業總結確認後清除，不額外結算。

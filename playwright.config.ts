@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -8,6 +8,7 @@ export default defineConfig({
   projects: [
     { name: 'dev', use: { baseURL: 'http://127.0.0.1:4174' } },
     { name: 'preview', use: { baseURL: 'http://127.0.0.1:4173' } },
+    { name: 'webkit-mobile', testMatch: '**/fourth-revision.spec.ts', grep: /long three-column terminal/, use: { ...devices['iPhone 13'], browserName:'webkit', baseURL: 'http://127.0.0.1:4173' } },
   ],
   webServer: [
     { command: 'npm run dev -- --port 4174 --strictPort', url: 'http://127.0.0.1:4174', reuseExistingServer: false },

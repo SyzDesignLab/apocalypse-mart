@@ -1,3 +1,4 @@
+import {Voucher} from '../../../components/layout/Voucher';
 import {useFloatingWarnings} from '../../procurement/components/FloatingWarnings';
 import {constructionOf,type BuildAction} from '../../../domain/construction';
 import {storeMax,gateMax,yardSlots,upgradePrice,type BuildTarget} from '../../../config/construction';
@@ -18,12 +19,12 @@ export function ConstructionPanel({run,notice,onConstruct}:{run:Run;notice:strin
  {rows.map(row=>{const price=upgradePrice(row.target,row.level);const missing=(row.max??0)-(row.hp??0);return <div key={row.target} className="construction-item">
  <h3>{row.name} Lv.{row.level}</h3><p>{row.detail}</p>
  {row.hp!==undefined&&<><p data-testid={row.target+'-hp'}>耐久 {row.hp} / {row.max}</p><progress value={row.hp} max={row.max} aria-label={row.name+'耐久'}/></>}
- {allowed&&price!==undefined&&<button type="button" className={'action'+(run.money<price?' purchase-blocked':'')} onClick={e=>{if(run.money<price){floating.show(e,['金額不足']);return;}onConstruct({kind:'upgrade',target:row.target});}}>升級{row.name} {'物資券 '+price}</button>}
+ {allowed&&price!==undefined&&<button type="button" className={'action'+(run.money<price?' purchase-blocked':'')} onClick={e=>{if(run.money<price){floating.show(e,['物資券不足']);return;}onConstruct({kind:'upgrade',target:row.target});}}>升級{row.name} <Voucher amount={price}/></button>}
  {price===undefined&&<p className="small">已達最高等級</p>}
- {allowed&&row.target!=='yard'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:'full'})}>完整維修{row.name} {'物資券 '+missing}</button></div>}
+ {allowed&&row.target!=='yard'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:'full'})}>完整維修{row.name} <Voucher amount={missing}/></button></div>}
  </div>;})}
  <div className="construction-item"><h3>商店耐久維修</h3><p data-testid="store-hp">耐久 {b.storeHp} / {storeMax(run.inventory.level)}</p><progress value={b.storeHp} max={storeMax(run.inventory.level)} aria-label="商店耐久"/>
- {allowed&&b.storeHp<storeMax(run.inventory.level)&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:1})}>維修商店 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:10})}>維修商店 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:'full'})}>完整維修商店 {'物資券 '+(storeMax(run.inventory.level)-b.storeHp)}</button></div>}</div>
+ {allowed&&b.storeHp<storeMax(run.inventory.level)&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:1})}>維修商店 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:10})}>維修商店 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:'full'})}>完整維修商店 <Voucher amount={(storeMax(run.inventory.level)-b.storeHp)}/></button></div>}</div>
  <div className="yard-grid" aria-label="前院建設格">{Array.from({length:15},(_,i)=><div key={i} data-testid={'yard-cell-'+(i+1)} className={i<yardSlots(b.yardLevel)?'yard-cell':'yard-cell locked'}>{i<yardSlots(b.yardLevel)?i+1:'未解鎖'}</div>)}</div>
  <p className="small">固定三欄，擴建保留原格編號；設備配置見防禦設備區；敵人路徑尚未實作。</p>
  <p aria-live="polite">{notice}</p>

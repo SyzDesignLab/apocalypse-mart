@@ -1,8 +1,10 @@
+import {confirmOrder} from './terminalHelpers';
+import {waitCustomer,settings} from './counterHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {activeEvent,noticesFor,scheduledNoticesFor,adjusted,demandForecast,needCategories} from '../../src/domain/market';
 import {generateSupplier,purchase} from '../../src/domain/procurement';
-import {generateTradingDay} from '../../src/domain/checkout';
+import {generateTradingDay,currentOrder} from '../../src/domain/checkout';
 import {dailyStatement} from '../../src/domain/economy';
 import {products} from '../../src/data/products';
 import {templateById} from '../../src/data/orders';
@@ -14,10 +16,10 @@ async function start(page:Page){await page.goto('/');await button(page,'開始�
 async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
 async function fixture(page:Page,value:unknown){await page.goto('/');await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key,value});await resume(page);}
 async function midnight(page:Page){
- await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
- for(const n of ['測試：進入夜晚','測試：結束夜晚'])await button(page,n).click();
+ await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
+ for(const n of ['開始戰鬥部署','測試：進入夜晚','測試：結束夜晚'])await button(page,n).click();
 }
-async function nextDay(page:Page){await midnight(page);await button(page,'確認，進入下一天').click();await finishRadio(page);}
+async function nextDay(page:Page){await midnight(page);await button(page,'開啟新的一天').click();await finishRadio(page);}
 async function openNews(page:Page){await button(page,'市場消息').click();await expect(page.getByRole('dialog',{name:'市場消息'})).toBeVisible();}
 async function closeNews(page:Page){await button(page,'關閉').click();}
 function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}
@@ -69,10 +71,10 @@ test('actual market cost reaches ledger once, snapshot and prior history remain 
 });
 test('radio with event persists after reload; morning badge and concise dialog show same news',async({page})=>{
  await fixture(page,newGame(undefined,seedFor('canned-delivery')));
- await expect(page.getByTestId('market-alert')).toHaveCount(0);await expect(page.getByTestId('market-active')).toHaveCount(0);
- await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await expect(page.getByTestId('category-forecast')).toBeVisible();await closeNews(page);
- await midnight(page);await button(page,'確認，進入下一天').click();
- await expect(page.getByTestId('market-radio')).toBeVisible();await expect(page.getByTestId('market-announcement')).toContainText('罐頭補給抵達');await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
+ await expect(page.getByTestId('market-alert')).toBeVisible();await expect(page.getByTestId('market-active')).toHaveCount(0);
+ await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await expect(page.getByTestId('category-forecast')).toBeVisible();await expect(page.getByTestId('market-preview')).toContainText('罐頭補給抵達');await closeNews(page);
+ await midnight(page);await button(page,'開啟新的一天').click();
+ await expect(page.getByTestId('market-radio')).toBeVisible();await expect(page.getByTestId('market-announcement')).toHaveCount(0);await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
  const pending=await save(page);expect(pending.run.radioPending).toBe(true);expect(pending.run.economy.history).toHaveLength(1);
  await resume(page);expect(await save(page)).toEqual(pending);await expect(page.getByTestId('market-radio')).toBeVisible();await finishRadio(page);
  const second=await save(page);expect(second.run.radioPending).toBeUndefined();expect(second.run.economy.history).toEqual(pending.run.economy.history);expect(second.run.market).toEqual(pending.run.market);expect(second.run.supplier).toEqual(pending.run.supplier);
@@ -82,7 +84,7 @@ test('radio with event persists after reload; morning badge and concise dialog s
  await expect(page.getByTestId('market-alert')).toBeVisible();await resume(page);expect(await save(page)).toEqual(second);await expect(page.getByTestId('market-radio')).toHaveCount(0);
 });
 test('no-event day still plays radio without badge; failed acknowledgement keeps pending save',async({page})=>{
- await fixture(page,newGame(undefined,seedFor(null)));await midnight(page);await button(page,'確認，進入下一天').click();
+ await fixture(page,newGame(undefined,seeds.find(seed=>!activeEvent(scheduledNoticesFor(seed,1,3,1),2)&&!activeEvent(scheduledNoticesFor(seed,1,3,1),3))!));await midnight(page);await button(page,'開啟新的一天').click();
  await expect(page.getByTestId('market-radio')).toContainText('今日無新市場消息');const pending=await save(page);
  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
  await button(page,'開始新的一天').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(pending);
@@ -92,7 +94,7 @@ test('no-event day still plays radio without badge; failed acknowledgement keeps
 test('V7 migration preserves current day and starts random schedule next day',async({page})=>{
  await start(page);const old=await save(page);old.version=7;delete old.run.market;old.run.trading=generateTradingDay(old.run.seed,1);
  await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await closeNews(page);
- await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.randomFrom).toBe(2);expect(second.run.market.notices).toEqual(scheduledNoticesFor(old.run.seed,2,2,2));
+ await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.randomFrom).toBe(2);expect(second.run.market.notices).toEqual(scheduledNoticesFor(old.run.seed,2,2,2,false,undefined,2));
  expect(second.run.supplier).toEqual(generateSupplier(old.run.seed,2,activeEvent(second.run.market.notices,2)));
 });
 test('invalid saved baseline is rejected without overwriting it',async({page})=>{
@@ -116,31 +118,31 @@ test('medical demand UI shows varied budgets and exact product dialogue, stable 
  expect(relevant.length).toBeGreaterThan(0);expect(new Set(relevant.map(o=>o.budget)).size).toBe(relevant.length);
  await button(page,'開始營業').click();
  for(let i=0;i<ids.length;i++){
-  const order=templateById(ids[i]!)!;await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
+  const order=currentOrder({...second.run.trading,index:i})!;await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
   if(i===0){const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);}
-  await button(page,'拒絕訂單').click();await button(page,i===ids.length-1?'結束營業':'下一位顧客').click();
+  await page.getByTestId('reject-reply').click();await waitCustomer(page);
  }
 });
 test('old V8 market day retains original orders and receipt validation after revision',async({page})=>{
  const seed=seeds.find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
  const first=newGame(undefined,seed);const day=legacyMarketRun(close(first.run));const event=activeEvent(day.market!.notices,2);
  const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
- await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await button(page,'開始營業').click();await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();
+ await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await button(page,'開始營業').click();await page.getByTestId('reject-reply').click();await waitCustomer(page);
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
- page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
+ page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();for(const n of ['開始戰鬥部署','測試：進入夜晚','測試：結束夜晚','開啟新的一天'])await button(page,n).click();await finishRadio(page);
  expect((await save(page)).run.trading.orderModel).toBe(2);
 });
 test('legacy V11 announced event is honored exactly once on next day',async({page})=>{
  const first=newGame(undefined,42);const old={...first,run:legacyMarketRun(first.run,false)};
  const promised=old.run.market!.notices[0]!;await fixture(page,old);await nextDay(page);
- const next=await save(page);expect(next.run.market.randomFrom).toBe(2);expect(next.run.market.notices).toEqual([promised]);
+ const next=await save(page);expect(next.run.market.randomFrom).toBe(2);expect(next.run.market.notices.filter((n:{effectiveDay:number})=>n.effectiveDay<=2)).toEqual([promised]);
  await openNews(page);await expect(page.getByTestId('market-announcement')).toContainText('第 2 日生效');
 });
 test('owned quantity excludes cart until payment, updates after purchase; narrow market button fits',async({page})=>{
  await page.setViewportSize({width:320,height:568});await start(page);const water=page.getByTestId('offer-water');
  await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 0 件');
  await button(page,'瓶裝水 加入1件').click();await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 0 件');
- await button(page,'開啟購物車').click();await button(page,'確認進貨').click();await button(page,'繼續選購').click();
+ await confirmOrder(page);
  await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 1 件');await resume(page);await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 1 件');
  await openNews(page);const bounds=(await page.getByRole('dialog',{name:'市場消息'}).boundingBox())!;expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(320);
  await closeNews(page);await expect(page.getByRole('list',{name:'每日階段'})).toHaveCount(0);
