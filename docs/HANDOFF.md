@@ -76,3 +76,22 @@ PR #7 尚為 Draft，main 未變。上次 HEAD bbe23b8e 的 push CI 48979988919 
 取代前次真正 disabled 加獨立提示控制的方案：非空購物車的「確認進貨」維持同一個可點擊按鈕；若金額不足或貨架格不足，按鈕以灰暗樣式表示不能成交，點擊／鍵盤觸發只顯示紅色漂浮原因，不呼叫進貨 action、不扣款、不改庫存/供應/購物車。調整至合法時直接恢復正常成交；空車仍維持 disabled。保留 domain/state 防護，不改 V6 或其他規則。
 
 前版 157dbf8fee8253908bb16a2df5000fba0db84789 PR CI 48992773872 查詢 completed/success。本次修正 ProcurementPanel、CSS、三個既有瀏覽器測試及文件；移除獨立提示按鈕；仍預計110項，最新 CI 待確認。未公開部署、PR #7 Draft、未 Merge 不進 DEV-04。人工驗收須授權預覽，使用者無需下載。啟動方式見 README。
+
+## DEV-03.3 最新狀態與範圍
+PR #7 已由使用者合併至 main 660f0d49cd80d5d3f53f4a40bd57c5dbaafce51e。前批 HEAD 9dd65d67db6cbc4c3cefb0065e61f07706090eec 的 PR CI 48993288697、push CI 48993283272 均 success；實際 log 確認 lint 27 TS files、110 Playwright passed；未公開部署、未完成最新版人工驗收，使用者選擇先合併。2026-12-13 使用者截圖仍顯示「倉庫預留種類」與舊版部分成交提示，無法由圖確認網站 commit；最新 main 靜態核對 procurement.ts 金額<單價即拒絕、purchaseCart.ts 整筆預驗算拒絕超額及回滾、useGameSession.ts 只提交全量且結果非負、ProcurementPanel 非空確認按鈕可點擊並顯示漂浮警告，已具所需功能，不重寫核心。此次由 main 開 dev/DEV-03-3-no-overdraft，只同步全域經濟正式規格（含未來設備及維修）與新增跨商品超額整筆拒絕/減量足額後成交的回歸案例，預計112項，待實際 CI。沒有修改商品價格、存檔 V6 或 UI；無新依賴。啟動與檢查方式 README。禁止自行公開部署；公開舊站不會因 Merge 更新，待使用者明確授權預覽。完成檢查、使用者手動 Merge 後進 DEV-04；08 仍待企劃。
+## 2026-12-13｜全面取消購買透支（最新使用者正式決策）
+- 取消最後一次單件透支，適用全部付費購買、建造、升級與維修，不論日夜；必須足額，成交後現金不得因上述行為變成負數或增加負債。清晨商品與未來防禦設備購物機制均遵循此原則。其他設備的購買時機、格數及操作規則仍按既有企劃，具體介面待08，不提前實作。
+- 批量選購仍可加入實際可負擔的數量並顯示金額不足；確認購物車時採整筆原子驗證，任何不足均拒絕整筆，不部分成交。非空購物車的確認按鈕維持可點擊，點擊失敗從點擊處紅色漂浮「金額不足」或「貨架格不足」，不扣款、不改庫存/供應/購物車。
+- 現行唯一新增負債來源為錯誤販售商品的現金罰款（允許金錢變負或加深負債）；正確超預算商品按顧客預算成交、只少收收入不另扣差額。歷史存檔既有負債保留，不追溯退款或歸零。負債時可正常販售、出售設備及免費合成，恢復資金後依足額條件購買。三日及章節末破產規則不變。取代所有舊透支例外，包括必要維修與夜間設備。
+
+## DEV-03.3 最新檢查與驗收阻礙
+PR #8 HEAD 16bf3e208a31adc621d8c0cbceb2f154a4de54f9：PR CI 48997320625、push CI 48997299738 均 completed/success。PR job 150705513790 log 確認 npm ci、lint 27 TS files、typecheck、build、112 Playwright passed（110回歸+2新增）與 artifact 通過，無公開部署。使用者實測截圖：初始300，進貨302、現金-2、7件未成交，仍顯示倉庫與部分成交。已核對歷史部署 CI 48977763816 log：公開版本 26281303d3f83025f7dd45b8638c0d513547920a 於 2026-12-12 13:11:44 UTC 核對成功；該 commit 的 purchaseCart 預覽確實部分成交且無整筆預算檢查。無法直接讀取目前公開站 build-info，不能聲稱精確現行部署 SHA。最新 main/PR 核心已禁止上述行為。本次追加只記錄實際結果、驗收阻礙及每次回報規範，未再改核心程式。PR 維持 Draft，等待使用者明確授權更新既有測試站；不要求下載，不要求對舊版再測。未授權不部署；新版核對後才交人工驗收。此文件提交須核對最新 CI；未 Merge 不進 DEV-04。
+
+## 2026-12-13｜恢復先測試後 Merge（最新授權）
+使用者已於 2026-12-13 授權恢復既有 GitHub Pages 公開開發測試站的自動更新。受信任的 dev/**、main push（或同分支手動 workflow_dispatch）在 CI 全通過後部署同一份已測 dist，核對公開 HTML 與 build-info.json 的 commit；PR 事件只測試不部署。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 是公開開發預覽，非正式發布。未核對版本不得交付人工驗收；有問題在原 PR 修正；確認無阻擋問題後由使用者手動 Merge。正式遊戲發布、其他公開網站或渠道仍需另行明確授權。不得提交秘密或私人資料。
+
+本次仍在 DEV-03.3、PR #8，GDD V1.1（7/15）。前版 5e6602f002ce76b4fc14563e41bbc34fc5f7f201 的 push 48998403623 與 PR 48998407865 均 completed/success，無部署（當時停用）。本次修改 .github/workflows/dev00-build.yml 與 AGENTS、README、RELEASE、TEST_PLAN、SECURITY_PRIVACY、ARCHITECTURE、DECISIONS、HANDOFF、TEST_CHECKLIST、CHANGELOG、GDD 文件：恢復歷史已使用的 Pages upload/deploy/公開 commit 核對，保留現行 lint/typecheck/npm test/build/lockfile；不改採購核心、存檔 V6、商品價格或依賴。啟動方式見 README。最新提交 CI 與 Pages 尚待實際核對；不得宣稱已上線或完成驗收。核對後交使用者免下載驗收，通過後自行 Merge #8；才可進 DEV-04。既有舊存檔負債不歸零；測試新採購請用新遊戲並避免覆蓋想保留的舊進度。
+## DEV-03.3｜選購與付款分離、窄版修正（最新使用者決策）
+選購頁及購物車增加商品均不限制金額（含零元及負債時的未付款選購）；+5 只受剩餘供應量限制，貨架種類預留限制及售完禁按維持。超額時下訂總額紅字，但不因金額阻止選購或跳漂浮警告。只有購物車按確認進貨才檢查資金，超額整筆拒絕、紅色金額不足漂浮、不扣款不入貨架不減供應不清空。此決策取代所有舊版按可負擔數量限制選購的規則，不恢復任何透支。窄版按鈕須留在卡片內，必要時移除按鈕換行，商品列表可改一欄。其他遊戲規則與 V6 不變。
+
+PR #8 前版 fe4ac58312145bd4243ff66eca888410f55cfe82，CI 48999045584：112 passed、lint/typecheck/build、Pages 與精確 commit 核對成功。使用者本次實測確認選購金額仍受限，不符合最新要求，並回報窄版按鈕溢出。原 PR 轉 Draft，修改 domain/purchaseCart.ts 移除選購資金限制；ProcurementPanel.tsx 更新說明與批次標示；procurement.css 使用 panel container query、可縮欄與換行；測試更新舊限制預期及新增窄版案例，預計114項；同步正式文件。保留供應/貨架限制、整筆成交防護、存檔V6、無新依賴。啟動 README；最新 CI 及 Pages 未驗證，完成後才提供人工驗收；使用者手動 Merge，下一批 DEV-04。
