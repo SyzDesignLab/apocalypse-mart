@@ -23,7 +23,7 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '確認，進入下一天' },
 };
 type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>void;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
-export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onBuyBags, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
+export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
   if((run.phase==='day'||run.feedbackPending)&&!run.finished)return <div className="day-screen" data-testid="day-screen">
@@ -34,13 +34,12 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
   </div>;
   return <>
-    <GameHeader day={run.day} money={run.money} currency={gameConfig.currency} />
+    {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     
     <DebtStatus run={run}/>
     {run.phase !== 'morning' && <StoreGreybox level={run.inventory.level}/> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
-    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onBuyShelf={()=>onConstruct({kind:'buyShelf'})} onBuyBags={onBuyBags} buildNotice={buildNotice} />}
-    {run.phase==='morning'&&!run.finished&&<ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>}
+    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu} />}
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
     {!run.finished&&(run.phase==='morning'||run.phase==='dusk'||run.phase==='night')&&<DefensePanel key={run.day+'-'+run.phase} run={run} onDefense={onDefense} onPause={onPauseDefense}/>}
     <InventoryPanel inventory={run.inventory} />
@@ -49,8 +48,8 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
     <section className="panel session-panel"><p className="eyebrow">DEV-08 · 灰盒原型</p>
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
       <p>{run.finished ? run.economy.outcome==='bankrupt'?'當局已結束。'+(run.legacyTerminal?'此為舊版破產紀錄，不重新判定。':'連續七日結算負債。')+'可返回主選單重新開始，永久資料保留。':run.economy.outcome==='legacyComplete'?'舊版流程已結束，未追溯判定勝負。':'已完成財務條件測試；戰鬥尚未實作，並非正式章節通關。' : copy.description}</p>
-      {!run.finished && <button className="action primary" disabled={!!run.defensePaused} onClick={onAdvance}>{copy.action}</button>}
-      <button className="action" onClick={onMenu}>返回主選單</button>
+      {!run.finished && run.phase!=='morning' && <button className="action primary" disabled={!!run.defensePaused} onClick={onAdvance}>{copy.action}</button>}
+      {run.phase!=='morning'&&<button className="action" onClick={onMenu}>返回主選單</button>}
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>
   </>;
