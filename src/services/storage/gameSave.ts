@@ -71,7 +71,10 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
     if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&t.orderModel===3||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     if(r.items.filter(id=>id===paperBagId).length>1)return false;
     if(r.bagFine!==undefined&&(!continuous||r.mode!=='bagPenalty'||typeof r.bagFine!=='number'||!Number.isSafeInteger(r.bagFine)||r.bagFine<=0))return false;
-    if(r.compensated!==undefined&&(!continuous||r.mode!=='bagPenalty'||r.bagFine===undefined||!Array.isArray(r.compensated)||r.compensated.length>r.items.length||!r.compensated.every((id,j)=>typeof id==='string'&&id===r.items[r.items.length-r.compensated.length+j])))return false;
+    if(r.compensated!==undefined){
+      const items=r.items,compensated=r.compensated;
+      if(!continuous||r.mode!=='bagPenalty'||r.bagFine===undefined||!Array.isArray(compensated)||compensated.length>items.length||!compensated.every((id,j)=>typeof id==='string'&&id===items[items.length-compensated.length+j]))return false;
+    }
     const minCost=r.items.filter(id=>id!==paperBagId).length;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
