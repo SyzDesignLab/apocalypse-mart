@@ -29,3 +29,5 @@ V11 DEV-08.2：market.randomFrom標記新隨機排程起始日，舊公告前綴
 V11 DEV-08.3：run.bagStock optional {quantity,purchased}，初始0，清晨買200/10券，跨日purchased清零；trading.bagOrders optional deterministic 'with'/'only'/null陣列，舊無欄位保留；trading.packed optional唯一有效cart索引，需袋存在、白天，取消/結帳/打烊清除。receipt.items允許單一paper-bag，依需求決定收1或0，成本整數累計每20袋1券，歷日bagPurchased列現金流，原始存檔不重算。
 
 V11第三次修訂：purchaseCart允許shop-shelf、shop-bags、shop-heater供應項目，不占一般貨架種類；整筆先購貨架再入庫，紙袋每筆上限10包（暫定），設備限1。trading.bagModel=2標記新版袋需求，舊欄位保留；handed為當前cart中唯一索引，逐件交付預留但未扣庫存，確認整筆或部分成交才扣款、清空。已購買後開箱演出僅UI，刷新不重複扣款。
+
+V11第四次修訂：bagModel=3產生with/separate/only/null，原model1/2日不重抽；新收據mode=bagPenalty，實際交付商品成本按舊規則、無收入、固定罰1券；handed及packed仍沿用索引，分開交付逐件預留後原子完成。
