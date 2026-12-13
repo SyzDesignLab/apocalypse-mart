@@ -1,0 +1,8 @@
+import type {Locator,Page} from '@playwright/test';
+export async function dragTo(page:Page,from:Locator,to:Locator){
+ await from.scrollIntoViewIfNeeded();await to.scrollIntoViewIfNeeded();
+ const a=(await from.boundingBox())!,b=(await to.boundingBox())!;
+ await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+ await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:12});await page.mouse.up();
+}
+export async function deliver(page:Page){await dragTo(page,page.getByTestId('scan-drop').locator('.cart-item').first(),page.getByTestId('customer-scene').locator('.customer-portrait'));}

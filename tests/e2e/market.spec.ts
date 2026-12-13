@@ -118,14 +118,14 @@ test('medical demand UI shows varied budgets and exact product dialogue, stable 
  for(let i=0;i<ids.length;i++){
   const order=templateById(ids[i]!)!;await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
   if(i===0){const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);}
-  await button(page,'拒絕訂單').click();await button(page,i===ids.length-1?'結束營業':'下一位顧客').click();
+  await page.getByTestId('reject-reply').click();await button(page,i===ids.length-1?'結束營業':'下一位顧客').click();
  }
 });
 test('old V8 market day retains original orders and receipt validation after revision',async({page})=>{
  const seed=seeds.find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
  const first=newGame(undefined,seed);const day=legacyMarketRun(close(first.run));const event=activeEvent(day.market!.notices,2);
  const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
- await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await button(page,'開始營業').click();await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();
+ await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await button(page,'開始營業').click();await page.getByTestId('reject-reply').click();await button(page,'下一位顧客').click();
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
  page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
  expect((await save(page)).run.trading.orderModel).toBe(2);

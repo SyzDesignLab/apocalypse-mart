@@ -9,7 +9,7 @@ import { products } from '../../src/data/products';
 const key = 'apocalypse-mart:save';
 const start = async (page: Page) => { await page.goto('/'); await page.getByRole('button', {name:'開始新遊戲'}).click(); };
 const save = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
-const buy = (page: Page, name: string, n = 1) => page.getByRole('button', {name: name + ' 加入' + n + '件', exact:true});
+const buy = (page: Page, name: string, n = 1) => page.getByRole('button', {name: name + (n===1?' 加入1件':' MAX'), exact:true});
 const openCart=async(page:Page)=>page.getByRole('button',{name:'開啟購物車'}).click();
 const confirm=async(page:Page)=>{await openCart(page);await page.getByRole('button',{name:'確認進貨'}).click();await page.getByRole('button',{name:'繼續選購'}).click();};
 const purchaseUI=async(page:Page,name:string,n=1)=>{await buy(page,name,n).click();await confirm(page);};
@@ -124,7 +124,7 @@ test('cart persists, edits and previews without charging until confirmation',asy
 test('batch selection ignores budget, cart rejects all until reduced to exact cash',async({page})=>{
  await start(page);const original=await save(page);const price=original.run.supplier.offers[0].price;
  await page.evaluate(({key,price})=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=price*2;localStorage.setItem(key,JSON.stringify(s));},{key,price});await resume(page);
- const before=await save(page);await buy(page,'瓶裝水',5).click();const quantity=Math.min(5,before.run.supplier.offers[0].remaining);
+ const before=await save(page);await buy(page,'瓶裝水',5).click();const quantity=before.run.supplier.offers[0].remaining;
  const selected=await save(page);expect(selected.run.purchaseCart).toEqual([{productId:'water',quantity}]);expect(selected.run.money).toBe(before.run.money);expect(selected.run.inventory).toEqual(before.run.inventory);expect(selected.run.supplier).toEqual(before.run.supplier);
  await expect(page.getByTestId('order-budget')).toHaveClass(/over/);await expect(page.getByTestId('floating-warning')).toHaveCount(0);
  await openCart(page);await page.getByRole('button',{name:'確認進貨'}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(selected);
@@ -140,7 +140,7 @@ test('unconfirmed cart must be explicitly discarded before opening shop',async({
 test('cart cannot exceed supply and invalid saved cart is preserved',async({page})=>{
  await start(page);await buy(page,'瓶裝水',5).click();const first=await save(page);
  const remaining=first.run.supplier.offers[0].remaining;
- if(first.run.purchaseCart[0].quantity<remaining)await buy(page,'瓶裝水',5).click();
+ expect(first.run.purchaseCart[0].quantity).toBe(remaining);
  await expect(buy(page,'瓶裝水')).toBeDisabled();
  await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.purchaseCart[0].quantity=999;localStorage.setItem(key,JSON.stringify(s));},key);
  const invalid=await save(page);await page.reload();await expect(page.getByRole('button',{name:'繼續遊戲'})).toBeDisabled();expect(await save(page)).toEqual(invalid);
@@ -182,10 +182,10 @@ test('legacy overflow order rejects entire transaction until shelf capacity is v
 });
 test('sold out style for reserved and purchased supply, removal restores style',async({page})=>{
  await start(page);const before=await save(page);const offer=before.run.supplier.offers[0];
- await buy(page,'瓶裝水',5).click();if(offer.remaining>5)await buy(page,'瓶裝水',5).click();
+ await buy(page,'瓶裝水',5).click();
  const card=page.getByTestId('offer-water');await expect(card).toHaveClass(/sold-out/);await expect(card.locator('.sold-out-text').first()).toHaveCSS('color','rgb(255, 119, 119)');
  await expect(buy(page,'瓶裝水')).toBeDisabled();
- await openCart(page);await page.getByRole('button',{name:'water 減少'}).click();await page.getByRole('button',{name:'繼續選購'}).click();
+ await page.getByRole('button',{name:'瓶裝水 減少1件'}).click();
  await expect(card).not.toHaveClass(/sold-out/);await expect(card.getByTestId('remaining')).toHaveText('1');await buy(page,'瓶裝水').click();await confirm(page);
  await expect(card).toHaveClass(/sold-out/);await expect(card.getByTestId('remaining')).toHaveText('0');
 });
