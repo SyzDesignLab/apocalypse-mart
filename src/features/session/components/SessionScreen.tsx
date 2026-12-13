@@ -20,7 +20,7 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   day: { title: '白天｜便利商店營業', description: '處理顧客訂單推進時間，不設現實倒數。', action: '提前打烊' },
   dusk: { title: '黃昏｜防禦準備', description: '今日營業紀錄已保存；可建設及維修，戰鬥仍待後續批次。', action: '測試：進入夜晚' },
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
-  midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '確認，進入下一天' },
+  midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '開啟新的一天' },
 };
 type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onPackShelf:(id:string)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number,agreed?:SaleMode|null)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>void;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
 export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onPackShelf, onDeliver, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
@@ -28,18 +28,19 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
   if((run.phase==='day'||run.feedbackPending)&&!run.finished)return <div className="day-screen" data-testid="day-screen">
     <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
-    <DebtStatus run={run}/>
     <DaySettings pending={!!run.feedbackPending} onAdvance={onAdvance} onMenu={onMenu}/>
     <CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onPackShelf={onPackShelf} onDeliver={onDeliver} onCheckout={onCheckout} onAcknowledge={onAcknowledge}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
   </div>;
+  if(run.phase==='morning'&&!run.finished)return <div className="morning-screen" data-testid="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu} settingsContent={<><ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/><DefensePanel key={run.day+'-morning'} run={run} onDefense={onDefense} onPause={onPauseDefense}/><InventoryPanel inventory={run.inventory}/>{run.economy.history.length>0&&<section className="panel finance-panel"><EconomyHistory run={run}/></section>}</>}/></div>;
+  if(run.deploymentPending&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><h2>今日營業總結</h2><TradingSummary trading={run.trading}/><EconomyPanel run={run}/><DebtStatus run={run}/><button className="action primary" onClick={onAdvance}>開始戰鬥部署</button><button className="action" onClick={onMenu}>返回主選單</button></>;
+  if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   return <>
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     
-    <DebtStatus run={run}/>
+    {run.finished&&<DebtStatus run={run}/>}
     {run.phase !== 'morning' && <StoreGreybox level={run.inventory.level}/> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
-    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu} />}
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
     {!run.finished&&(run.phase==='morning'||run.phase==='dusk'||run.phase==='night')&&<DefensePanel key={run.day+'-'+run.phase} run={run} onDefense={onDefense} onPause={onPauseDefense}/>}
     <InventoryPanel inventory={run.inventory} />
