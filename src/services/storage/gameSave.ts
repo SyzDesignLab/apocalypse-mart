@@ -45,7 +45,8 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   if(!runV2Valid(v,early,event))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
-  const expected=generateTradingDay(v.seed,v.day,event);
+  if(t.orderModel!==undefined&&t.orderModel!==2)return false;
+  const expected=generateTradingDay(v.seed,v.day,event,t.orderModel===2?2:1);
   if(JSON.stringify(t.orderIds)!==JSON.stringify(expected.orderIds)||Object.keys(t.prices).length!==products.length||!products.every(p=>t.prices && (t.prices as Record<string,unknown>)[p.id]===expected.prices[p.id]))return false;
   if(t.index<0||t.index>expected.orderIds.length||t.receipts.length!==t.index||t.cart.length>gameConfig.checkoutCartLimit)return false;
   if(t.closed!==(v.phase!=='morning'&&v.phase!=='day')||(!t.closed&&t.index===expected.orderIds.length))return false;

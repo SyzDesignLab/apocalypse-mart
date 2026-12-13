@@ -20,7 +20,7 @@ export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run 
 function marketDay(seed:number,day:number,firstDay:number){
  const notices=noticesFor(seed,firstDay,day);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:generateTradingDay(seed,day,event),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
+ return {supplier,trading:generateTradingDay(seed,day,event,2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
