@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { activeEvent } from '../../src/domain/market';
 import { newGame, advanceRun } from '../../src/domain/session';
 import { changeCart, settle, evaluateCart, generateTradingDay, closeTrading, totals, directMode } from '../../src/domain/checkout';
 import { products } from '../../src/data/products';
@@ -59,7 +60,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
  for(const name of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await page.getByRole('button',{name}).click();
- const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(generateTradingDay(tomorrow.run.seed,2));
+ const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });
 test('last customer auto closes day and summary persists',async({page})=>{
@@ -79,8 +80,8 @@ test('v2 migration preserves inventory, supplier and money',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const v3=await save(page);const legacy={...v3,version:2,run:{...v3.run}};delete legacy.run.trading;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});await resume(page);
- const after=await save(page);expect(after.version).toBe(7);expect(after.run.inventory).toEqual(v3.run.inventory);
- expect(after.run.supplier).toEqual(v3.run.supplier);expect(after.run.money).toBe(v3.run.money);expect(after.run.trading).toEqual(v3.run.trading);
+ const after=await save(page);expect(after.version).toBe(8);expect(after.run.inventory).toEqual(v3.run.inventory);
+ expect(after.run.supplier).toEqual(v3.run.supplier);expect(after.run.money).toBe(v3.run.money);expect(after.run.trading).toEqual(generateTradingDay(v3.run.seed,1));
 });
 test('corrupt cart cannot be resumed or overwritten silently',async({page})=>{
  await start(page);await open(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.trading.cart=['water'];localStorage.setItem(key,JSON.stringify(s));},key);
@@ -142,7 +143,7 @@ test('reference layout order, category tabs and cart icons',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 test('existing v3 save migrates without resetting orders, cart or balance',async({page})=>{
- await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const v4=await save(page);
+ await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const v4=await save(page);delete v4.run.market;delete v4.run.trading.orderModel;v4.run.trading.orderIds=generateTradingDay(v4.run.seed,1).orderIds;
  await page.evaluate(({key,v4})=>localStorage.setItem(key,JSON.stringify({...v4,version:3})),{key,v4});
  await resume(page);expect(await save(page)).toEqual({...v4,run:{...v4.run,economy:{firstDay:1,legacyHistory:true,history:[],outcome:null}}});await expect(page.getByTestId('cart-total')).toHaveText('合計 $16');
 });
@@ -157,9 +158,9 @@ test('domain penalty mixed basket, negative cash, and capped budget sale',()=>{
 test('v4 legacy wrong receipt retains earned historical balance on migration',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);await scan(page,'crackers');const before=await save(page);
  await page.getByRole('button',{name:'確認結帳'}).click();const current=await save(page);
- const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
+ delete current.run.trading.orderModel;current.run.trading.orderIds=generateTradingDay(current.run.seed,1).orderIds;const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
- await resume(page);const migrated=await save(page);expect(migrated.version).toBe(7);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
+ await resume(page);const migrated=await save(page);expect(migrated.version).toBe(8);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
 });
 
 test('customer stays after sale, reload restores response and acknowledgement never charges twice',async({page})=>{
@@ -177,6 +178,6 @@ test('last customer response remains visible before dusk',async({page})=>{
 });
 test('v5 cart is preserved in v7 migration',async({page})=>{
  await start(page);await page.getByRole('button',{name:'瓶裝水 加入1件'}).click();const current=await save(page);
- const old={...current,version:5,run:{...current.run}};delete old.run.feedbackPending;
+ delete current.run.market;current.run.trading=generateTradingDay(current.run.seed,1);const old={...current,version:5,run:{...current.run}};delete old.run.feedbackPending;
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...current,run:{...current.run,economy:{firstDay:1,legacyHistory:true,history:[],outcome:null}}});
 });

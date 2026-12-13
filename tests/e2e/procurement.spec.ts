@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { activeEvent } from '../../src/domain/market';
 import { newGame, advanceRun } from '../../src/domain/session';
 import { purchase, generateSupplier } from '../../src/domain/procurement';
 import { selectionPlan, editPurchaseCart, previewPurchase } from '../../src/domain/purchaseCart';
@@ -45,7 +46,7 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   }
   await page.getByRole('button',{name:'確認，進入下一天'}).click();
   const second = await save(page);
-  expect(second.run.day).toBe(2); expect(second.run.supplier).toEqual(generateSupplier(first.run.seed,2));
+  expect(second.run.day).toBe(2); expect(second.run.supplier).toEqual(generateSupplier(first.run.seed,2,activeEvent(second.run.market.notices,2)));
   expect(second.run.inventory).toEqual(exhausted.run.inventory); expect(second.run.money).toBe(exhausted.run.money);
   await expect(buy(page,'瓶裝水')).toBeEnabled(); await resume(page); expect(await save(page)).toEqual(second);
 });
@@ -66,7 +67,7 @@ test('v1 migration preserves old run and permanent; writes v7 before entering', 
   await page.goto('/'); const legacy={version:1,permanent:{encyclopedia:[],blueprints:['old'],story:[],unlocks:[]},run:{day:3,phase:'day',money:155,finished:false}};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
   await page.reload(); expect(await save(page)).toEqual(legacy); await page.getByRole('button',{name:'繼續遊戲'}).click();
-  const upgraded=await save(page); expect(upgraded.version).toBe(7); expect(upgraded.permanent).toEqual(legacy.permanent);
+  const upgraded=await save(page); expect(upgraded.version).toBe(8); expect(upgraded.permanent).toEqual(legacy.permanent);
   expect(upgraded.run).toMatchObject({...legacy.run,inventory:{level:1,items:[]}}); expect(upgraded.run.supplier.day).toBe(3);
   await resume(page); expect(await save(page)).toEqual(upgraded);
 });
@@ -99,7 +100,7 @@ test('domain: phase gate, batch debt boundary, day seed and fixed base prices', 
   expect(result.bought).toBe(1); expect(result.run.money).toBe(0); expect(result.reason).toBe('金額不足');
   expect(purchase({...run,phase:'day'},p.productId,1).bought).toBe(0);
   expect(generateSupplier(42,1)).toEqual(run.supplier);
-  expect(advanceRun({...run,phase:'midnight'}).supplier).toEqual(generateSupplier(42,2));
+  expect(advanceRun({...run,phase:'midnight'}).supplier).toEqual(generateSupplier(42,2,activeEvent(run.market!.notices,2)));
   for(let d=1;d<=7;d++) for(const offer of generateSupplier(42,d).offers) {
     const product=products.find(p=>p.id===offer.productId)!;
     expect(offer.price).toBeGreaterThanOrEqual(Math.ceil(product.baseCost*.9));

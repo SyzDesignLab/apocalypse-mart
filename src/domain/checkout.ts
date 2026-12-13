@@ -1,24 +1,68 @@
+import {adjusted,needCategories} from './market';
+import type {MarketEvent} from '../data/marketEvents';
 import { gameConfig } from '../config/game';
 import { products, productById } from '../data/products';
-import { templates, templateById, type Need } from '../data/orders';
+import { legacyTemplates, templates, templateById, type Need, type OrderTemplate } from '../data/orders';
 import { removeStock, type Inventory } from './inventory';
 
 export const ratings = ['非常滿意','滿意','普通','不滿意'] as const;
 export type Rating = typeof ratings[number];
 export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'budgetSale';
 export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number };
-export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean };
+export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2 };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay };
 
-export function generateTradingDay(seed:number, day:number): TradingDay {
+// Model 1 is retained verbatim for saved days from V1–V8.
+export function generateTradingDay(seed:number, day:number,event?:MarketEvent,model:1|2=1): TradingDay {
+  if(model===2)return variedTradingDay(seed,day,event);
   let state = (seed ^ Math.imul(day,0x85ebca6b) ^ 0xc2b2ae35) >>> 0;
   const count = Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
+  let increased=false;
   const orderIds = Array.from({length:count},(_,i)=>{
     state=(Math.imul(state,1664525)+1013904223)>>>0;
     // First customer is predictable during greybox onboarding.
-    return day===1 && i===0 ? 'water' : templates[state % templates.length]!.id;
+    if(day===1&&i===0)return 'water';
+    const base=legacyTemplates[state % legacyTemplates.length]!;
+    if(event&&event.demandPercent>0&&!base.needs.some(n=>needCategories(n).includes(event.category))&&(!increased||((state>>>16)%100)<event.demandPercent)){
+      const preferred=legacyTemplates.filter(t=>t.needs.some(n=>needCategories(n).includes(event.category)));
+      if(preferred.length){increased=true;return preferred[state%preferred.length]!.id;}
+    }
+    return base.id;
   });
-  return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,p.baseSale])),index:0,cart:[],receipts:[],closed:false};
+  return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,event?.category===p.category?adjusted(p.baseSale,event.salePercent):p.baseSale])),index:0,cart:[],receipts:[],closed:false};
+}
+const specific=(t:OrderTemplate)=>t.needs.some(n=>n.kind==='product');
+const categoryOrder=(t:OrderTemplate)=>t.needs.some(n=>n.kind==='category');
+function variedTradingDay(seed:number,day:number,event?:MarketEvent):TradingDay{
+ let state=(seed^Math.imul(day,0x85ebca6b)^0x734acd21)>>>0;
+ const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state;};
+ const pick=(pool:readonly OrderTemplate[])=>pool[next()%pool.length]!;
+ const count=Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
+ const selected:OrderTemplate[]=[];
+ const unused=(pool:readonly OrderTemplate[],others:readonly OrderTemplate[])=>pool.filter(t=>!others.some(o=>o.id===t.id||o.budget===t.budget));
+ for(let i=0;i<count;i++){
+  if(day===1&&i===0){selected.push(legacyTemplates[0]!);continue;}
+  const pool=unused(templates,selected);
+  const needsType=i===0?specific:i===1?categoryOrder:()=>true;
+  const matching=pool.filter(needsType);
+  selected.push(pick(matching.length?matching:pool));
+ }
+ if(event&&event.demandPercent>0){
+  const relevant=(t:OrderTemplate)=>t.needs.some(n=>needCategories(n).includes(event.category));
+  let increased=false;
+  // Replace only unrelated orders. Preserve at least one specified and category order,
+  // unique budgets, customer count and all pre-existing relevant orders.
+  for(let i=0;i<selected.length;i++){
+   const base=selected[i]!;
+   if((day===1&&i===0)||relevant(base))continue;
+   if(increased&&next()%100>=event.demandPercent)continue;
+   const others=selected.filter((_,j)=>j!==i);
+   const pool=unused(templates.filter(relevant),others).filter(t=>
+    (specific(t)||others.some(specific))&&(categoryOrder(t)||others.some(categoryOrder)));
+   if(pool.length){selected[i]=pick(pool);increased=true;}
+  }
+ }
+ return {day,orderModel:2,orderIds:selected.map(t=>t.id),prices:Object.fromEntries(products.map(p=>[p.id,event?.category===p.category?adjusted(p.baseSale,event.salePercent):p.baseSale])),index:0,cart:[],receipts:[],closed:false};
 }
 export const currentOrder = (trading:TradingDay) => templateById(trading.orderIds[trading.index] ?? '');
 export const quantityInCart = (trading:TradingDay,id:string) => trading.cart.filter(x=>x===id).length;
