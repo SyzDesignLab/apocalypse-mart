@@ -1,3 +1,4 @@
+import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 import { activeEvent } from '../../src/domain/market';
 import { newGame, advanceRun } from '../../src/domain/session';
@@ -10,7 +11,6 @@ const resume=async(page:Page)=>{await page.reload();await page.getByRole('button
 const buy=async(page:Page,name:string,n=1)=>{await page.getByRole('button',{name:name+' 加入'+n+'件',exact:true}).click();await page.getByRole('button',{name:'開啟購物車'}).click();await page.getByRole('button',{name:'確認進貨'}).click();await page.getByRole('button',{name:'繼續選購'}).click();};
 const open=(page:Page)=>page.getByRole('button',{name:'開始營業'}).click();
 const scan=(page:Page,id:string)=>page.getByTestId('shelf-'+id).click();
-const active=(page:Page)=>page.getByRole('list',{name:'每日階段'}).locator('[aria-current="step"]');
 test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const before=await save(page);
@@ -54,20 +54,20 @@ test('reject retains stock and money even with wrong item',async({page})=>{
 test('early close confirmation preserves unsold stock; tomorrow refreshes',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');
  const before=await save(page);page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'提前打烊'}).click();
- await expect(active(page)).toHaveText('白天');expect(await save(page)).toEqual(before);
+ await expect.poll(()=>phaseName(page)).toBe('白天');expect(await save(page)).toEqual(before);
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'提前打烊'}).click();
- await expect(active(page)).toHaveText('黃昏');const after=await save(page);
+ await expect.poll(()=>phaseName(page)).toBe('黃昏');const after=await save(page);
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
- for(const name of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await page.getByRole('button',{name}).click();
+ for(const name of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
  const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
  for(let i=0;i<4;i++){await page.getByRole('button',{name:'拒絕訂單'}).click();await page.getByRole('button',{name:i===3?'結束營業':'下一位顧客'}).click();}
- await expect(active(page)).toHaveText('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 物資券 0');
- await resume(page);await expect(active(page)).toHaveText('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
+ await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 物資券 0');
+ await resume(page);await expect.poll(()=>phaseName(page)).toBe('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
 test('write failure prevents checkout duplication',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const before=await save(page);
@@ -173,8 +173,8 @@ test('customer stays after sale, reload restores response and acknowledgement ne
 test('last customer response remains visible before dusk',async({page})=>{
  await start(page);await open(page);
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'拒絕訂單'}).click();await page.getByRole('button',{name:'下一位顧客'}).click();}
- await page.getByRole('button',{name:'拒絕訂單'}).click();await expect(active(page)).toHaveText('白天');await expect(page.getByRole('button',{name:'結束營業'})).toBeVisible();
- await resume(page);await expect(active(page)).toHaveText('白天');await page.getByRole('button',{name:'結束營業'}).click();await expect(active(page)).toHaveText('黃昏');
+ await page.getByRole('button',{name:'拒絕訂單'}).click();await expect.poll(()=>phaseName(page)).toBe('白天');await expect(page.getByRole('button',{name:'結束營業'})).toBeVisible();
+ await resume(page);await expect.poll(()=>phaseName(page)).toBe('白天');await page.getByRole('button',{name:'結束營業'}).click();await expect.poll(()=>phaseName(page)).toBe('黃昏');
 });
 test('v5 cart is preserved in v7 migration',async({page})=>{
  await start(page);await page.getByRole('button',{name:'瓶裝水 加入1件'}).click();const current=await save(page);

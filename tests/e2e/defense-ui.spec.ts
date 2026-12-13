@@ -1,3 +1,4 @@
+import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
 const key='apocalypse-mart:save';
@@ -42,7 +43,7 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
  await dusk(page);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
  await expect(page.getByTestId('cash-change')).toHaveText('物資券 -55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
- await button(page,'確認，進入下一天').click();const next=await save(page);
+ await button(page,'確認，進入下一天').click();await finishRadio(page);const next=await save(page);
  expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
  expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:35,cashChange:-55,openingCash:300,closingCash:245,profit:0});
  await resume(page);await expect(slot(page,4)).toContainText('原型防護裝置');expect(await save(page)).toEqual(next);
@@ -67,7 +68,7 @@ test('night pause persists and blocks all mutations; night movement forbidden',a
  await button(page,'繼續夜晚').click();await drag(page,1,2);await expect(slot(page,2)).toContainText('Lv.2');await button(page,'測試：結束夜晚').click();
 });
 test('V10 migration preserves old cash, construction and trading',async({page})=>{
- const s=newGame(undefined,42);const old={...s,version:10,run:{...s.run,money:123}};
+ const s=newGame(undefined,42);const old={...s,version:10,run:{...legacyMarketRun(s.run,false),money:123}};
  await fixture(page,old);await resume(page);expect(await save(page)).toEqual({...old,version:11});await expect(slot(page,1)).toContainText('空格');
 });
 test('malformed defense save is rejected without overwrite',async({page})=>{

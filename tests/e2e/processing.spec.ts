@@ -1,3 +1,4 @@
+import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {buyHotWater,brew,sendPrepared} from '../../src/domain/processing';
@@ -47,7 +48,7 @@ async function prepDay(page:Page){
  await start(page);await button(page,'購買熱水機 物資券 45').click();
  await button(page,'泡麵 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
- for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();
+ for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
  await button(page,'開始營業').click();
  const run=(await save(page)).run;
  for(let i=0;i<run.trading.orderIds.indexOf(c.orderId);i++){await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();}
@@ -61,7 +62,7 @@ test('workbench browser flow persists prepared and scanned output across refresh
  const after=await save(page);expect(after.run.processing.preparedCost).toBe(0);expect(after.run.trading.receipts.at(-1).mode).toBe('exact');await resume(page);expect(await save(page)).toEqual(after);
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
- await start(page);const old=await save(page);old.version=8;
+ await start(page);const old=await save(page);old.version=8;old.run=legacyMarketRun(old.run);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:11});
  await button(page,'購買熱水機 物資券 45').click();const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
 });

@@ -1,3 +1,4 @@
+import {finishRadio} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 import { activeEvent } from '../../src/domain/market';
 import { newGame, advanceRun } from '../../src/domain/session';
@@ -44,7 +45,7 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
     await page.getByRole('button',{name}).click();
     await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
   }
-  await page.getByRole('button',{name:'確認，進入下一天'}).click();
+  await page.getByRole('button',{name:'確認，進入下一天'}).click();await finishRadio(page);
   const second = await save(page);
   expect(second.run.day).toBe(2); expect(second.run.supplier).toEqual(generateSupplier(first.run.seed,2,activeEvent(second.run.market.notices,2)));
   expect(second.run.inventory).toEqual(exhausted.run.inventory); expect(second.run.money).toBe(exhausted.run.money);

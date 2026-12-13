@@ -1,9 +1,10 @@
+import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {build,constructionOf} from '../../src/domain/construction';
 import {inventoryCapacity,shelfPrice} from '../../src/domain/inventory';
 import {dailyStatement,legacyOutcomeFor} from '../../src/domain/economy';
-import {noticesFor,activeEvent} from '../../src/domain/market';
+import {scheduledNoticesFor} from '../../src/domain/market';
 const key='apocalypse-mart:save';
 const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
@@ -12,7 +13,7 @@ async function resume(page:Page){await page.reload();await button(page,'繼續�
 function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}
 async function nextDay(page:Page){
  await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
- for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();
+ for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
 }
 test('independent upgrades preserve damage, capacity and stable grid levels',()=>{
  let run={...newGame(undefined,42).run,money:2000};
@@ -61,21 +62,21 @@ test('UI repair fixture preserves damage across days and persists partial repair
 test('day 100 runs without a cap and market announcements remain deterministic',async({page})=>{
  const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<100;d++)run=close(run);
  expect(run.day).toBe(100);expect(run.economy.history).toHaveLength(99);expect(run.finished).toBe(false);
- expect(run.market?.notices).toEqual(noticesFor(run.seed,1,100));expect(activeEvent(run.market!.notices,100)).toBeDefined();
+ expect(run.market?.notices).toEqual(scheduledNoticesFor(run.seed,1,100,1));expect(run.market!.notices.length).toBeGreaterThan(0);
  const long={...initial,run};await page.goto('/');await page.evaluate(({key,long})=>localStorage.setItem(key,JSON.stringify(long)),{key,long});await resume(page);
  expect(await save(page)).toEqual(long);await nextDay(page);expect((await save(page)).run.day).toBe(101);
 });
 test('V9 day seven missing notice stays missing, crosses day eight and resumes schedule',async({page})=>{
  const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<7;d++)run=close(run);
- run={...run,market:{...run.market!,notices:noticesFor(run.seed,1,7,true)}};
+ run=legacyMarketRun(run);
  const old={...initial,version:9,run};await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
  const migrated=await save(page);expect(migrated).toEqual({...old,version:11,run:{...run,market:{...run.market,skipDaySeven:true}}});
- await nextDay(page);expect((await save(page)).run.day).toBe(8);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
- await resume(page);await nextDay(page);await expect(page.getByTestId('market-announcement')).toContainText('第 10 日生效');
+ await nextDay(page);const eighth=await save(page);expect(eighth.run.day).toBe(8);expect(eighth.run.market.randomFrom).toBe(8);expect(eighth.run.market.notices).toEqual(scheduledNoticesFor(run.seed,1,8,8,true));
+ await resume(page);await nextDay(page);const ninth=await save(page);expect(ninth.run.market.notices).toEqual(scheduledNoticesFor(run.seed,1,9,8,true));
 });
 test('old V9 terminal remains historical without revival or recomputation',async({page})=>{
  const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<7;d++)run=close(run);
- run={...run,phase:'midnight',market:{...run.market!,notices:noticesFor(run.seed,1,7,true)},trading:{...run.trading,closed:true,cart:[]}};
+ run=legacyMarketRun({...run,phase:'midnight'});
  const statement=dailyStatement(run);const terminal={...initial,version:9,run:{...run,finished:true,economy:{...run.economy,history:[...run.economy.history,statement],outcome:legacyOutcomeFor(statement)}}};
  await page.goto('/');await page.evaluate(({key,terminal})=>localStorage.setItem(key,JSON.stringify(terminal)),{key,terminal});await resume(page);
  const migrated=await save(page);expect(migrated).toEqual({...terminal,version:11,run:{...terminal.run,legacyTerminal:true}});await expect(button(page,'確認，進入下一天')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(migrated);

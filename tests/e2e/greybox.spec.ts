@@ -1,8 +1,8 @@
+import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 const key = 'apocalypse-mart:save';
 const actions = ['開始營業', '提前打烊', '測試：進入夜晚', '測試：結束夜晚'];
 const names = ['清晨', '白天', '黃昏', '夜晚', '深夜'];
-const active = (page: Page) => page.getByRole('list', { name: '每日階段' }).locator('[aria-current="step"]');
 async function start(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '開始新遊戲' }).click(); }
 async function resume(page: Page) { await page.reload(); await page.getByRole('button', { name: '繼續遊戲' }).click(); }
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
@@ -23,20 +23,20 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     }
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
     await expect(page.getByText('物資券 300', { exact: true })).toBeVisible();
-    await expect(page.getByRole('list', { name: '每日階段' }).getByRole('listitem')).toHaveText(names);
-    await expect(active(page)).toHaveText('清晨'); expect(errors).toEqual([]);
+    await expect(page.getByRole('list', { name: '每日階段' })).toHaveCount(0);
+    await expect.poll(()=>phaseName(page)).toBe('清晨'); expect(errors).toEqual([]);
   });
 }
 test('resume each phase and next day', async ({ page }) => {
   await start(page);
   for (let i = 0; i < names.length; i++) {
-    await resume(page); await expect(active(page)).toHaveText(names[i]!);
+    await resume(page); await expect.poll(()=>phaseName(page)).toBe(names[i]!);
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
     if (i < actions.length) { if(i===1)page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: actions[i]! }).click(); }
   }
-  await page.getByRole('button', { name: '確認，進入下一天' }).click();
+  await page.getByRole('button', { name: '確認，進入下一天' }).click();await finishRadio(page);
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
-  await expect(active(page)).toHaveText('清晨');
+  await expect.poll(()=>phaseName(page)).toBe('清晨');
   await page.getByRole('button', { name: '返回主選單' }).click();
   await page.getByRole('button', { name: '繼續遊戲' }).click();
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
@@ -45,9 +45,9 @@ test('continues beyond day seven and reloads', async ({ page }) => {
   await start(page);
   for (let day = 1; day <= 8; day++) {
     for (const action of actions) { if(action==='提前打烊')page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: action }).click(); }
-    await page.getByRole('button', { name: '確認，進入下一天' }).click();
+    await page.getByRole('button', { name: '確認，進入下一天' }).click();await finishRadio(page);
   }
-  await resume(page); await expect(active(page)).toHaveText('清晨');
+  await resume(page); await expect.poll(()=>phaseName(page)).toBe('清晨');
   await expect(page.getByText('第 9 日', { exact: true })).toBeVisible();
   await expect(page.getByRole('button',{name:'開始營業',exact:true})).toBeEnabled();
   const s=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
@@ -57,9 +57,9 @@ test('restart confirmation and permanent data', async ({ page }) => {
   await start(page); await page.getByRole('button', { name: actions[0]! }).click();
   await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.permanent.blueprints = ['test-blueprint']; localStorage.setItem(key, JSON.stringify(s)); }, key);
   await page.reload(); page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '開始新遊戲' }).click();
-  await page.getByRole('button', { name: '繼續遊戲' }).click(); await expect(active(page)).toHaveText('白天');
+  await page.getByRole('button', { name: '繼續遊戲' }).click(); await expect.poll(()=>phaseName(page)).toBe('白天');
   await page.getByRole('button', { name: '返回主選單' }).click(); page.once('dialog', d => d.accept());
-  await page.getByRole('button', { name: '開始新遊戲' }).click(); await expect(active(page)).toHaveText('清晨');
+  await page.getByRole('button', { name: '開始新遊戲' }).click(); await expect.poll(()=>phaseName(page)).toBe('清晨');
   const s = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
   expect(s.permanent.blueprints).toEqual(['test-blueprint']); expect(s.run).toMatchObject({ day: 1, phase: 'morning', money: 300, finished: false, inventory: { level: 1, items: [] } });
 });
@@ -71,15 +71,15 @@ for (const raw of ['broken JSON', '{"version":99}', '{"version":1,"permanent":{}
     page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '開始新遊戲' }).click();
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(raw);
     page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '開始新遊戲' }).click();
-    await expect(active(page)).toHaveText('清晨');
+    await expect.poll(()=>phaseName(page)).toBe('清晨');
   });
 }
 test('write failure does not advance', async ({ page }) => {
   await start(page); const before = await page.evaluate(key => localStorage.getItem(key), key);
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('test quota'); }; });
   await page.getByRole('button', { name: actions[0]! }).click(); await expect(page.getByRole('alert')).toContainText('存檔失敗');
-  await expect(active(page)).toHaveText('清晨'); expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(before);
-  await resume(page); await expect(active(page)).toHaveText('清晨');
+  await expect.poll(()=>phaseName(page)).toBe('清晨'); expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(before);
+  await resume(page); await expect.poll(()=>phaseName(page)).toBe('清晨');
 });
 test('stale tab cannot overwrite newer save', async ({ page }) => {
   await start(page);
