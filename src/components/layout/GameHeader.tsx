@@ -12,7 +12,7 @@ export function GameHeader({ day, money, currency }: GameHeaderProps) {
       <p className="muted">世界已經崩壞，但生活仍要繼續。</p>
       <div className="status">
         <span>第 {day} 日</span>
-        <span data-testid="money" className={money<0?'finance-negative':undefined}>{currency}{money}（暫定）</span>
+        <span data-testid="money" className={money<0?'finance-negative':undefined}>{currency}{money}</span>
       </div>
     </header>
   );

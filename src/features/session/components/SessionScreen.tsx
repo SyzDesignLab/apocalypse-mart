@@ -46,7 +46,7 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
     {run.phase !== 'morning' && <StoreGreybox level={run.inventory.level}/> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
     {run.phase === 'morning' && !run.finished && <MarketPanel run={run}/>}
-    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} />}
+    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onBuyShelf={()=>onConstruct({kind:'buyShelf'})} buildNotice={buildNotice} />}
     {run.phase==='morning'&&!run.finished&&<ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>}
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
     {!run.finished&&(run.phase==='morning'||run.phase==='dusk'||run.phase==='night')&&<DefensePanel key={run.day+'-'+run.phase} run={run} onDefense={onDefense} onPause={onPauseDefense}/>}

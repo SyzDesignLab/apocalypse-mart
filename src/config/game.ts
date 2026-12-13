@@ -13,6 +13,6 @@ export const gameConfig = {
   maxDailyCustomers: 10, // provisional
   legacyCheckoutTipPercent: 10, // validate historical receipts only; no new tips
   checkoutCartLimit: 4, // greybox counter capacity; not warehouse limit
-  currency: '$', // provisional
+  currency: '物資券 ',
   phases: ['清晨', '白天', '黃昏', '夜晚', '深夜'],
 } as const;
