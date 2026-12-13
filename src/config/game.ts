@@ -1,6 +1,7 @@
 // GDD V1.0: confirmed rules plus provisional DEV-02 balance.
 export const gameConfig = {
   chapterDays: 7,
+  bankruptcyDays: 3,
   initialMoney: 300, // provisional
   initialWarehouseCapacity: 10,
   warehouseCapacityPerLevel: 5,

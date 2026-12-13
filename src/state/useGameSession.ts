@@ -85,7 +85,9 @@ export function useGameSession() {
     if(previous.kind!=='valid'||previous.save.run.finished||previous.save.run.feedbackPending)return;
     if(previous.save.run.phase==='morning'&&previous.save.run.purchaseCart.length&&!window.confirm('購物車尚未確認進貨，開始營業將捨棄選購商品。確定？'))return;
     if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
-    commit({...previous.save,run:advanceRun(previous.save.run)});
+    const run=advanceRun(previous.save.run);
+    if(run===previous.save.run){setError('無法推進階段，請確認目前結算資料。');return;}
+    commit({...previous.save,run});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
   return {loaded,screen,error,notice,buy,confirmPurchase,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
