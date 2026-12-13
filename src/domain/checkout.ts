@@ -269,7 +269,7 @@ export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter
  const t=next.trading,bag=t.cart.includes(paperBagId),requirement=bagRequirement(t);
  const bagIndex=t.cart.indexOf(paperBagId);
  const prior=t.handed??[];
- const indices=source==='shelf'?[...new Set([...prior,t.cart.length-1])]:id===paperBagId?[...new Set([...prior,bagIndex,...(t.packed??[])])]:t.cart.map((_,i)=>i).filter(i=>i!==bagIndex&&!t.packed?.includes(i));
+ const indices=source==='shelf'?[...new Set([...prior,t.cart.length-1])]:id===paperBagId?[...new Set([...prior,bagIndex,...(t.packed??[])])]:[...new Set([...prior,...t.cart.map((_,i)=>i).filter(i=>i!==bagIndex&&!t.packed?.includes(i))])];
  const selected={...next,trading:{...t,handed:indices}};
  if(requirement==='with'){
   if(id!==paperBagId||!t.packed?.length||source==='shelf')return finishHanded(selected,'bagPenalty');
