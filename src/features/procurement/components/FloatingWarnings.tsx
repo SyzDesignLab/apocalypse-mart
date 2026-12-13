@@ -1,5 +1,6 @@
 import {useRef,useState,type MouseEvent} from 'react';
 import {createPortal} from 'react-dom';
+import './floatingWarnings.css';
 type Warning={id:number;message:string;x:number;y:number};
 export function useFloatingWarnings(){
  const [warnings,setWarnings]=useState<Warning[]>([]);

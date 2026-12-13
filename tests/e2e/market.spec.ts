@@ -19,7 +19,7 @@ function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...r
 test('notice is deterministic, one day early, with no overlapping active events',()=>{
  for(let seed=0;seed<30;seed++){
   const notices=noticesFor(seed,1,7);expect(notices).toEqual(noticesFor(seed,1,7));
-  expect(notices.map(n=>n.announcedDay)).toEqual([1,3,5]);expect(notices.map(n=>n.effectiveDay)).toEqual([2,4,6]);
+  expect(notices.map(n=>n.announcedDay)).toEqual([1,3,5,7]);expect(notices.map(n=>n.effectiveDay)).toEqual([2,4,6,8]);
   for(let day=1;day<=7;day++)expect(!!activeEvent(notices,day)).toBe(day%2===0);
  }
 });
@@ -65,7 +65,7 @@ test('morning news survives reload and applies exactly on next day, then expires
 test('V7 migration preserves current day and starts next day without retroactive news',async({page})=>{
  await start(page);const old=await save(page);old.version=7;delete old.run.market;old.run.trading=generateTradingDay(old.run.seed,1);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
- expect(await save(page)).toEqual({...old,version:9});await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
+ expect(await save(page)).toEqual({...old,version:10});await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
  await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.notices[0].effectiveDay).toBe(3);
  expect(second.run.supplier).toEqual(generateSupplier(old.run.seed,2));await expect(page.getByTestId('market-announcement')).toContainText('第 3 日生效');
 });
@@ -112,7 +112,7 @@ test('old V8 market day retains original orders and receipt validation after rev
  const event=activeEvent(day.market!.notices,2);
  const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
  await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
- expect(await save(page)).toEqual({...old,version:9});
+ expect(await save(page)).toEqual({...old,version:10});
  await button(page,'開始營業').click();await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
  page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();

@@ -1,0 +1,34 @@
+import {constructionConfig as c,storeMax,gateMax,upgradePrice,type BuildTarget} from '../config/construction';
+import type {Run} from './session';
+export type Construction={yardLevel:number;gateLevel:number;storeHp:number;gateHp:number;upgrades:number;repairs:number};
+export type BuildAction={kind:'upgrade';target:BuildTarget}|{kind:'repair';target:'store'|'gate';points:number|'full'};
+export const constructionOf=(run:Pick<Run,'inventory'|'construction'>):Construction=>run.construction??{yardLevel:1,gateLevel:1,storeHp:storeMax(run.inventory.level),gateHp:gateMax(1),upgrades:0,repairs:0};
+export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
+ if(run.finished||run.feedbackPending||(run.phase!=='morning'&&run.phase!=='dusk'))return {run,reason:'僅清晨及黃昏可建設或維修'};
+ const state=constructionOf(run);
+ if(state.storeHp===0)return {run,reason:'商店已損毀；復原規則尚未開放'};
+ if(action.kind==='upgrade'){
+  const level=action.target==='store'?run.inventory.level:action.target==='yard'?state.yardLevel:state.gateLevel;
+  const price=upgradePrice(action.target,level);
+  if(level>=c.maxLevel||price===undefined)return {run,reason:'已達最高等級'};
+  if(run.money<price)return {run,reason:'金額不足'};
+  if(!Number.isSafeInteger(state.upgrades+price))return {run,reason:'支出超出範圍'};
+  const next={...state,upgrades:state.upgrades+price};
+  let inventory=run.inventory;
+  if(action.target==='store'){inventory={...inventory,level:level+1};next.storeHp+=storeMax(level+1)-storeMax(level);}
+  else if(action.target==='gate'){next.gateLevel=level+1;next.gateHp+=gateMax(level+1)-gateMax(level);}
+  else next.yardLevel=level+1;
+  return {run:{...run,inventory,money:run.money-price,construction:next},reason:'升級完成，支出 $'+price};
+ }
+ const max=action.target==='store'?storeMax(run.inventory.level):gateMax(state.gateLevel);
+ const hp=action.target==='store'?state.storeHp:state.gateHp;
+ const missing=max-hp;
+ if(missing<=0)return {run,reason:'耐久已滿'};
+ if(action.points!=='full'&&(!Number.isSafeInteger(action.points)||action.points<=0))return {run,reason:'維修數量不合法'};
+ const affordable=Math.max(0,Math.floor(run.money/c.repairPerPoint));
+ const points=action.points==='full'?(affordable>=missing?missing:0):Math.min(missing,action.points,affordable);
+ if(points<=0)return {run,reason:'金額不足'};
+ const price=points*c.repairPerPoint;
+ if(!Number.isSafeInteger(state.repairs+price))return {run,reason:'支出超出範圍'};
+ return {run:{...run,money:run.money-price,construction:{...state,...(action.target==='store'?{storeHp:hp+points}:{gateHp:hp+points}),repairs:state.repairs+price}},reason:'修復 '+points+' 點，支出 $'+price};
+}

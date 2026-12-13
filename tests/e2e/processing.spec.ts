@@ -62,6 +62,6 @@ test('workbench browser flow persists prepared and scanned output across refresh
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
  await start(page);const old=await save(page);old.version=8;
- await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:9});
+ await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:10});
  await button(page,'購買熱水機 $45').click();const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
 });
