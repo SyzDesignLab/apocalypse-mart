@@ -7,3 +7,9 @@
 .defense-controls select{width:100%;min-width:0;font:inherit;padding:8px}
 .defense-cart-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .defense-cart-row .action{width:auto;flex-shrink:0}
+
+.defense-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:.8rem;overflow-wrap:anywhere}
+.defense-enhancements{display:grid;gap:6px;min-width:0;border-top:1px solid #c6d0c4;padding-top:8px}
+.defense-enhancements .action{white-space:normal;overflow-wrap:anywhere}
+.defense-cell strong,.defense-cell small{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:360px){.defense-grid{gap:4px}.defense-cell{min-height:72px;padding:3px}.defense-cart-row{flex-wrap:wrap}.defense-cart-row span{min-width:0;overflow-wrap:anywhere}}

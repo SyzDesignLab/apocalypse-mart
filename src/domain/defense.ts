@@ -1,13 +1,16 @@
 import {yardSlots} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
-export type DefenseSpec={type:string;price:number;maxHp:readonly number[]};
-export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number};
+export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number};
+export type DefenseEnhancement={id:string;name:string;description:string;bonus:Partial<DefenseStats>};
+export type DefenseSpec={type:string;price:number;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
+export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number;enhancement?:string};
 export type DefenseBoard={units:readonly DefenseUnit[];purchased:number;sold:number};
 export type DefenseContext={money:number;yardLevel:number;phase:Phase;paused:boolean;finished:boolean;board:DefenseBoard};
 export type DefenseAction=
  |{kind:'purchase';orders:readonly {type:string;slot:number}[]}
  |{kind:'sell';slot:number}
+ |{kind:'enhance';slot:number;enhancement:string}
  |{kind:'merge'|'move';from:number;to:number};
 export type DefenseResult={state:DefenseContext;reason:string};
 export const emptyDefense=():DefenseBoard=>({units:[],purchased:0,sold:0});
@@ -24,9 +27,17 @@ export function validDefenseBoard(board:DefenseBoard,l:number,catalog:readonly D
  for(const u of board.units){
   const s=specFor(catalog,u.type),max=s?.maxHp[u.level-1];
   if(!slotValid(u.slot,l)||slots.has(u.slot)||!int(u.level,1)||max===undefined||!int(u.hp)||u.hp>max||!int(u.paidCost))return false;
+  if(u.enhancement!==undefined&&(u.level<2||typeof u.enhancement!=='string'||!s?.enhancements?.some(e=>e.id===u.enhancement)))return false;
   slots.add(u.slot);
  }
  return true;
+}
+// Derived prototype stats only; no damage simulation. Enhancements never alter HP.
+export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):DefenseStats|undefined{
+ const s=specFor(catalog,unit.type),base=s?.stats?.[unit.level-1];
+ if(!base)return undefined;
+ const b=s?.enhancements?.find(e=>e.id===unit.enhancement)?.bonus;
+ return {damage:base.damage+(b?.damage??0),range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(100,base.slowPercent+(b?.slowPercent??0))};
 }
 export function defenseTransaction(state:DefenseContext,action:DefenseAction,catalog:readonly DefenseSpec[]):DefenseResult{
  const reject=(reason:string):DefenseResult=>({state,reason});
@@ -36,7 +47,7 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
  const apply=(units:readonly DefenseUnit[],cash=money,purchased=board.purchased,sold=board.sold):DefenseResult=>{
   const next={units,purchased,sold};
   if(!Number.isSafeInteger(cash)||!validDefenseBoard(next,yardLevel,catalog))return reject('交易超出範圍');
-  return {state:{...state,money:cash,board:next},reason:'完成'};
+  return {state:{...state,money:cash,board:next},reason:action.kind==='merge'?'合成完成，可選擇本級特殊強化':action.kind==='enhance'?'特殊強化已選定':action.kind==='purchase'?'購買完成':action.kind==='sell'?'出售完成':'移動完成'};
  };
  const find=(slot:number)=>board.units.find(u=>u.slot===slot);
  if(action.kind==='purchase'){
@@ -52,6 +63,14 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
   }
   if(money<cost)return reject('金額不足');
   return apply([...board.units,...added],money-cost,board.purchased+cost);
+ }
+ if(action.kind==='enhance'){
+  const u=find(action.slot);if(!u)return reject('設備不存在');
+  if(u.level<2||u.hp===0)return reject('設備須合成至Lv.2且未損毀');
+  if(u.enhancement!==undefined)return reject('本級強化已選定');
+  const spec=specFor(catalog,u.type);
+  if(!spec?.enhancements?.some(e=>e.id===action.enhancement))return reject('強化選項不合法');
+  return apply(board.units.map(x=>x.slot===u.slot?{...x,enhancement:action.enhancement}:x));
  }
  if(action.kind==='sell'){
   const u=find(action.slot);if(!u)return reject('設備不存在');
