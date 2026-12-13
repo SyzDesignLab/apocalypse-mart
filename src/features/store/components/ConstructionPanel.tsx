@@ -1,3 +1,4 @@
+import {useFloatingWarnings} from '../../procurement/components/FloatingWarnings';
 import {constructionOf,type BuildAction} from '../../../domain/construction';
 import {storeMax,gateMax,yardSlots,upgradePrice,type BuildTarget} from '../../../config/construction';
 import {capacity} from '../../../domain/inventory';
@@ -5,6 +6,7 @@ import type {Run} from '../../../domain/session';
 import './construction.css';
 export function ConstructionPanel({run,notice,onConstruct}:{run:Run;notice:string;onConstruct:(a:BuildAction)=>void}){
  const b=constructionOf(run);
+ const floating=useFloatingWarnings();
  const allowed=!run.finished&&(run.phase==='morning'||run.phase==='dusk');
  const rows:{target:BuildTarget;name:string;level:number;hp?:number;max?:number;detail:string}[]=[
  {target:'store',name:'商店',level:run.inventory.level,hp:b.storeHp,max:storeMax(run.inventory.level),detail:'貨架 '+capacity(run.inventory.level)+' 種'},
@@ -13,11 +15,12 @@ export function ConstructionPanel({run,notice,onConstruct}:{run:Run;notice:strin
  ];
  return <section className="panel construction-panel" aria-label="商店與土地建設">
  <h2>商店與土地建設</h2>
+ {floating.layer}
  <p className="small">清晨及黃昏可建設與維修；不透支。戰鬥尚未接入。</p>
  {rows.map(row=>{const price=upgradePrice(row.target,row.level);const missing=(row.max??0)-(row.hp??0);return <div key={row.target} className="construction-item">
  <h3>{row.name} Lv.{row.level}</h3><p>{row.detail}</p>
  {row.hp!==undefined&&<><p data-testid={row.target+'-hp'}>耐久 {row.hp} / {row.max}</p><progress value={row.hp} max={row.max} aria-label={row.name+'耐久'}/></>}
- {allowed&&price!==undefined&&<button className="action" onClick={()=>onConstruct({kind:'upgrade',target:row.target})}>升級{row.name} {'$'+price}</button>}
+ {allowed&&price!==undefined&&<button type="button" className={'action'+(run.money<price?' purchase-blocked':'')} onClick={e=>{if(run.money<price){floating.show(e,['金額不足']);return;}onConstruct({kind:'upgrade',target:row.target});}}>升級{row.name} {'$'+price}</button>}
  {price===undefined&&<p className="small">已達最高等級</p>}
  {allowed&&row.target!=='yard'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:'full'})}>完整維修{row.name} {'$'+missing}</button></div>}
  </div>;})}

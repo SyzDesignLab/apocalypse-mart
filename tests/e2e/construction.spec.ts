@@ -46,7 +46,7 @@ test('UI construction, refresh, insufficient funds and saved daily cost',async({
  await start(page);await expect(page.getByTestId('yard-cell-10')).toHaveText('未解鎖');await button(page,'升級前院 $150').click();
  await expect(page.getByTestId('yard-cell-10')).toHaveText('10');await expect(page.getByTestId('yard-cell-13')).toHaveText('未解鎖');
  const before=await save(page);await button(page,'升級商店 $180').click();expect(await save(page)).toEqual(before);
- await expect(page.getByRole('region',{name:'商店與土地建設'}).getByText('金額不足',{exact:true})).toBeVisible();
+ await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();
  await resume(page);expect(await save(page)).toEqual(before);await nextDay(page);
  const next=await save(page);expect(next.run.economy.history[0].construction).toBe(150);expect(next.run.money).toBe(150);expect(next.run.construction.yardLevel).toBe(2);
  await resume(page);expect(await save(page)).toEqual(next);
@@ -85,4 +85,27 @@ test('construction save failure and malformed durability cannot change the save'
  await button(page,'升級前院 $150').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(before);
  await resume(page);const raw=await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.construction={yardLevel:1,gateLevel:1,storeHp:101,gateHp:100,upgrades:0,repairs:0};const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;},key);
  await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+});
+
+test('all three upgrade controls stay clickable when poor, share red floating feedback and never write save',async({page})=>{
+ await start(page);const initial=await save(page);initial.run.money=-1;
+ await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ const before=await save(page);
+ for(const name of ['升級商店 $180','升級前院 $150','升級大門 $120']){
+  const control=button(page,name);await expect(control).toBeEnabled();await expect(control).toHaveClass(/purchase-blocked/);await expect(control).toHaveCSS('opacity','0.55');
+  await control.click();const warning=page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last();await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');expect(await save(page)).toEqual(before);
+ }
+ const gate=button(page,'升級大門 $120');await gate.focus();await page.keyboard.press('Enter');await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
+ await expect(page.getByTestId('floating-warning')).toHaveCount(0,{timeout:3000});
+ await nextDay(page);const next=await save(page);expect(next.run.money).toBe(-1);expect(next.run.economy.history[0].construction).toBeUndefined();
+});
+test('upgrade automatically becomes available at exact affordability after trading',async({page})=>{
+ await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ const initial=await save(page);initial.run.money=164;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ await expect(button(page,'升級商店 $180')).toHaveClass(/purchase-blocked/);
+ await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();await button(page,'下一位顧客').click();
+ page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ const control=button(page,'升級商店 $180');await expect(control).toBeEnabled();await expect(control).not.toHaveClass(/purchase-blocked/);
+ await control.click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.level).toBe(2);expect(after.run.construction.upgrades).toBe(180);
+ await expect(page.getByTestId('floating-warning')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(after);
 });
