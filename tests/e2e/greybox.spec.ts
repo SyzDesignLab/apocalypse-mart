@@ -33,7 +33,7 @@ test('resume each phase and next day', async ({ page }) => {
   for (let i = 0; i < names.length; i++) {
     await resume(page); await expect.poll(()=>phaseName(page)).toBe(names[i]!);
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
-    if (i < actions.length) { if(i===1)page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: actions[i]! }).click(); }
+    if (i < actions.length) { if(i===1){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: actions[i]! }).click(); }
   }
   await page.getByRole('button', { name: '確認，進入下一天' }).click();await finishRadio(page);
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
@@ -59,7 +59,7 @@ test('restart confirmation and permanent data', async ({ page }) => {
   await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.permanent.blueprints = ['test-blueprint']; localStorage.setItem(key, JSON.stringify(s)); }, key);
   await page.reload(); page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '開始新遊戲' }).click();
   await page.getByRole('button', { name: '繼續遊戲' }).click(); await expect.poll(()=>phaseName(page)).toBe('白天');
-  await page.getByRole('button', { name: '返回主選單' }).click(); page.once('dialog', d => d.accept());
+  await settings(page);await page.getByRole('button', { name: '返回主選單' }).click(); page.once('dialog', d => d.accept());
   await page.getByRole('button', { name: '開始新遊戲' }).click(); await expect.poll(()=>phaseName(page)).toBe('清晨');
   const s = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
   expect(s.permanent.blueprints).toEqual(['test-blueprint']); expect(s.run).toMatchObject({ day: 1, phase: 'morning', money: 300, finished: false, inventory: { level: 1, items: [] } });
