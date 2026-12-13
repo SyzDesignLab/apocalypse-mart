@@ -23,6 +23,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
  const drag=useRef<Drag|null>(null),suppress=useRef(false);
  const trading=run.trading,pending=!!run.feedbackPending,receipt=pending?trading.receipts.at(-1):undefined;
  const [leaving,setLeaving]=useState(false);
+ useEffect(()=>{if(!bagOpen)return;function outside(e:globalThis.PointerEvent){if(e.target instanceof Element&&!e.target.closest('.bag-anchor'))setBagOpen(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[bagOpen]);
  const acknowledge=useRef(onAcknowledge);acknowledge.current=onAcknowledge;
  useEffect(()=>{if(!pending){setLeaving(false);return;}const start=window.setTimeout(()=>setLeaving(true),1200);return()=>clearTimeout(start);},[pending,trading.index]);
  // Give the outgoing animation its own interval after React has rendered it, even on a busy device.
@@ -39,7 +40,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
   drag.current={pointerId:e.pointerId,id,source,index,x:e.clientX,y:e.clientY,moved:false};
   e.currentTarget.setPointerCapture(e.pointerId);
  }
- function move(e:PointerEvent<HTMLButtonElement>){const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8)d.moved=true;if(d.moved)setGhost({ids:d.source==='counter'&&!bag?trading.cart.filter((_,i)=>!handed.includes(i)):[d.id],x:e.clientX,y:e.clientY});}
+ function move(e:PointerEvent<HTMLButtonElement>){const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8)d.moved=true;if(d.moved)setGhost({ids:d.source==='counter'&&d.id!==paperBagId?trading.cart.filter((id,i)=>!handed.includes(i)&&!packed.includes(i)&&id!==paperBagId):[d.id],x:e.clientX,y:e.clientY});}
  function cancel(e:PointerEvent<HTMLButtonElement>){if(drag.current?.pointerId!==e.pointerId)return;suppress.current=drag.current.moved;drag.current=null;setGhost(null);}
  function click(e:MouseEvent<HTMLButtonElement>,action:()=>void){if(suppress.current&&e.detail!==0){suppress.current=false;return;}action();}
  function up(e:PointerEvent<HTMLButtonElement>){
@@ -49,8 +50,8 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
   if(!moved)return;
   const target=document.elementFromPoint(e.clientX,e.clientY);
   if(!bagHanded&&target?.closest('[data-testid="bag-drop"]')&&d.id!==paperBagId){
-   if(d.source==='shelf'){onPackShelf(d.id);setPacking(d.id);setBagOpen(true);return;}
-   if(d.index!==undefined&&!packed.includes(d.index)&&!handed.includes(d.index)){onPack(d.index);setPacking(d.id);setBagOpen(true);}return;
+   if(d.source==='shelf'){onPackShelf(d.id);setPacking(d.id);return;}
+   if(d.index!==undefined&&!packed.includes(d.index)&&!handed.includes(d.index)){onPack(d.index);setPacking(d.id);}return;
   }
   if(d.source==='shelf'&&target?.closest('[data-testid="scan-drop"]')){scan(d.id,true);return;}
   if(!target?.closest('[data-testid="customer-scene"]'))return;
@@ -69,10 +70,10 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
   </div>
   <div className="register" data-testid="register">
    <div className="scan-zone" data-testid="scan-drop" aria-label="收銀台掃描區">
-    {trading.cart.length===0?<span className="scan-placeholder">點擊貨架取貨，拖曳商品交付</span>:trading.cart.map((id,i)=>handed.includes(i)||packed.includes(i)?null:id===paperBagId?<button type="button" data-testid="bag-drop" key={id} className="cart-item bag-on-counter" aria-label="紙袋內容物" {...pointer(id,'counter',i)} onClick={e=>click(e,()=>setBagOpen(v=>!v))}><ProductIcon id={id}/><small>紙袋 · {packed.length} 件</small>{packing&&<span className="packing-animation" data-testid="packing-animation"><ProductIcon id={packing}/></span>}</button>:<button type="button" data-testid={'counter-item-'+i} key={id+'-'+i} className={'cart-item'+(packed.includes(i)?' packed-item':'')} aria-label={packed.includes(i)?'取出 '+checkoutName(id):'退回 '+checkoutName(id)} {...pointer(id,'counter',i)} onClick={e=>click(e,()=>packed.includes(i)?onPack(i):scan(id,false,i))}><ProductIcon id={id}/><small>{checkoutName(id)}{packed.includes(i)?'・袋內':''}</small><span aria-hidden="true">×</span></button>)}
-   {bag&&bagOpen&&!bagHanded&&<div className="bag-contents" data-testid="bag-contents"><strong>紙袋內容物</strong><div>{packed.map(i=><span key={i}><ProductIcon id={trading.cart[i]!}/><button className="bag-remove" aria-label={'取出 '+checkoutName(trading.cart[i]!)} onClick={()=>scan(trading.cart[i]!,false,i)}>×</button></span>)}</div><button className="action" onClick={()=>{scan(paperBagId,false);setBagOpen(false);}}>退回紙袋</button></div>}
+    {trading.cart.length===0?<span className="scan-placeholder">點擊貨架取貨，拖曳商品交付</span>:trading.cart.map((id,i)=>handed.includes(i)||packed.includes(i)?null:id===paperBagId?<div className="bag-anchor" key={id}><button type="button" data-testid="bag-drop" key={id} className="cart-item bag-on-counter" aria-label="紙袋內容物" {...pointer(id,'counter',i)} onClick={e=>click(e,()=>setBagOpen(v=>!v))}><ProductIcon id={id}/><small>紙袋 · {packed.length} 件</small>{packing&&<span className="packing-animation" data-testid="packing-animation"><ProductIcon id={packing}/></span>}</button>{bag&&bagOpen&&!bagHanded&&<div className="bag-contents" data-testid="bag-contents"><strong>紙袋內容物</strong><div>{packed.map(i=><span key={i}><ProductIcon id={trading.cart[i]!}/><button className="bag-remove" aria-label={'取出 '+checkoutName(trading.cart[i]!)} onClick={()=>scan(trading.cart[i]!,false,i)}>×</button></span>)}</div><button className="action" onClick={()=>{scan(paperBagId,false);setBagOpen(false);}}>退回紙袋</button></div>}</div>:<button type="button" data-testid={'counter-item-'+i} key={id+'-'+i} className={'cart-item'+(packed.includes(i)?' packed-item':'')} aria-label={packed.includes(i)?'取出 '+checkoutName(id):'退回 '+checkoutName(id)} {...pointer(id,'counter',i)} onClick={e=>click(e,()=>packed.includes(i)?onPack(i):scan(id,false,i))}><ProductIcon id={id}/><small>{checkoutName(id)}{packed.includes(i)?'・袋內':''}</small><span aria-hidden="true">×</span></button>)}
+
    </div>
-   <div className="register-display"><strong data-testid="cart-total">合計 <Voucher amount={subtotal(trading)}/></strong><button type="button" className="checkout-button paper-bag-button" aria-label="放置紙袋" disabled={pending||bag||bagsOf(run).quantity<1||trading.cart.length>=gameConfig.checkoutCartLimit} onClick={()=>{scan(paperBagId,true);setBagOpen(true);}}><ProductIcon id={paperBagId}/><small>紙袋 {bagsOf(run).quantity-(bag?1:0)} 個</small></button></div>
+   <div className="register-display"><strong data-testid="cart-total">合計 <Voucher amount={subtotal(trading)}/></strong><button type="button" className="checkout-button paper-bag-button" aria-label="放置紙袋" disabled={pending||bag||bagsOf(run).quantity<1||trading.cart.length>=gameConfig.checkoutCartLimit} {...pointer(paperBagId,'shelf')} onClick={e=>click(e,()=>{scan(paperBagId,true);setBagOpen(false);})}><ProductIcon id={paperBagId}/><small className="bag-stock-label"><Voucher amount={1}/>｜{bagsOf(run).quantity-(bag?1:0)} 個</small></button></div>
   </div>
   <div className="customer-feedback" role="status">{receipt?<>實收 <Voucher amount={receipt.subtotal+receipt.tip}/>{budgetDiscount(receipt,trading)>0&&<span className="angry" data-testid="budget-discount">｜超出預算少收 <Voucher amount={budgetDiscount(receipt,trading)}/></span>}</>:message||notice||'點擊貨架取貨，拖商品給顧客；需要紙袋時先裝袋，再拖紙袋交付。'}</div>
   <div className="category-tabs" data-testid="category-tabs" aria-label="商品分類">{tabs.map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c==='生活用品'?'用品':c}</button>)}</div>
