@@ -56,7 +56,7 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
     const trading={...expected,index:i,cart:r.items} as TradingDay;
     const amount=mode==='overBudget'||mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-    return r.rating===rating&&r.subtotal===amount&&r.tip===(mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0)&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
+    return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
   });
 }
 function runV5Valid(v:unknown,allowBudgetSale=false,early=false):v is RunV5 {

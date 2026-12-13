@@ -17,7 +17,7 @@ function close(run:Run,money=run.money):Run{return advanceRun({...run,money,phas
 test('cash flow and profit are separate; procurement cost never charged twice',()=>{
  let run=newGame(undefined,42).run;const price=run.supplier.offers.find(o=>o.productId==='water')!.price;
  run=purchase(run,'water',2).run;run=advanceRun(run);run=changeCart(run,'water',true);run=settle(run,'exact').run;
- const receipt=run.trading.receipts[0]!;const s=dailyStatement(run);
+ const receipt=run.trading.receipts[0]!;expect(receipt.tip).toBe(0);const s=dailyStatement(run);
  expect(s).toMatchObject({openingCash:300,procurement:price*2,sales:receipt.subtotal,tips:receipt.tip,cost:price,penalty:0,cashChange:receipt.subtotal+receipt.tip-price*2,profit:receipt.subtotal+receipt.tip-price,closingCash:run.money});
  const after=close(run);expect(after.money).toBe(run.money);expect(after.inventory).toEqual(run.inventory);expect(after.economy.history).toEqual([s]);
  expect(dailyStatement(after)).toMatchObject({openingCash:run.money,procurement:0,sales:0,tips:0,cost:0,closingCash:run.money});
@@ -47,7 +47,7 @@ test('real UI purchase and sale followed by midnight confirmation and saved hist
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();await button(page,'下一位顧客').click();
  await endDay(page);const before=await save(page);const receipt=before.run.trading.receipts[0];const expected=receipt.subtotal+receipt.tip-price;
- await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText('$'+expected);await expect(page.getByTestId('daily-profit')).toHaveText('$'+expected);
+ await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText(expected>0?'+'+expected:String(expected));await expect(page.getByTestId('daily-profit')).toHaveText('$'+expected);
  await resume(page);expect(await save(page)).toEqual(before);await button(page,'確認，進入下一天').click();
  const after=await save(page);expect(after.run.money).toBe(before.run.money);expect(after.run.economy.history).toHaveLength(1);
  expect(after.run.economy.history[0]).toMatchObject({procurement:price,sales:receipt.subtotal,tips:receipt.tip,cost:price,closingCash:before.run.money});
@@ -78,3 +78,27 @@ test('invalid historical statement does not silently overwrite save',async({page
  const raw=await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.economy.history[0].debtDays=3;const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;},key);
  await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
 });
+
+test('cash change displays negative and zero without currency prefix; history retains sign',async({page})=>{
+ await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
+ await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('-'+price);
+ await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
+ await button(page,'確認，進入下一天').click();
+ await page.locator('summary').filter({hasText:'歷日結算'}).click();
+ await expect(page.locator('.finance-history').getByText('-'+price,{exact:true})).toBeVisible();
+ await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('0');
+});
+for(const version of [6,7]){
+ test('legacy tip remains in cash and receipts, V'+version,async({page})=>{
+  await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();
+  const current=await save(page);expect(current.run.trading.receipts[0].tip).toBe(0);
+  await expect(page.getByText('小費',{exact:false})).toHaveCount(0);
+  await page.evaluate(({key,version})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;if(version===6)delete s.run.economy;s.run.money+=1;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version});
+  await resume(page);const historical=await save(page);expect(historical.version).toBe(7);expect(historical.run.money).toBe(current.run.money+1);expect(historical.run.trading.receipts[0].tip).toBe(1);
+  await button(page,'下一位顧客').click();await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
+  await button(page,'確認，進入下一天').click();const after=await save(page);expect(after.run.money).toBe(historical.run.money);expect(after.run.economy.history[0]).toMatchObject({sales:16,tips:1,closingCash:historical.run.money});
+  await resume(page);expect(await save(page)).toEqual(after);
+ });
+}

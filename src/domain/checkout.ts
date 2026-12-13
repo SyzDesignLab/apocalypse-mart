@@ -121,7 +121,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   }
   const amount=mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)!.budget:subtotal(trading,sold);
   const penalty=mode==='penalty'?cost:0;
-  const tip=mode==='exact'?Math.floor(amount*gameConfig.checkoutTipPercent/100):0;
+  const tip=0; // Tips are disabled; the receipt field remains for historical saves.
   if(!Number.isSafeInteger(run.money+amount+tip-penalty)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
   const rating:Rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
   const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost};

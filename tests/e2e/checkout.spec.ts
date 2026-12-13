@@ -21,8 +21,8 @@ test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await scan(page,'water');await resume(page);await expect(page.getByTestId('cart-total')).toHaveText('合計 $16');
  expect((await save(page)).run.inventory).toEqual(before.run.inventory);
  await page.getByRole('button',{name:'確認結帳'}).click();
- const after=await save(page);expect(after.run.money).toBe(before.run.money+17);expect(after.run.inventory.items).toEqual([]);
- expect(after.run.trading.receipts[0]).toMatchObject({mode:'exact',rating:'非常滿意',subtotal:16,tip:1,cost:before.run.inventory.items[0].totalCost});
+ const after=await save(page);expect(after.run.money).toBe(before.run.money+16);expect(after.run.inventory.items).toEqual([]);
+ expect(after.run.trading.receipts[0]).toMatchObject({mode:'exact',rating:'非常滿意',subtotal:16,tip:0,cost:before.run.inventory.items[0].totalCost});
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');
  await resume(page);expect(await save(page)).toEqual(after);
 });
@@ -65,7 +65,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
  for(let i=0;i<4;i++){await page.getByRole('button',{name:'拒絕訂單'}).click();await page.getByRole('button',{name:i===3?'結束營業':'下一位顧客'}).click();}
- await expect(active(page)).toHaveText('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 $0（含小費 $0）');
+ await expect(active(page)).toHaveText('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 $0');
  await resume(page);await expect(active(page)).toHaveText('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
 test('write failure prevents checkout duplication',async({page})=>{
@@ -73,7 +73,7 @@ test('write failure prevents checkout duplication',async({page})=>{
  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('quota');};});
  await page.getByRole('button',{name:'確認結帳'}).click();await expect(page.getByRole('alert')).toContainText('存檔失敗');
  expect(await save(page)).toEqual(before);await resume(page);await page.getByRole('button',{name:'確認結帳'}).click();
- expect((await save(page)).run.money).toBe(before.run.money+17);
+ expect((await save(page)).run.money).toBe(before.run.money+16);
 });
 test('v2 migration preserves inventory, supplier and money',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
