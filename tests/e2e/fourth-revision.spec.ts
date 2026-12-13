@@ -21,7 +21,7 @@ function fixture(kind:'with'|'separate'|'only'){
 async function load(page:Page,value:unknown){await page.goto('/');await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key,value});await page.reload();await button(page,'繼續遊戲').click();}
 test('packed bag order rejects bare goods or empty bag at one voucher, without charging twice',()=>{
  const {game,p}=fixture('with');const run=game.run;
- for(const id of [p!.id,paperBagId]){const bad=deliverGoods(run,'shelf',id);expect(bad.receipt?.mode).toBe('bagPenalty');expect(bad.receipt?.rating).toBe('不滿意');expect(cashPenalty(bad.receipt!)).toBe(1);expect(bad.run.money).toBe(run.money-1);expect(dailyStatement(bad.run).penalty).toBe(1);}
+ for(const id of [p!.id,paperBagId]){const bad=deliverGoods(run,'shelf',id);expect(bad.receipt?.mode).toBe('bagPenalty');expect(bad.receipt?.rating).toBe('不滿意');const fine=id===paperBagId?p!.baseCost:1;expect(cashPenalty(bad.receipt!)).toBe(fine);expect(bad.run.money).toBe(run.money-fine);expect(dailyStatement(bad.run).penalty).toBe(fine);expect(bad.run.inventory.items).toHaveLength(0);expect(bad.run.bagStock?.quantity).toBe(199);}
  let packed=changeCart(changeCart(run,paperBagId,true),p!.id,true);packed=packItem(packed,1);const good=deliverGoods(packed,'counter',paperBagId);expect(good.receipt?.mode).toBe('exact');expect(good.run.money).toBe(run.money+run.trading.prices[p!.id]!+1);expect(good.run.bagStock?.quantity).toBe(199);
 });
 test('separate bag order supports either delivery order and rejects packed bag',()=>{
