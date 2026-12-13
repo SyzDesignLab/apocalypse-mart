@@ -3,12 +3,13 @@ import {categories,products,productById,type Category} from '../../../data/produ
 import {inventoryCapacity,maxShelfSlots,shelfPrice} from '../../../domain/inventory';
 import {useFloatingWarnings} from './FloatingWarnings';
 import {previewPurchase,selectionBlock,reservedKinds,orderAmount} from '../../../domain/purchaseCart';
+import {bagsOf,bagPackPrice,bagPackSize,paperBagId} from '../../../domain/bags';
 import {MarketButton} from '../../market/components/MarketPanel';
 import {ProductIcon} from '../../checkout/components/ProductIcon';
 import type {Run} from '../../../domain/session';
 import './procurement.css';
-type Props={run:Run;notice:string;onBuy:(id:string,delta:number)=>string[];onConfirmPurchase:()=>string[];onBuyShelf:()=>void;buildNotice:string};
-export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onBuyShelf,buildNotice}:Props){
+type Props={run:Run;notice:string;onBuy:(id:string,delta:number)=>string[];onConfirmPurchase:()=>string[];onBuyShelf:()=>void;onBuyBags:()=>void;buildNotice:string};
+export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onBuyShelf,onBuyBags,buildNotice}:Props){
  const [category,setCategory]=useState<Category|'全部'|'商店'>('全部');
  const [view,setView]=useState<'shop'|'cart'>('shop');
  const preview=previewPurchase(run);
@@ -25,14 +26,19 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onBuyShelf,
   <p role="status" className="small purchase-notice">{notice||'可超額選購；確認進貨時才檢查金額並扣款。'}</p>
   {view==='shop'?<>
    <label>商品分類 <select className="category-select" value={category} onChange={e=>setCategory(e.target.value as Category|'全部'|'商店')}><option>全部</option>{categories.map(c=><option key={c}>{c}</option>)}<option>商店</option></select></label>
-   {category==='商店'?<article className="product-card shop-product" data-testid="shelf-offer"><div className="shop-art" aria-hidden="true">▤</div><strong>貨架</strong><p>每個增加一格貨架容量</p><p data-testid="shelf-price">物資券 {shelfPrice}</p><p>目前容量 {inventoryCapacity(run.inventory)} / {maxShelfSlots} 格</p><button className={'action'+(run.money<shelfPrice?' purchase-blocked':'')} disabled={inventoryCapacity(run.inventory)>=maxShelfSlots} onClick={e=>{if(run.money<shelfPrice){floating.show(e,['金額不足']);return;}onBuyShelf();}}>購買貨架</button><p aria-live="polite">{buildNotice}</p></article>:null}
+   {category==='商店'?<div className="shop-grid shop-supplies"><article className="product-card shop-product" data-testid="shelf-offer"><div className="shop-art" aria-hidden="true">▤</div><strong>貨架</strong><p>每個增加一格貨架容量</p><p data-testid="shelf-price">物資券 {shelfPrice}</p><p>目前容量 {inventoryCapacity(run.inventory)} / {maxShelfSlots} 格</p><button className={'action'+(run.money<shelfPrice?' purchase-blocked':'')} disabled={inventoryCapacity(run.inventory)>=maxShelfSlots} onClick={e=>{if(run.money<shelfPrice){floating.show(e,['金額不足']);return;}onBuyShelf();}}>購買貨架</button><p aria-live="polite">{buildNotice}</p></article><article className="product-card shop-product" data-testid="bag-offer"><div className="shop-art"><ProductIcon id={paperBagId}/></div><strong>紙袋補充包</strong><p>商店用品 · {bagPackSize} 個</p><b>物資券 {bagPackPrice}</b><p data-testid="bag-stock">目前持有 {bagsOf(run).quantity} 個</p><button type="button" className={'action'+(run.money<bagPackPrice?' purchase-blocked':'')} onClick={e=>{if(run.money<bagPackPrice){floating.show(e,['金額不足']);return;}onBuyBags();}}>購買紙袋</button></article></div>:null}
    <div className="shop-grid">{products.filter(p=>category==='全部'||p.category===category).map(p=>{
     const offer=run.supplier.offers.find(o=>o.productId===p.id);if(!offer)return null;
     const selected=run.purchaseCart.find(l=>l.productId===p.id)?.quantity??0;
     const reason=selectionBlock(run,p.id);
-    const batchReason=selectionBlock(run,p.id,5);
+    const batchReason=selectionBlock(run,p.id,Math.max(1,offer.remaining-selected));
     const soldOut=selected>=offer.remaining;
-    return <article className={"product-card shop-product"+(soldOut?" sold-out":"")} key={p.id} data-testid={'offer-'+p.id}><div className="shop-art"><ProductIcon id={p.id}/></div><strong>{p.name}</strong><p className="small muted">{p.category} · {p.purpose}</p><div className="product-line"><b data-testid="price">物資券 {offer.price}</b><small className={soldOut?'sold-out-text':undefined}>剩餘可買 <b data-testid="remaining">{offer.remaining-selected}</b> 件</small></div><p className="small" data-testid="owned-quantity">目前持有 {run.inventory.items.find(i=>i.productId===p.id)?.quantity??0} 件</p><p className="small">已選 {selected} 件</p><button className={'action'+(reason?' purchase-blocked':'')} aria-label={p.name+' 加入1件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,1))}>加入購物車</button><button className={'action'+(batchReason?' purchase-blocked':'')} aria-label={p.name+' 加入5件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,5))}>＋5 件</button>{soldOut?<small className="sold-out-text">{offer.remaining===0?'今日已售完':'已選完剩餘供應'}</small>:reason&&<small className="sold-out-text">{reason}</small>}</article>;
+    return <article className={"product-card shop-product"+(soldOut?" sold-out":"")} key={p.id} data-testid={'offer-'+p.id}>
+     <div className="shop-art"><ProductIcon id={p.id}/></div><strong>{p.name}</strong><p className="small muted">{p.category} · {p.purpose}</p>
+     <div className="shop-product-info"><div><b data-testid="price">物資券 {offer.price}</b><p className="small">已選 {selected} 件</p></div><div className="shop-quantities"><p data-testid="owned-quantity">目前持有 {run.inventory.items.find(i=>i.productId===p.id)?.quantity??0} 件</p><p className={soldOut?'sold-out-text':undefined}>剩餘可買 <b data-testid="remaining">{offer.remaining-selected}</b> 件</p></div></div>
+     <div className="shop-stepper"><button className="action" aria-label={p.name+' 減少1件'} disabled={!selected} onClick={()=>onBuy(p.id,-1)}>−1</button><button className={'action'+(reason?' purchase-blocked':'')} aria-label={p.name+' 加入1件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,1))}>+1</button><button className={'action'+(batchReason?' purchase-blocked':'')} aria-label={p.name+' MAX'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,offer.remaining-selected))}>MAX</button></div>
+     {soldOut?<small className="sold-out-text">{offer.remaining===0?'今日已售完':'已選完剩餘供應'}</small>:reason&&<small className="sold-out-text">{reason}</small>}
+    </article>;
    })}</div><div className="shop-bottom"><span>已選 {preview.requested} 件｜物資券 {total}</span><button className="action primary" onClick={()=>setView('cart')}>查看購物車</button></div>
   </>:<>
    <h2>確認進貨商品</h2>

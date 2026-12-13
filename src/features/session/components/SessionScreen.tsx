@@ -22,30 +22,30 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
   midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '確認，進入下一天' },
 };
-type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>void;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
-export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
+type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>void;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
+export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onBuyBags, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
-  if(run.feedbackPending)return <>
+  if(run.feedbackPending)return <div className="day-screen" data-testid="day-screen">
     <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
     <DebtStatus run={run}/>
     <CustomerFeedback run={run} onNext={onAcknowledge}/>
     <button className="action" onClick={onMenu}>返回主選單</button>
-  </>;
-  if(run.phase==='day'&&!run.finished)return <>
+  </div>;
+  if(run.phase==='day'&&!run.finished)return <div className="day-screen" data-testid="day-screen">
     <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
     <DebtStatus run={run}/>
-    <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout}/>
+    <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onPack={onPack} onCheckout={onCheckout}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
     <div className="day-controls"><button className="action" onClick={onAdvance}>提前打烊</button><button className="action" onClick={onMenu}>返回主選單</button></div>
-  </>;
+  </div>;
   return <>
     <GameHeader day={run.day} money={run.money} currency={gameConfig.currency} />
     
     <DebtStatus run={run}/>
     {run.phase !== 'morning' && <StoreGreybox level={run.inventory.level}/> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
-    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onBuyShelf={()=>onConstruct({kind:'buyShelf'})} buildNotice={buildNotice} />}
+    {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onBuyShelf={()=>onConstruct({kind:'buyShelf'})} onBuyBags={onBuyBags} buildNotice={buildNotice} />}
     {run.phase==='morning'&&!run.finished&&<ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>}
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
     {!run.finished&&(run.phase==='morning'||run.phase==='dusk'||run.phase==='night')&&<DefensePanel key={run.day+'-'+run.phase} run={run} onDefense={onDefense} onPause={onPauseDefense}/>}
