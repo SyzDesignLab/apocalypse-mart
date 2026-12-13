@@ -1,4 +1,4 @@
-import {openMorningSettings,closeMorningSettings,startDeployment} from './phaseHelpers';
+import {startDeployment} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
@@ -17,7 +17,7 @@ async function endDay(page:Page){
  page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  await startDeployment(page);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
 }
-async function toMidnight(page:Page){await closeMorningSettings(page);await button(page,'開始營業').click();await endDay(page);}
+async function toMidnight(page:Page){await button(page,'開始營業').click();await endDay(page);}
 function close(run:Run,money=run.money):Run{return advanceRun({...run,money,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}
 test('cash flow and profit are separate; procurement cost never charged twice',()=>{
  let run=newGame(undefined,42).run;const price=run.supplier.offers.find(o=>o.productId==='water')!.price;
@@ -92,9 +92,9 @@ test('voucher change displays negative and zero with currency; history retains s
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 -'+price);
  await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
  await button(page,'開啟新的一天').click();await finishRadio(page);
- await openMorningSettings(page);await page.locator('summary').filter({hasText:'歷日結算'}).click();
+ await toMidnight(page);await page.locator('summary').filter({hasText:'歷日結算'}).click();
  await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('物資券淨變動',{exact:true})}).locator('dd')).toHaveText('物資券 -'+price);
- await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 0');
+ await expect(page.getByTestId('cash-change')).toHaveText('物資券 0');
 });
 for(const version of [6,7]){
  test('legacy tip remains in cash and receipts, V'+version,async({page})=>{

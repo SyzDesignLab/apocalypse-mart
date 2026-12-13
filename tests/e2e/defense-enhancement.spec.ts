@@ -1,4 +1,4 @@
-import {openMorningSettings} from './phaseHelpers';
+import {enterDeployment} from './phaseHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {defenseTransaction,defenseStats,validDefenseBoard,canChooseEnhancement,type DefenseContext} from '../../src/domain/defense';
 import {defenseCatalog,prototypeMaxLevel} from '../../src/data/defense';
@@ -15,7 +15,7 @@ async function fixture(page:Page,units:unknown[],phase='morning',paused=false){
  const game=newGame(undefined,42);const s={...game,run:{...game.run,phase,trading:{...game.run.trading,closed:phase!=='morning'},defense:{units,purchased:0,sold:0},...(paused?{defensePaused:true}:{})}};
  await page.goto('/');await page.evaluate(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});await page.reload();
 }
-async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();await openMorningSettings(page);}
+async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();await enterDeployment(page);}
 async function drag(page:Page,from:number,to:number){
  await slot(page,from).scrollIntoViewIfNeeded();await slot(page,to).scrollIntoViewIfNeeded();
  const a=(await slot(page,from).boundingBox())!,b=(await slot(page,to).boundingBox())!;
@@ -51,7 +51,7 @@ test('validate milestones, old enhancement compatibility and prototype cap',()=>
  const capped=ctx([unit(1,prototypeMaxLevel),unit(2,prototypeMaxLevel)]);expect(merge(capped,1,2)).toBe(capped);
 });
 test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',async({page})=>{
- await fixture(page,[unit(1,4),unit(2,4)]);await button(page,'繼續遊戲').click();await openMorningSettings(page);
+ await fixture(page,[unit(1,4),unit(2,4)]);await button(page,'繼續遊戲').click();await enterDeployment(page);
  await slot(page,1).click();await expect(button(page,'火力強化｜原型傷害 +5')).toHaveCount(0);await button(page,'取消').click();
  await drag(page,1,2);await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'火力強化｜原型傷害 +5').click();await expect(slot(page,2)).toContainText('火力強化');
@@ -60,7 +60,7 @@ test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',asy
  await expect(button(page,'射程強化｜原型射程 +1 格')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
 test('night pause blocks enhancement and invalid saved choice is not overwritten',async({page})=>{
- await fixture(page,[unit(1)],'night',true);await button(page,'繼續遊戲').click();await openMorningSettings(page);
+ await fixture(page,[unit(1)],'night',true);await button(page,'繼續遊戲').click();await enterDeployment(page);
  const paused=await save(page);await expect(slot(page,1)).toBeDisabled();expect(await save(page)).toEqual(paused);
  await button(page,'繼續夜晚').click();await slot(page,1).click();await button(page,'射程強化｜原型射程 +1 格').click();
  await expect(slot(page,1)).toContainText('射程強化');
@@ -69,7 +69,7 @@ test('night pause blocks enhancement and invalid saved choice is not overwritten
  await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await save(page)).toEqual(bad);
 });
 test('320px direct controls fit and invalid drag does not open dialog or mutate save',async({page})=>{
- await page.setViewportSize({width:320,height:720});await fixture(page,[unit(1),{slot:2,type:'prototype-guard',level:5,hp:100,paidCost:320}]);await button(page,'繼續遊戲').click();await openMorningSettings(page);
+ await page.setViewportSize({width:320,height:720});await fixture(page,[unit(1),{slot:2,type:'prototype-guard',level:5,hp:100,paidCost:320}]);await button(page,'繼續遊戲').click();await enterDeployment(page);
  const before=await save(page);await drag(page,1,2);await expect(page.getByTestId('defense-notice')).toHaveText('須為同種同級設備');
  await expect(page.getByRole('dialog')).toHaveCount(0);expect(await save(page)).toEqual(before);
  const panel=page.getByRole('region',{name:'防禦設備',exact:true});await expect(panel).toBeVisible();
@@ -80,7 +80,7 @@ test('320px direct controls fit and invalid drag does not open dialog or mutate 
 });
 test('old Lv2 enhancement remains; Lv10 can choose later after dismissing prompt',async({page})=>{
  await fixture(page,[{...unit(1,2),enhancement:'firepower'},{...unit(2,9),enhancement:'range',enhancementLevel:5},{...unit(3,9),enhancement:'range',enhancementLevel:5}]);
- await button(page,'繼續遊戲').click();await openMorningSettings(page);await expect(slot(page,1)).toContainText('火力強化');
+ await button(page,'繼續遊戲').click();await enterDeployment(page);await expect(slot(page,1)).toContainText('火力強化');
  await drag(page,2,3);await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'稍後選擇').click();await expect(slot(page,3)).toContainText('可選強化');await resume(page);
  await slot(page,3).click();await button(page,'火力強化｜原型傷害 +5').click();

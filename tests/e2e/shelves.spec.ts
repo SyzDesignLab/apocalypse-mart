@@ -1,4 +1,3 @@
-import {openMorningSettings,closeMorningSettings} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
@@ -39,19 +38,19 @@ test('store category buys individual shelf, updates capacity, persists and shows
  await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();
  await expect(page.getByTestId('shelf-offer')).toBeVisible();await expect(page.getByTestId('offer-water')).toHaveCount(0);
  await expect(page.getByTestId('shelf-price')).toHaveText('物資券 36');
- await button(page,'貨架 加入1件').click();await confirmOrder(page);await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 11 種');await closeMorningSettings(page);
- await button(page,'貨架 加入1件').click();await confirmOrder(page);await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 12 種');await closeMorningSettings(page);
+ await button(page,'貨架 加入1件').click();await confirmOrder(page);await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 11');
+ await button(page,'貨架 加入1件').click();await confirmOrder(page);await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 12');
  await expect(page.getByTestId('money')).toHaveText('物資券 228');
  const after=await save(page);expect(after.run.inventory).toEqual({level:1,items:[],shelfSlots:12});expect(after.run.construction.storeHp).toBe(100);
  await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(after);
- await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 12 種');await closeMorningSettings(page);
+ await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 12');
 });
 test('poor shelf purchase warns, exact payment accepted, legacy shelf capacity preserved',async({page})=>{
  const initial=newGame(undefined,42);const old={...initial,run:{...initial.run,money:35,inventory:{level:2,items:[]}}};
  await fixture(page,old);await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();
- await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 15 種');await closeMorningSettings(page);
+ await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 15');
  const before=await save(page);await button(page,'貨架 加入1件').click();const selected=await save(page);expect(selected.run.purchaseCart).toEqual([{productId:'shop-shelf',quantity:1}]);expect(selected.run.money).toBe(before.run.money);expect(selected.run.inventory).toEqual(before.run.inventory);await confirmOrder(page);
  await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last()).toBeVisible();expect(await save(page)).toEqual(selected);
  await fixture(page,{...old,run:{...old.run,money:shelfPrice}});await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await button(page,'貨架 加入1件').click();await confirmOrder(page);
- await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 16 種');await closeMorningSettings(page);await expect(page.getByTestId('money')).toHaveText('物資券 0');
+ await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 16');await expect(page.getByTestId('money')).toHaveText('物資券 0');
 });

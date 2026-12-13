@@ -272,3 +272,5 @@ ce69991 push49156836324型別檢查失敗：收據陣列驗證callback窄化遺�
 
 ## DEV-08.5｜介面與操作細節修正
 PR17已合併main e965c83，main CI49161524759 success，313基準。使用者已批准六項灰盒修正：市場圖文底對齊整組居中、清晨設定移除建設/防禦/庫存/歷日（原系統保留黃昏，歷日移結算）、袋內容兩格單排橫滑、全域隱藏scrollbar但保留數值range、撕包進度及剝離依左右手勢、收據右側安全距與票券完整。只改UI與回歸，V11及交易規則不變。舊測試須改走黃昏或實際商品資訊，不保留隱藏的清晨控制；WebKit手機覆蓋。完成全量CI/部署精確核對才交人工驗收；每次回報附交接指令，使用者手動Merge。
+
+DEV-08.5實作7d1e390：SessionScreen/ProcurementPanel移除清晨四入口；MarketButton包裹圖文；global scrollbar隱藏；CheckoutPanel袋單排及滑動；ProcessingPanel左右撕裂；收據保留右距。回歸依實際黃昏及採購商品資訊改路徑、維持存檔與規則斷言。待CI與部署。
