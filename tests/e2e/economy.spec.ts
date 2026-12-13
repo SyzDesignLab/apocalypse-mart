@@ -48,7 +48,7 @@ test('real UI purchase and sale followed by midnight confirmation and saved hist
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();await button(page,'下一位顧客').click();
  await endDay(page);const before=await save(page);const receipt=before.run.trading.receipts[0];const expected=receipt.subtotal+receipt.tip-price;
- await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText(expected>0?'+'+expected:String(expected));await expect(page.getByTestId('daily-profit')).toHaveText('$'+expected);
+ await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText(expected>0?'+'+expected:String(expected));await expect(page.getByTestId('daily-profit')).toHaveText('物資券 '+expected);
  await resume(page);expect(await save(page)).toEqual(before);await button(page,'確認，進入下一天').click();
  const after=await save(page);expect(after.run.money).toBe(before.run.money);expect(after.run.economy.history).toHaveLength(1);
  expect(after.run.economy.history[0]).toMatchObject({procurement:price,sales:receipt.subtotal,tips:receipt.tip,cost:price,closingCash:before.run.money});
