@@ -67,7 +67,7 @@ test('v1 migration preserves old run and permanent; writes v7 before entering', 
   await page.goto('/'); const legacy={version:1,permanent:{encyclopedia:[],blueprints:['old'],story:[],unlocks:[]},run:{day:3,phase:'day',money:155,finished:false}};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
   await page.reload(); expect(await save(page)).toEqual(legacy); await page.getByRole('button',{name:'繼續遊戲'}).click();
-  const upgraded=await save(page); expect(upgraded.version).toBe(10); expect(upgraded.permanent).toEqual(legacy.permanent);
+  const upgraded=await save(page); expect(upgraded.version).toBe(11); expect(upgraded.permanent).toEqual(legacy.permanent);
   expect(upgraded.run).toMatchObject({...legacy.run,inventory:{level:1,items:[]}}); expect(upgraded.run.supplier.day).toBe(3);
   await resume(page); expect(await save(page)).toEqual(upgraded);
 });

@@ -69,7 +69,7 @@ test('V9 day seven missing notice stays missing, crosses day eight and resumes s
  const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<7;d++)run=close(run);
  run={...run,market:{...run.market!,notices:noticesFor(run.seed,1,7,true)}};
  const old={...initial,version:9,run};await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
- const migrated=await save(page);expect(migrated).toEqual({...old,version:10,run:{...run,market:{...run.market,skipDaySeven:true}}});
+ const migrated=await save(page);expect(migrated).toEqual({...old,version:11,run:{...run,market:{...run.market,skipDaySeven:true}}});
  await nextDay(page);expect((await save(page)).run.day).toBe(8);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
  await resume(page);await nextDay(page);await expect(page.getByTestId('market-announcement')).toContainText('第 10 日生效');
 });
@@ -78,7 +78,7 @@ test('old V9 terminal remains historical without revival or recomputation',async
  run={...run,phase:'midnight',market:{...run.market!,notices:noticesFor(run.seed,1,7,true)},trading:{...run.trading,closed:true,cart:[]}};
  const statement=dailyStatement(run);const terminal={...initial,version:9,run:{...run,finished:true,economy:{...run.economy,history:[...run.economy.history,statement],outcome:legacyOutcomeFor(statement)}}};
  await page.goto('/');await page.evaluate(({key,terminal})=>localStorage.setItem(key,JSON.stringify(terminal)),{key,terminal});await resume(page);
- const migrated=await save(page);expect(migrated).toEqual({...terminal,version:10,run:{...terminal.run,legacyTerminal:true}});await expect(button(page,'確認，進入下一天')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(migrated);
+ const migrated=await save(page);expect(migrated).toEqual({...terminal,version:11,run:{...terminal.run,legacyTerminal:true}});await expect(button(page,'確認，進入下一天')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(migrated);
 });
 test('construction save failure and malformed durability cannot change the save',async({page})=>{
  await start(page);const before=await save(page);await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});

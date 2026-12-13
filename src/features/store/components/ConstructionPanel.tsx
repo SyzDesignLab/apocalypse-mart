@@ -25,7 +25,7 @@ export function ConstructionPanel({run,notice,onConstruct}:{run:Run;notice:strin
  {allowed&&row.target!=='yard'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:'full'})}>完整維修{row.name} {'$'+missing}</button></div>}
  </div>;})}
  <div className="yard-grid" aria-label="前院建設格">{Array.from({length:15},(_,i)=><div key={i} data-testid={'yard-cell-'+(i+1)} className={i<yardSlots(b.yardLevel)?'yard-cell':'yard-cell locked'}>{i<yardSlots(b.yardLevel)?i+1:'未解鎖'}</div>)}</div>
- <p className="small">固定三欄，擴建保留原格編號；目前無防禦設備及敵人路徑。</p>
+ <p className="small">固定三欄，擴建保留原格編號；設備配置見防禦設備區；敵人路徑尚未實作。</p>
  <p aria-live="polite">{notice}</p>
  </section>;
 }

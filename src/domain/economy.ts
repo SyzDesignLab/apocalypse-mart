@@ -1,4 +1,5 @@
 import {processingConfig as c} from '../data/processing';
+import type {DefenseBoard} from './defense';
 import type {Construction} from './construction';
 import type {ProcessingState} from './processing';
 import {gameConfig} from '../config/game';
@@ -7,11 +8,11 @@ import {generateSupplier,type PurchasingRun} from './procurement';
 import {totals,budgetDiscount,type TradingDay} from './checkout';
 export type DailyStatement={
  day:number;openingCash:number;procurement:number;sales:number;tips:number;cost:number;penalty:number;discount:number;
- cashChange:number;profit:number;closingCash:number;debtDays:number;equipment?:number;waste?:number;construction?:number;repairs?:number;
+ cashChange:number;profit:number;closingCash:number;debtDays:number;equipment?:number;waste?:number;construction?:number;repairs?:number;defensePurchased?:number;defenseSold?:number;
 };
 export type FinancialOutcome='bankrupt'|'financialComplete'|'legacyComplete';
 export type Economy={firstDay:number;legacyHistory:boolean;history:DailyStatement[];outcome:FinancialOutcome|null};
-type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy;market?:MarketState;processing?:ProcessingState;construction?:Construction};
+type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy;market?:MarketState;processing?:ProcessingState;construction?:Construction;defense?:DefenseBoard};
 export function initialEconomy(day:number,legacyHistory=false,finished=false):Economy{
  return {firstDay:day,legacyHistory,history:[],outcome:finished?'legacyComplete':null};
 }
@@ -26,8 +27,9 @@ export function dailyStatement(run:FinanceRun):DailyStatement{
  const equipment=run.processing?.ownedSince===run.day?c.price:0;
  const waste=run.processing?.preparedCost??0;
  const construction=run.construction?.upgrades??0,repairs=run.construction?.repairs??0;
- const cashChange=t.revenue-procurement-t.penalty-equipment-construction-repairs;
- return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty-waste-repairs,...(construction?{construction}:{}),...(repairs?{repairs}:{}),...(equipment?{equipment}:{}),...(waste?{waste}:{}),closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
+ const defensePurchased=run.defense?.purchased??0,defenseSold=run.defense?.sold??0;
+ const cashChange=t.revenue-procurement-t.penalty-equipment-construction-repairs-defensePurchased+defenseSold;
+ return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty-waste-repairs,...(defensePurchased?{defensePurchased}:{}),...(defenseSold?{defenseSold}:{}),...(construction?{construction}:{}),...(repairs?{repairs}:{}),...(equipment?{equipment}:{}),...(waste?{waste}:{}),closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
 }
 export function legacyOutcomeFor(s:DailyStatement):FinancialOutcome|null{
  if(s.closingCash<0&&(s.debtDays>=gameConfig.legacyBankruptcyDays||s.day===gameConfig.legacyChapterDays))return 'bankrupt';

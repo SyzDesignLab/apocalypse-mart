@@ -1,3 +1,5 @@
+import {actDefense,toggleDefensePause} from '../domain/defenseSession';
+import type {DefenseAction} from '../domain/defense';
 import {build,type BuildAction} from '../domain/construction';
 import {buyHotWater,brew,sendPrepared} from '../domain/processing';
 import { useRef, useState } from 'react';
@@ -77,6 +79,18 @@ export function useGameSession() {
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
     setBuildNotice(result.reason);
   }
+  function defend(action:DefenseAction):{ok:boolean;reason:string}{
+    const previous=current.current;
+    if(previous.kind!=='valid')return {ok:false,reason:'無有效存檔'};
+    const result=actDefense(previous.save.run,action);
+    if(result.run===previous.save.run)return {ok:false,reason:result.reason};
+    return commit({...previous.save,run:result.run})?{ok:true,reason:result.reason}:{ok:false,reason:'存檔失敗，未執行'};
+  }
+  function pauseDefense(){
+    const previous=current.current;if(previous.kind!=='valid')return;
+    const run=toggleDefensePause(previous.save.run);
+    if(run!==previous.save.run)commit({...previous.save,run});
+  }
   function scan(id:string,add:boolean) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
@@ -107,5 +121,5 @@ export function useGameSession() {
     commit({...previous.save,run});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,confirmPurchase,process,construct,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }
