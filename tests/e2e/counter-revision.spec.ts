@@ -38,9 +38,10 @@ test('customer remains grounded and slides out while counter and shelf stay pres
  const scene=page.getByTestId('customer-scene'),person=scene.locator('.customer-portrait');
  await expect(person).toBeVisible();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.customer-portrait')!).transform==='none'||getComputedStyle(document.querySelector('.customer-portrait')!).transform==='matrix(1, 0, 0, 1, 0, 0)');
  const a=(await scene.boundingBox())!,b=(await person.boundingBox())!;expect(Math.abs(a.y+a.height-b.y-b.height)).toBeLessThan(3);
+ await page.evaluate(()=>{document.body.dataset.customerExit='';document.addEventListener('animationstart',e=>{if(e.animationName==='customer-slide-out')document.body.dataset.customerExit='observed';});});
  await page.getByTestId('shelf-water').click();await deliver(page);await expect(page.getByTestId('customer-response')).toBeVisible();
  await expect(page.getByTestId('register')).toBeVisible();await expect(page.getByTestId('shelf-wall')).toBeVisible();
- const paid=await save(page);await expect(person).toHaveClass(/customer-leaving/);await waitCustomer(page);await expect(page.getByTestId('order-dialogue')).toBeVisible();
+ const paid=await save(page);await waitCustomer(page);await expect(page.locator('body')).toHaveAttribute('data-customer-exit','observed');await expect(page.getByTestId('order-dialogue')).toBeVisible();
  const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.trading.receipts).toEqual(paid.run.trading.receipts);
 });
 test('procurement category buttons scroll horizontally and shop card information is larger',async({page})=>{

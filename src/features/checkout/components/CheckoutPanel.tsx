@@ -21,7 +21,9 @@ export function CheckoutPanel({run,notice,onScan,onPack,onCheckout,onAcknowledge
  const trading=run.trading,pending=!!run.feedbackPending,receipt=pending?trading.receipts.at(-1):undefined;
  const [leaving,setLeaving]=useState(false);
  const acknowledge=useRef(onAcknowledge);acknowledge.current=onAcknowledge;
- useEffect(()=>{if(!pending){setLeaving(false);return;}const start=window.setTimeout(()=>setLeaving(true),2200);const end=window.setTimeout(()=>acknowledge.current(),2600);return()=>{clearTimeout(start);clearTimeout(end);};},[pending,trading.index]);
+ useEffect(()=>{if(!pending){setLeaving(false);return;}const start=window.setTimeout(()=>setLeaving(true),2200);return()=>clearTimeout(start);},[pending,trading.index]);
+ // Give the outgoing animation its own interval after React has rendered it, even on a busy device.
+ useEffect(()=>{if(!pending||!leaving)return;const end=window.setTimeout(()=>acknowledge.current(),600);return()=>clearTimeout(end);},[pending,leaving]);
  const order=currentOrder(trading);
  if(!order&&!receipt)return null;
  const signature=JSON.stringify(trading.cart),missing=!pending&&!canFulfillOrder(run),partial=missing&&canOfferPartial(trading),substitute=missing&&canOfferSubstitute(run),agreed=accepted?.signature===signature&&(accepted.mode==='partial'?partial:substitute)?accepted.mode:null;

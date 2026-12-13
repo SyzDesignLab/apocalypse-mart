@@ -71,6 +71,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  const page=await context.newPage();await fixture(page,f.game);await expect(page.getByTestId('order-dialogue')).toContainText('我只想買一個紙袋');
  const screen=(await page.getByTestId('day-screen').boundingBox())!;expect(screen.height).toBeGreaterThanOrEqual(screen.width*16/9-2);
  await button(page,'放置紙袋').tap();await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 1');
+ await page.getByTestId('bag-drop').scrollIntoViewIfNeeded();await page.getByTestId('customer-scene').locator('.customer-portrait').scrollIntoViewIfNeeded();
  const a=(await page.getByTestId('bag-drop').boundingBox())!,b=(await page.getByTestId('customer-scene').locator('.customer-portrait').boundingBox())!;
  const x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
