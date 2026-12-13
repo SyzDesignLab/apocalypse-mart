@@ -1,3 +1,5 @@
+import {adjusted,needCategories} from './market';
+import type {MarketEvent} from '../data/marketEvents';
 import { gameConfig } from '../config/game';
 import { products, productById } from '../data/products';
 import { templates, templateById, type Need } from '../data/orders';
@@ -10,15 +12,17 @@ export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; item
 export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay };
 
-export function generateTradingDay(seed:number, day:number): TradingDay {
+export function generateTradingDay(seed:number, day:number,event?:MarketEvent): TradingDay {
   let state = (seed ^ Math.imul(day,0x85ebca6b) ^ 0xc2b2ae35) >>> 0;
   const count = Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
   const orderIds = Array.from({length:count},(_,i)=>{
     state=(Math.imul(state,1664525)+1013904223)>>>0;
     // First customer is predictable during greybox onboarding.
-    return day===1 && i===0 ? 'water' : templates[state % templates.length]!.id;
+    if(day===1&&i===0)return 'water';
+    if(event&&((state>>>16)%100)<event.demandPercent){const preferred=templates.filter(t=>t.needs.some(n=>needCategories(n).includes(event.category)));if(preferred.length)return preferred[state%preferred.length]!.id;}
+    return templates[state % templates.length]!.id;
   });
-  return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,p.baseSale])),index:0,cart:[],receipts:[],closed:false};
+  return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,event?.category===p.category?adjusted(p.baseSale,event.salePercent):p.baseSale])),index:0,cart:[],receipts:[],closed:false};
 }
 export const currentOrder = (trading:TradingDay) => templateById(trading.orderIds[trading.index] ?? '');
 export const quantityInCart = (trading:TradingDay,id:string) => trading.cart.filter(x=>x===id).length;

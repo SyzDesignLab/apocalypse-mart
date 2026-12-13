@@ -4,7 +4,8 @@ import { generateSupplier, type Supplier } from './procurement';
 import { generateTradingDay, closeTrading, type TradingDay } from './checkout';
 import type {CartLine} from './purchaseCart';
 import {initialEconomy,settleDay,type Economy} from './economy';
-export const SAVE_VERSION = 7;
+import {noticesFor,activeEvent,type MarketState} from './market';
+export const SAVE_VERSION = 8;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };
@@ -12,8 +13,16 @@ export type RunV2 = LegacyRun & { seed:number;inventory:Inventory;supplier:Suppl
 export type RunV4 = RunV2 & { trading:TradingDay };
 export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
-export type Run = RunV6 & {economy:Economy};
-export function upgradeV6(run:RunV6):Run{return {...run,economy:initialEconomy(run.day,true,run.finished)};}
+export type RunV7 = RunV6 & {economy:Economy};
+export type Run = RunV7 & {market?:MarketState};
+// Legacy runs keep their current day exactly; markets start at the next fresh day.
+export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
+function marketDay(seed:number,day:number,firstDay:number){
+ const notices=noticesFor(seed,firstDay,day);const event=activeEvent(notices,day);
+ const supplier=generateSupplier(seed,day,event);
+ return {supplier,trading:generateTradingDay(seed,day,event),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
+}
+export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
 export type GameSave = { version:typeof SAVE_VERSION;permanent:PermanentProgress;run:Run };
 export function upgradeV2(run:RunV2):Run {
@@ -25,7 +34,7 @@ export function upgradeRun(run:LegacyRun,seed:number):Run {
   return upgradeV2({...run,seed,inventory:emptyInventory(),supplier:generateSupplier(seed,run.day)});
 }
 export function newGame(permanent:PermanentProgress={encyclopedia:[],blueprints:[],story:[],unlocks:[]},seed=Math.floor(Math.random()*4294967296)):GameSave {
-  return {version:SAVE_VERSION,permanent,run:{...upgradeRun({day:1,phase:'morning',money:gameConfig.initialMoney,finished:false},seed),economy:initialEconomy(1)}};
+  return {version:SAVE_VERSION,permanent,run:{...upgradeRun({day:1,phase:'morning',money:gameConfig.initialMoney,finished:false},seed),economy:initialEconomy(1),...marketDay(seed,1,1)}};
 }
 export function advanceRun(run:Run):Run {
   if(run.finished||run.feedbackPending)return run;
@@ -35,7 +44,7 @@ export function advanceRun(run:Run):Run {
     if(!economy)return run;
     if(economy.outcome)return {...run,economy,finished:true};
     const day=run.day+1;
-    return {...run,economy,day,phase:'morning',purchaseCart:[],supplier:generateSupplier(run.seed,day),trading:generateTradingDay(run.seed,day)};
+    return {...run,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');

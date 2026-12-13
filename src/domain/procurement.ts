@@ -1,3 +1,5 @@
+import {adjusted} from './market';
+import type {MarketEvent} from '../data/marketEvents';
 import { gameConfig } from '../config/game';
 import { products, productById } from '../data/products';
 import { addStock, capacity, type Inventory } from './inventory';
@@ -9,13 +11,15 @@ export function seedFromLegacy(raw: string): number {
   for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
   return hash >>> 0;
 }
-export function generateSupplier(seed: number, day: number): Supplier {
+export function generateSupplier(seed: number, day: number, event?:MarketEvent): Supplier {
   let state = (seed ^ Math.imul(day, 0x9e3779b1)) >>> 0;
   function next() { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; }
   function int(lo: number, hi: number) { return lo + Math.floor(next() * (hi - lo + 1)); }
-  return { day, offers: products.map(p => ({ productId: p.id,
-    price: int(Math.ceil(p.baseCost * (100 - gameConfig.procurementPricePercent) / 100), Math.floor(p.baseCost * (100 + gameConfig.procurementPricePercent) / 100)),
-    remaining: int(gameConfig.supplierMinStock, gameConfig.supplierMaxStock) })) };
+  return { day, offers: products.map(p => {
+    const price=int(Math.ceil(p.baseCost * (100 - gameConfig.procurementPricePercent) / 100), Math.floor(p.baseCost * (100 + gameConfig.procurementPricePercent) / 100));
+    const remaining=int(gameConfig.supplierMinStock, gameConfig.supplierMaxStock);
+    return {productId:p.id,price:event?.category===p.category?adjusted(price,event.costPercent):price,remaining:event?.category===p.category?adjusted(remaining,event.stockPercent):remaining};
+  }) };
 }
 export function purchaseBlockReason(run: PurchasingRun, productId: string): string | null {
   if (run.finished || run.phase !== 'morning') return '僅清晨可採購';

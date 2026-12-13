@@ -1,3 +1,4 @@
+import {MarketPanel} from '../../market/components/MarketPanel';
 import {EconomyPanel,DebtStatus,EconomyHistory} from '../../economy/components/EconomyPanel';
 import { GameHeader } from '../../../components/layout/GameHeader';
 import { PhaseTimeline } from '../../../components/layout/PhaseTimeline';
@@ -11,7 +12,7 @@ import type { SaleMode } from '../../../domain/checkout';
 import { gameConfig } from '../../../config/game';
 import { PHASES, type Run, type Phase } from '../../../domain/session';
 const phaseCopy: Record<Phase, { title: string; description: string; action: string }> = {
-  morning: { title: '清晨｜準備營業', description: '完成採購後可開始營業；市場消息與顧客預測留後續批次。', action: '開始營業' },
+  morning: { title: '清晨｜準備營業', description: '查看市場消息與顧客預測，完成採購後可開始營業。', action: '開始營業' },
   day: { title: '白天｜便利商店營業', description: '處理顧客訂單推進時間，不設現實倒數。', action: '提前打烊' },
   dusk: { title: '黃昏｜防禦準備', description: '今日營業紀錄已保存；建設與防禦仍待後續批次。', action: '測試：進入夜晚' },
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
@@ -38,11 +39,12 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirm
     <DebtStatus run={run}/>
     {run.phase !== 'morning' && <StoreGreybox /> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
+    {run.phase === 'morning' && !run.finished && <MarketPanel run={run}/>}
     {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} />}
     <InventoryPanel inventory={run.inventory} />
     {run.phase==='morning'&&run.economy.history.length>0&&<section className="panel finance-panel"><EconomyHistory run={run}/></section>}
     {(run.phase==='dusk'||run.phase==='midnight')&&<EconomyPanel run={run}/>}
-    <section className="panel session-panel"><p className="eyebrow">DEV-04 · 灰盒原型</p>
+    <section className="panel session-panel"><p className="eyebrow">DEV-05 · 灰盒原型</p>
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
       <p>{run.finished ? run.economy.outcome==='bankrupt'?'連續三日結算負債，或第七日仍負債，當局已結束。可返回主選單重新開始，永久資料保留。':run.economy.outcome==='legacyComplete'?'舊版流程已結束，未追溯判定勝負。':'已完成財務條件測試；戰鬥尚未實作，並非正式章節通關。' : copy.description}</p>
       {!run.finished && <button className="action primary" onClick={onAdvance}>{run.phase === 'midnight' && run.day === gameConfig.chapterDays ? '確認，結束財務測試' : copy.action}</button>}

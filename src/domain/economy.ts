@@ -1,4 +1,5 @@
 import {gameConfig} from '../config/game';
+import type {MarketState} from './market';
 import {generateSupplier,type PurchasingRun} from './procurement';
 import {totals,budgetDiscount,type TradingDay} from './checkout';
 export type DailyStatement={
@@ -7,7 +8,7 @@ export type DailyStatement={
 };
 export type FinancialOutcome='bankrupt'|'financialComplete'|'legacyComplete';
 export type Economy={firstDay:number;legacyHistory:boolean;history:DailyStatement[];outcome:FinancialOutcome|null};
-type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy};
+type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy;market?:MarketState};
 export function initialEconomy(day:number,legacyHistory=false,finished=false):Economy{
  return {firstDay:day,legacyHistory,history:[],outcome:finished?'legacyComplete':null};
 }
@@ -15,8 +16,8 @@ export function debtStreak(history:readonly DailyStatement[]):number{
  let days=0;for(let i=history.length-1;i>=0&&history[i]!.closingCash<0;i--)days++;return days;
 }
 export function dailyStatement(run:FinanceRun):DailyStatement{
- const starting=generateSupplier(run.seed,run.day);
- const procurement=starting.offers.reduce((sum,o)=>sum+(o.remaining-(run.supplier.offers.find(a=>a.productId===o.productId)?.remaining??o.remaining))*o.price,0);
+ const starting=run.market?.initialOffers??generateSupplier(run.seed,run.day).offers;
+ const procurement=starting.reduce((sum,o)=>sum+(o.remaining-(run.supplier.offers.find(a=>a.productId===o.productId)?.remaining??o.remaining))*o.price,0);
  const t=totals(run.trading);
  const discount=run.trading.receipts.reduce((sum,r)=>sum+budgetDiscount(r,run.trading),0);
  const cashChange=t.revenue-procurement-t.penalty;
