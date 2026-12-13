@@ -1,3 +1,4 @@
+import {processingConfig as c} from './processing';
 import type { Category } from './products';
 export type Need = { kind: 'product'; value: string } | { kind: 'category'; value: Category } | { kind: 'purpose'; value: string };
 export type OrderTemplate = { id: string; dialogue: string; needs: readonly Need[]; budget: number };
@@ -39,4 +40,5 @@ export const templates:readonly OrderTemplate[]=[...legacyTemplates,
  {id:'daily-category',dialogue:'請給我一件生活用品。',needs:[{kind:'category',value:'生活用品'}],budget:28},
  {id:'daily-pair',dialogue:'我需要兩件生活用品。',needs:[{kind:'category',value:'生活用品'},{kind:'category',value:'生活用品'}],budget:46},
 ];
-export const templateById = (id: string) => templates.find(t=>t.id===id);
+export const processingOrder:OrderTemplate={id:c.orderId,dialogue:'請幫我沖泡一份熱泡麵。',needs:[{kind:'product',value:c.outputId}],budget:c.budget};
+export const templateById = (id: string) => id===processingOrder.id?processingOrder:templates.find(t=>t.id===id);

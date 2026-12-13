@@ -5,7 +5,8 @@ import { generateTradingDay, closeTrading, type TradingDay } from './checkout';
 import type {CartLine} from './purchaseCart';
 import {initialEconomy,settleDay,type Economy} from './economy';
 import {noticesFor,activeEvent,type MarketState} from './market';
-export const SAVE_VERSION = 8;
+import type {ProcessingState} from './processing';
+export const SAVE_VERSION = 9;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };
@@ -14,13 +15,14 @@ export type RunV4 = RunV2 & { trading:TradingDay };
 export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
 export type RunV7 = RunV6 & {economy:Economy};
-export type Run = RunV7 & {market?:MarketState};
+export type RunV8 = RunV7 & {market?:MarketState};
+export type Run = RunV8 & {processing?:ProcessingState};
 // Legacy runs keep their current day exactly; markets start at the next fresh day.
 export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
-function marketDay(seed:number,day:number,firstDay:number){
+function marketDay(seed:number,day:number,firstDay:number,hasDevice=false){
  const notices=noticesFor(seed,firstDay,day);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:generateTradingDay(seed,day,event,2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
+ return {supplier,trading:generateTradingDay(seed,day,event,hasDevice?3:2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
@@ -42,9 +44,10 @@ export function advanceRun(run:Run):Run {
   if(run.phase==='midnight'){
     const economy=settleDay(run);
     if(!economy)return run;
-    if(economy.outcome)return {...run,economy,finished:true};
+    const cleared=run.processing?{processing:{...run.processing,preparedCost:0}}:{};
+    if(economy.outcome)return {...run,...cleared,economy,finished:true};
     const day=run.day+1;
-    return {...run,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day)};
+    return {...run,...cleared,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');

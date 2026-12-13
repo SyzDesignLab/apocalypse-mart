@@ -1,7 +1,7 @@
 import {useState,type DragEvent} from 'react';
 import {gameConfig} from '../../../config/game';
-import {categories,products,productById,type Category} from '../../../data/products';
-import {available,currentOrder,evaluateCart,hint,subtotal,directMode,type SaleMode} from '../../../domain/checkout';
+import {categories,products,type Category} from '../../../data/products';
+import {available,checkoutName,currentOrder,evaluateCart,hint,subtotal,directMode,type SaleMode} from '../../../domain/checkout';
 import {capacity} from '../../../domain/inventory';
 import type {Run} from '../../../domain/session';
 import {ProductIcon} from './ProductIcon';
@@ -25,7 +25,7 @@ export function CheckoutPanel({run,notice,onScan,onCheckout}:Props){
   </div>
   <div className="register" data-testid="register">
    <div className="scan-zone" data-testid="scan-drop" onDragOver={dragOver} onDrop={drop} aria-label="收銀台掃描區">
-    {trading.cart.length===0?<span className="scan-placeholder">點擊貨架或拖曳商品至此</span>:trading.cart.map((id,i)=><button className="cart-item" key={id+'-'+i} aria-label={'退回 '+productById(id)?.name} onClick={()=>onScan(id,false)}><ProductIcon id={id}/><small>{productById(id)?.name}</small><span aria-hidden="true">×</span></button>)}
+    {trading.cart.length===0?<span className="scan-placeholder">點擊貨架或拖曳商品至此</span>:trading.cart.map((id,i)=><button className="cart-item" key={id+'-'+i} aria-label={'退回 '+checkoutName(id)} onClick={()=>onScan(id,false)}><ProductIcon id={id}/><small>{checkoutName(id)}</small><span aria-hidden="true">×</span></button>)}
    </div>
    <div className="register-display"><strong data-testid="cart-total">合計 ${subtotal(trading)}</strong><button className="checkout-button" disabled={!trading.cart.length} onClick={()=>onCheckout(directMode(trading),trading.index)}>確認結帳</button></div>
   </div>
@@ -37,7 +37,7 @@ export function CheckoutPanel({run,notice,onScan,onCheckout}:Props){
       <span className="shelf-icons" aria-hidden="true">{left>0?Array.from({length:Math.min(3,left)},(_,i)=><ProductIcon id={p.id} key={i}/>):<span className="empty-slot">空貨架</span>}</span><span className="shelf-label">{p.name} ${trading.prices[p.id]}｜{left} 件</span>
     </button>;
   })}</div>
-  <div className="stock-footer"><span>{category==='全部'?'全部貨架':category+'貨架'}｜剩餘庫存 {run.inventory.items.reduce((n,i)=>n+i.quantity,0)-trading.cart.length} 件</span><span data-testid="warehouse-capacity">{run.inventory.items.length} / {capacity(run.inventory.level)} 種</span></div>
+  <div className="stock-footer"><span>{category==='全部'?'全部貨架':category+'貨架'}｜剩餘庫存 {run.inventory.items.reduce((n,i)=>n+i.quantity,0)-trading.cart.filter(id=>id!=='hot-noodles').length} 件</span><span data-testid="warehouse-capacity">{run.inventory.items.length} / {capacity(run.inventory.level)} 種</span></div>
   <div className="checkout-options"><button className="action" disabled={evaluation.mode!=='substitute'} onClick={()=>onCheckout('substitute',trading.index)}>推薦替代商品</button><button className="action" disabled={evaluation.mode!=='partial'} onClick={()=>onCheckout('partial',trading.index)}>部分成交</button><button className="action" onClick={()=>onCheckout('reject',trading.index)}>拒絕訂單</button></div>
  </section>;
 }
