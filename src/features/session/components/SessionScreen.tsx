@@ -9,7 +9,7 @@ import { GameHeader } from '../../../components/layout/GameHeader';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
 import { ProcurementPanel } from '../../procurement/components/ProcurementPanel';
 import { InventoryPanel } from '../../inventory/components/InventoryPanel';
-import {CustomerFeedback} from '../../checkout/components/CustomerFeedback';
+import {DaySettings} from '../../checkout/components/DaySettings';
 import { CheckoutPanel } from '../../checkout/components/CheckoutPanel';
 import { TradingSummary } from '../../checkout/components/TradingSummary';
 import type { SaleMode } from '../../../domain/checkout';
@@ -26,18 +26,12 @@ type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: stri
 export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onBuyBags, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
-  if(run.feedbackPending)return <div className="day-screen" data-testid="day-screen">
+  if((run.phase==='day'||run.feedbackPending)&&!run.finished)return <div className="day-screen" data-testid="day-screen">
     <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
     <DebtStatus run={run}/>
-    <CustomerFeedback run={run} onNext={onAcknowledge}/>
-    <button className="action" onClick={onMenu}>返回主選單</button>
-  </div>;
-  if(run.phase==='day'&&!run.finished)return <div className="day-screen" data-testid="day-screen">
-    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
-    <DebtStatus run={run}/>
-    <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onPack={onPack} onCheckout={onCheckout}/>
+    <DaySettings pending={!!run.feedbackPending} onAdvance={onAdvance} onMenu={onMenu}/>
+    <CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onCheckout={onCheckout} onAcknowledge={onAcknowledge}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
-    <div className="day-controls"><button className="action" onClick={onAdvance}>提前打烊</button><button className="action" onClick={onMenu}>返回主選單</button></div>
   </div>;
   return <>
     <GameHeader day={run.day} money={run.money} currency={gameConfig.currency} />

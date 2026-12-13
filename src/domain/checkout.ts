@@ -143,6 +143,21 @@ function canMatch(cart:string[],needs:readonly Need[],substitute:boolean):boolea
   }
   return visit(0,new Set());
 }
+// Physical stock (including items on the counter), not the selected category or cart.
+export function canFulfillOrder(run:TradingRun):boolean{
+ const order=currentOrder(run.trading);if(!order)return false;
+ const stock=new Map(run.inventory.items.map(i=>[i.productId,i.quantity]));
+ stock.set(paperBagId,bagsOf(run).quantity);
+ if(run.processing&&(run.processing.preparedCost>0||(stock.get(processing.ingredientId)??0)>0))stock.set(processing.outputId,1);
+ function visit(i:number):boolean{
+  if(i===order!.needs.length)return true;
+  for(const [id,n] of stock){if(n<=0||!matches(id,order!.needs[i]!,false))continue;
+   stock.set(id,n-1);const ok=visit(i+1);stock.set(id,n);if(ok)return true;}
+  return false;
+ }
+ return visit(0);
+}
+export const canOfferSubstitute=(run:TradingRun)=>!canFulfillOrder(run)&&evaluateCart(run.trading).mode==='substitute';
 const matchingCart=(trading:TradingDay)=>wantsBag(trading)?trading.cart:trading.cart.filter(id=>id!==paperBagId);
 export const canOfferPartial=(trading:TradingDay)=>{const order=currentOrder(trading),cart=matchingCart(trading);return !!order&&cart.length>0&&cart.length<order.needs.length&&canMatch(cart,order.needs,false)&&subtotal(trading)<=order.budget;};
 export function evaluateCart(trading:TradingDay):{mode:'exact'|'substitute'|'partial'|null;reason:string} {

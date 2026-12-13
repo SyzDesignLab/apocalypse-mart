@@ -5,7 +5,7 @@ import {buyHotWater,brew,sendPrepared} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
-import { changeCart, packItem, canOfferPartial, settle, cashPenalty, type SaleMode } from '../domain/checkout';
+import { changeCart, packItem, canOfferPartial, canOfferSubstitute, canFulfillOrder, settle, cashPenalty, type SaleMode } from '../domain/checkout';
 import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
@@ -103,7 +103,7 @@ export function useGameSession() {
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    if(mode==='substitute'||mode==='partial'&&!canOfferPartial(previous.save.run.trading))return;
+    if(mode==='substitute'&&!canOfferSubstitute(previous.save.run)||mode==='partial'&&(canFulfillOrder(previous.save.run)||!canOfferPartial(previous.save.run.trading))||mode==='reject'&&canFulfillOrder(previous.save.run))return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
     if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
