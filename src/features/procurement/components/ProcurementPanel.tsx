@@ -3,6 +3,7 @@ import {categories,products,productById,type Category} from '../../../data/produ
 import {inventoryCapacity,maxShelfSlots,shelfPrice} from '../../../domain/inventory';
 import {useFloatingWarnings} from './FloatingWarnings';
 import {previewPurchase,selectionBlock,reservedKinds,orderAmount} from '../../../domain/purchaseCart';
+import {MarketButton} from '../../market/components/MarketPanel';
 import {ProductIcon} from '../../checkout/components/ProductIcon';
 import type {Run} from '../../../domain/session';
 import './procurement.css';
@@ -17,7 +18,7 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onBuyShelf,
  const canConfirm=preview.requested>0&&preview.bought===preview.requested&&preview.run.money>=0;
  const blockedReasons=preview.warnings.length?preview.warnings:over?['金額不足']:['無法進貨'];
  return <section className="panel procurement-panel" aria-label="清晨採購">
-  <div className="shop-header"><div><p className="eyebrow">DEV-07 · 綜合供應商</p><h2>清晨採購</h2><p className="small">第 {run.day} 日｜物資券 {run.money}</p></div><button className="action shop-cart" aria-label="開啟購物車" onClick={()=>setView('cart')}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 3h3l3 13h12l2-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span>{preview.requested} 件</span></button></div>
+  <div className="shop-header"><div><p className="eyebrow">DEV-07 · 綜合供應商</p><h2>清晨採購</h2><p className="small">第 {run.day} 日｜物資券 {run.money}</p></div><div className="shop-tools"><MarketButton run={run}/><button className="action shop-cart" aria-label="開啟購物車" onClick={()=>setView('cart')}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 3h3l3 13h12l2-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span>{preview.requested} 件</span></button></div></div>
   <p data-testid="order-budget" className={over?'order-budget over':'order-budget'}>下訂 / 持有：物資券 {total} / 物資券 {run.money}</p>
   {floating.layer}
   <p className="small" data-testid="reserved-capacity">貨架預留種類 {reservedKinds(run).size} / {inventoryCapacity(run.inventory)}</p>
@@ -31,7 +32,7 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onBuyShelf,
     const reason=selectionBlock(run,p.id);
     const batchReason=selectionBlock(run,p.id,5);
     const soldOut=selected>=offer.remaining;
-    return <article className={"product-card shop-product"+(soldOut?" sold-out":"")} key={p.id} data-testid={'offer-'+p.id}><div className="shop-art"><ProductIcon id={p.id}/></div><strong>{p.name}</strong><p className="small muted">{p.category} · {p.purpose}</p><div className="product-line"><b data-testid="price">物資券 {offer.price}</b><small className={soldOut?'sold-out-text':undefined}>剩餘可買 <b data-testid="remaining">{offer.remaining-selected}</b> 件</small></div><p className="small">已選 {selected} 件</p><button className={'action'+(reason?' purchase-blocked':'')} aria-label={p.name+' 加入1件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,1))}>加入購物車</button><button className={'action'+(batchReason?' purchase-blocked':'')} aria-label={p.name+' 加入5件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,5))}>＋5 件</button>{soldOut?<small className="sold-out-text">{offer.remaining===0?'今日已售完':'已選完剩餘供應'}</small>:reason&&<small className="sold-out-text">{reason}</small>}</article>;
+    return <article className={"product-card shop-product"+(soldOut?" sold-out":"")} key={p.id} data-testid={'offer-'+p.id}><div className="shop-art"><ProductIcon id={p.id}/></div><strong>{p.name}</strong><p className="small muted">{p.category} · {p.purpose}</p><div className="product-line"><b data-testid="price">物資券 {offer.price}</b><small className={soldOut?'sold-out-text':undefined}>剩餘可買 <b data-testid="remaining">{offer.remaining-selected}</b> 件</small></div><p className="small" data-testid="owned-quantity">目前持有 {run.inventory.items.find(i=>i.productId===p.id)?.quantity??0} 件</p><p className="small">已選 {selected} 件</p><button className={'action'+(reason?' purchase-blocked':'')} aria-label={p.name+' 加入1件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,1))}>加入購物車</button><button className={'action'+(batchReason?' purchase-blocked':'')} aria-label={p.name+' 加入5件'} disabled={soldOut} onClick={e=>floating.show(e,onBuy(p.id,5))}>＋5 件</button>{soldOut?<small className="sold-out-text">{offer.remaining===0?'今日已售完':'已選完剩餘供應'}</small>:reason&&<small className="sold-out-text">{reason}</small>}</article>;
    })}</div><div className="shop-bottom"><span>已選 {preview.requested} 件｜物資券 {total}</span><button className="action primary" onClick={()=>setView('cart')}>查看購物車</button></div>
   </>:<>
    <h2>確認進貨商品</h2>
