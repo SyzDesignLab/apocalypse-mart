@@ -81,14 +81,14 @@ test('invalid historical statement does not silently overwrite save',async({page
  await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
 });
 
-test('cash change displays negative and zero without currency prefix; history retains sign',async({page})=>{
+test('voucher change displays negative and zero with currency; history retains sign',async({page})=>{
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 -'+price);
  await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
  await button(page,'確認，進入下一天').click();
  await page.locator('summary').filter({hasText:'歷日結算'}).click();
- await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('現金淨變動',{exact:true})}).locator('dd')).toHaveText('-'+price);
+ await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('物資券淨變動',{exact:true})}).locator('dd')).toHaveText('物資券 -'+price);
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 0');
 });
 for(const version of [6,7]){
