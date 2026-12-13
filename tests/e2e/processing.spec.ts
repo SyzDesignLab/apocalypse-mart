@@ -1,3 +1,4 @@
+import {confirmOrder,selectSupply} from './terminalHelpers';
 import {settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
@@ -47,8 +48,8 @@ test('unsold prepared output is discarded at settlement without a second cash ch
  expect(dailyStatement(next).waste).toBeUndefined();
 });
 async function prepDay(page:Page){
- await start(page);await button(page,'購買熱水機 物資券 45').click();
- await button(page,'泡麵 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ await start(page);await selectSupply(page,'加工台','熱水機');await confirmOrder(page);
+ await page.getByRole('group',{name:'商品分類'}).getByRole('button',{name:'全部',exact:true}).click();await button(page,'泡麵 加入1件').click();await confirmOrder(page);
  await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
  await button(page,'開始營業').click();
@@ -57,14 +58,14 @@ async function prepDay(page:Page){
 }
 test('workbench browser flow persists prepared and scanned output across refresh',async({page})=>{
  await prepDay(page);await expect(page.getByTestId('order-dialogue')).toContainText('沖泡');const before=await save(page);
- await button(page,'加工台 1').click();await button(page,'1. 沖泡泡麵').click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
+ await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();for(const n of ['撕開紙蓋','撕醬包','倒醬料','撕粉包','倒粉包','熱水機出水','蓋回紙蓋'])await button(page,n).click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
  await resume(page);expect(await save(page)).toEqual(brewed);
- await button(page,'加工台 1').click();await button(page,'2. 送至收銀台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
+ await button(page,'加工台 1').click();await button(page,'關閉加工台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
  await resume(page);expect(await save(page)).toEqual(scanned);await deliver(page);
  const after=await save(page);expect(after.run.processing.preparedCost).toBe(0);expect(after.run.trading.receipts.at(-1).mode).toBe('exact');await resume(page);expect(await save(page)).toEqual(after);
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
  await start(page);const old=await save(page);old.version=8;old.run=legacyMarketRun(old.run);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:11});
- await button(page,'購買熱水機 物資券 45').click();const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
+ await selectSupply(page,'加工台','熱水機');await confirmOrder(page);const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
 });

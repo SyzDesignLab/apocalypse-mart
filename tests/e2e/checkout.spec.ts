@@ -1,16 +1,17 @@
+import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver,dragTo} from './counterHelpers';
 import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 import { activeEvent } from '../../src/domain/market';
 import { newGame, advanceRun } from '../../src/domain/session';
-import { changeCart, settle, evaluateCart, generateTradingDay, closeTrading, totals, directMode } from '../../src/domain/checkout';
+import { changeCart, settle, evaluateCart, generateTradingDay, withBagOrders, closeTrading, totals, directMode } from '../../src/domain/checkout';
 import { products } from '../../src/data/products';
 const key='apocalypse-mart:save';
 const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
 const start=async(page:Page)=>{await page.goto('/');await page.getByRole('button',{name:'開始新遊戲'}).click();};
 const resume=async(page:Page)=>{await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();};
-const buy=async(page:Page,name:string,n=1)=>{await page.getByRole('button',{name:name+' 加入'+n+'件',exact:true}).click();await page.getByRole('button',{name:'開啟購物車'}).click();await page.getByRole('button',{name:'確認進貨'}).click();await page.getByRole('button',{name:'繼續選購'}).click();};
+const buy=async(page:Page,name:string,n=1)=>{await page.getByRole('button',{name:name+' 加入'+n+'件',exact:true}).click();await confirmOrder(page);};
 const open=(page:Page)=>page.getByRole('button',{name:'開始營業'}).click();
 const scan=(page:Page,id:string)=>page.getByTestId('shelf-'+id).click();
 test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
@@ -56,7 +57,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
  for(const name of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
- const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2));
+ const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,2));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });
 test('last customer auto closes day and summary persists',async({page})=>{
@@ -90,7 +91,7 @@ test('320px mobile layout and drag checkout',async({page})=>{
 });
 function fixture(id:string,cart:string[],money=-10){
  const run=advanceRun(newGame(undefined,42).run);
- return {...run,money,inventory:{level:1,items:products.map(p=>({productId:p.id,quantity:3,totalCost:p.baseCost*3}))},trading:{...run.trading,orderIds:[id],cart}};
+ return {...run,money,inventory:{level:1,items:products.map(p=>({productId:p.id,quantity:3,totalCost:p.baseCost*3}))},trading:{...run.trading,bagOrders:undefined,bagModel:undefined,orderIds:[id],cart}};
 }
 test('domain multiple correct combinations, budget and partial',()=>{
  for(const ids of [['water','crackers'],['tea','crackers']])expect(evaluateCart(fixture('travel',ids).trading).mode).toBe('exact');
@@ -139,7 +140,7 @@ test('reference layout order, category tabs and cart icons',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 test('existing v3 save migrates without resetting orders, cart or balance',async({page})=>{
- await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const v4=await save(page);delete v4.run.market;delete v4.run.trading.orderModel;v4.run.trading.orderIds=generateTradingDay(v4.run.seed,1).orderIds;
+ await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');const v4=await save(page);delete v4.run.market;delete v4.run.trading.orderModel;delete v4.run.trading.bagModel;delete v4.run.trading.bagOrders;v4.run.trading.orderIds=generateTradingDay(v4.run.seed,1).orderIds;
  await page.evaluate(({key,v4})=>localStorage.setItem(key,JSON.stringify({...v4,version:3})),{key,v4});
  await resume(page);expect(await save(page)).toEqual({...v4,run:{...v4.run,economy:{firstDay:1,legacyHistory:true,history:[],outcome:null}}});await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 16');
 });
@@ -154,7 +155,7 @@ test('domain penalty mixed basket, negative cash, and capped budget sale',()=>{
 test('v4 legacy wrong receipt retains earned historical balance on migration',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);await scan(page,'crackers');const before=await save(page);
  await deliver(page);const current=await save(page);
- delete current.run.trading.orderModel;current.run.trading.orderIds=generateTradingDay(current.run.seed,1).orderIds;const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
+ delete current.run.trading.orderModel;delete current.run.trading.bagModel;delete current.run.trading.bagOrders;current.run.trading.orderIds=generateTradingDay(current.run.seed,1).orderIds;const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
  await resume(page);const migrated=await save(page);expect(migrated.version).toBe(11);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
 });

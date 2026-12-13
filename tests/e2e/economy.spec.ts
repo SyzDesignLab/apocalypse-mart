@@ -1,3 +1,4 @@
+import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
@@ -48,7 +49,7 @@ test('day seven is not a terminal condition for one negative or zero cash',()=>{
 });
 test('real UI purchase and sale followed by midnight confirmation and saved history',async({page})=>{
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
- await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);
  await endDay(page);const before=await save(page);const receipt=before.run.trading.receipts[0];const expected=receipt.subtotal+receipt.tip-price;
  await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText('物資券 '+(expected>0?'+'+expected:String(expected)));await expect(page.getByTestId('daily-profit')).toHaveText('物資券 '+expected);
@@ -86,7 +87,7 @@ test('invalid historical statement does not silently overwrite save',async({page
 
 test('voucher change displays negative and zero with currency; history retains sign',async({page})=>{
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
- await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 -'+price);
  await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
  await button(page,'確認，進入下一天').click();await finishRadio(page);
@@ -96,7 +97,7 @@ test('voucher change displays negative and zero with currency; history retains s
 });
 for(const version of [6,7]){
  test('legacy tip remains in cash and receipts, V'+version,async({page})=>{
-  await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+  await start(page);await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
   await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);
   const current=await save(page);expect(current.run.trading.receipts[0].tip).toBe(0);
   await expect(page.getByText('小費',{exact:false})).toHaveCount(0);

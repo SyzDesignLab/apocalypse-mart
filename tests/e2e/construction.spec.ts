@@ -1,3 +1,4 @@
+import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
@@ -103,7 +104,7 @@ test('both upgrade controls stay clickable when poor, share red floating feedbac
  await nextDay(page);const next=await save(page);expect(next.run.money).toBe(-1);expect(next.run.economy.history[0].construction).toBeUndefined();
 });
 test('upgrade automatically becomes available at exact affordability after trading',async({page})=>{
- await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
+ await start(page);await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
  const initial=await save(page);initial.run.money=104;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
  await expect(button(page,'升級大門 物資券 120')).toHaveClass(/purchase-blocked/);
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);

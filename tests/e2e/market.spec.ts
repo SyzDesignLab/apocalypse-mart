@@ -1,9 +1,10 @@
+import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {activeEvent,noticesFor,scheduledNoticesFor,adjusted,demandForecast,needCategories} from '../../src/domain/market';
 import {generateSupplier,purchase} from '../../src/domain/procurement';
-import {generateTradingDay} from '../../src/domain/checkout';
+import {generateTradingDay,currentOrder} from '../../src/domain/checkout';
 import {dailyStatement} from '../../src/domain/economy';
 import {products} from '../../src/data/products';
 import {templateById} from '../../src/data/orders';
@@ -117,7 +118,7 @@ test('medical demand UI shows varied budgets and exact product dialogue, stable 
  expect(relevant.length).toBeGreaterThan(0);expect(new Set(relevant.map(o=>o.budget)).size).toBe(relevant.length);
  await button(page,'開始營業').click();
  for(let i=0;i<ids.length;i++){
-  const order=templateById(ids[i]!)!;await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
+  const order=currentOrder({...second.run.trading,index:i})!;await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
   if(i===0){const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);}
   await page.getByTestId('reject-reply').click();await waitCustomer(page);
  }
@@ -141,7 +142,7 @@ test('owned quantity excludes cart until payment, updates after purchase; narrow
  await page.setViewportSize({width:320,height:568});await start(page);const water=page.getByTestId('offer-water');
  await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 0 件');
  await button(page,'瓶裝水 加入1件').click();await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 0 件');
- await button(page,'開啟購物車').click();await button(page,'確認進貨').click();await button(page,'繼續選購').click();
+ await confirmOrder(page);
  await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 1 件');await resume(page);await expect(water.getByTestId('owned-quantity')).toHaveText('目前持有 1 件');
  await openNews(page);const bounds=(await page.getByRole('dialog',{name:'市場消息'}).boundingBox())!;expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(320);
  await closeNews(page);await expect(page.getByRole('list',{name:'每日階段'})).toHaveCount(0);

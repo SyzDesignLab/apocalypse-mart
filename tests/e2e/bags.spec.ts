@@ -1,3 +1,4 @@
+import {confirmOrder,removeLine} from './terminalHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {buyPaperBags,paperBagId,bagValue} from '../../src/domain/bags';
@@ -34,8 +35,8 @@ test('paper bag supply uses exact vouchers and no shelf, amortized integer cost 
  const tomorrow=next(bought);expect(tomorrow.bagStock).toEqual({quantity:200,purchased:0});expect(tomorrow.economy.history[0]?.bagPurchased).toBe(10);
 });
 test('seeded paper bag requests are stable and legacy days unchanged',()=>{
- const s=third(42);expect(withBagOrders(s.run.trading,42)).toEqual(s.run.trading);
- const first=newGame(undefined,42);expect(first.run.trading.bagOrders).toBeUndefined();
+ const s=third(42);expect(withBagOrders(s.run.trading,42,2)).toEqual(s.run.trading);
+ const first=newGame(undefined,42);expect(first.run.trading.bagModel).toBe(2);expect(first.run.trading.bagOrders?.[0]).toBeNull();
  expect(bagFixture('only').order.needs).toEqual([{kind:'product',value:paperBagId}]);expect(bagFixture('with').order.needs.some(n=>n.value===paperBagId)).toBe(true);
 });
 test('packing is transactional, cancellation returns items, unsolicited bag free',()=>{
@@ -53,7 +54,7 @@ test('shop MAX and minus remain unpaid, paper bag pack costs ten and persists',a
  const image=await water.locator('.shop-art').boundingBox();expect(Math.abs(image!.width-image!.height)).toBeLessThan(2);
  await button(page,'瓶裝水 MAX').click();await expect(water.getByTestId('remaining')).toHaveText('0');await button(page,'瓶裝水 減少1件').click();await expect(water.getByTestId('remaining')).toHaveText('1');
  expect((await save(page)).run.money).toBe(before.run.money);expect((await save(page)).run.inventory).toEqual(before.run.inventory);
- await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await button(page,'購買紙袋').click();await expect(page.getByTestId('bag-stock')).toHaveText('目前持有 200 個');
+ await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await removeLine(page,'water');await button(page,'紙袋補充包 加入1件').click();await confirmOrder(page);await expect(page.getByTestId('bag-stock')).toHaveText('目前持有 200 個');
  const after=await save(page);expect(after.run.money).toBe(290);expect(after.run.inventory).toEqual(before.run.inventory);expect(after.run.bagStock).toEqual({quantity:200,purchased:10});await resume(page);expect(await save(page)).toEqual(after);
 });
 test('paper bag order packs on drag and reload, then delivers and charges once',async({page})=>{
@@ -72,6 +73,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  const screen=(await page.getByTestId('day-screen').boundingBox())!;expect(screen.height).toBeGreaterThanOrEqual(screen.width*16/9-2);
  await button(page,'放置紙袋').tap();await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 1');
  await page.getByTestId('bag-drop').scrollIntoViewIfNeeded();await page.getByTestId('customer-scene').locator('.customer-portrait').scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('.customer-portrait')!).transform==='none'||getComputedStyle(document.querySelector('.customer-portrait')!).transform==='matrix(1, 0, 0, 1, 0, 0)');
  const a=(await page.getByTestId('bag-drop').boundingBox())!,b=(await page.getByTestId('customer-scene').locator('.customer-portrait').boundingBox())!;
  const x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -80,7 +82,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  await expect(page.getByTestId('customer-response')).toBeVisible();const after=await save(page);expect(after.run.money).toBe(f.game.run.money+1);expect(after.run.bagStock.quantity).toBe(199);expect(after.run.trading.receipts[0].items).toEqual([paperBagId]);await resume(page);expect(await save(page)).toEqual(after);
  }finally{await context.close();}
 });
-test('partial dialogue requires consent before drag when stock insufficient',async({page})=>{
+test('partial dialogue appears after delivery when stock insufficient',async({page})=>{
  let found:ReturnType<typeof newGame>|undefined;let id='';
  for(let seed=0;seed<300&&!found;seed++){
  const g=newGame(undefined,seed);const index=g.run.trading.orderIds.findIndex((_,i)=>currentOrder({...g.run.trading,index:i})?.needs.length===2);
@@ -92,9 +94,8 @@ test('partial dialogue requires consent before drag when stock insufficient',asy
  if(!canOfferPartial(candidate.trading))continue;found={...g,run:{...run,inventory:inv}};id=p.id;
  }
  if(!found)throw Error('no partial fixture');
- await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toBeEnabled();
- await page.getByTestId('partial-reply').click();expect(await save(page)).toEqual(before);await expect(page.getByRole('status')).toContainText('先給我這些');
- await deliver(page);expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
+ await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toHaveCount(0);
+ await deliver(page);expect((await save(page)).run.money).toBe(before.run.money);await expect(page.getByTestId('partial-reply')).toBeEnabled();await page.getByTestId('partial-reply').click();expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
 });
 test('invalid packed indices and paper bag count are rejected without overwrite',async({page})=>{
  const f=bagFixture('with');const run=changeCart(changeCart(f.game.run,f.product!.id,true),paperBagId,true);

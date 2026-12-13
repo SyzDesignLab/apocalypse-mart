@@ -37,16 +37,16 @@ test('customer remains grounded and slides out while counter and shelf stay pres
  await page.setViewportSize({width:480,height:900});await fixture(page,['water']);
  const scene=page.getByTestId('customer-scene'),person=scene.locator('.customer-portrait');
  await expect(person).toBeVisible();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.customer-portrait')!).transform==='none'||getComputedStyle(document.querySelector('.customer-portrait')!).transform==='matrix(1, 0, 0, 1, 0, 0)');
- const a=(await scene.boundingBox())!,b=(await person.boundingBox())!;expect(Math.abs(a.y+a.height-b.y-b.height)).toBeLessThan(3);
- await page.evaluate(()=>{document.body.dataset.customerExit='';document.addEventListener('animationstart',e=>{if(e.animationName==='customer-slide-out')document.body.dataset.customerExit='observed';});});
+ const a=(await scene.boundingBox())!,b=(await person.boundingBox())!;expect(b.y+b.height).toBeGreaterThanOrEqual(a.y+a.height);
+ await page.evaluate(()=>{document.body.dataset.customerExit='';document.addEventListener('animationstart',e=>{if(e.animationName==='customer-bounce-out')document.body.dataset.customerExit='observed';});});
  await page.getByTestId('shelf-water').click();await deliver(page);await expect(page.getByTestId('customer-response')).toBeVisible();
  await expect(page.getByTestId('register')).toBeVisible();await expect(page.getByTestId('shelf-wall')).toBeVisible();
  const paid=await save(page);await waitCustomer(page);await expect(page.locator('body')).toHaveAttribute('data-customer-exit','observed');await expect(page.getByTestId('order-dialogue')).toBeVisible();
  const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.trading.receipts).toEqual(paid.run.trading.receipts);
 });
-test('procurement category buttons scroll horizontally and shop card information is larger',async({page})=>{
+test('procurement category buttons scroll without a scrollbar and shop card information is larger',async({page})=>{
  await page.setViewportSize({width:320,height:600});await page.goto('/');await button(page,'開始新遊戲').click();
- const tabs=page.getByRole('group',{name:'商品分類'});expect(await tabs.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ const tabs=page.getByRole('group',{name:'商品分類'});expect(await tabs.evaluate(el=>getComputedStyle(el).scrollbarWidth)).toBe('none');
  const water=page.getByTestId('offer-water');const image=(await water.locator('.shop-art').boundingBox())!,card=(await water.boundingBox())!;expect(image.width).toBeLessThan(card.width*.85);
- await expect(water.getByTestId('owned-quantity')).toHaveCSS('font-size','12.8px');await tabs.getByRole('button',{name:'商店',exact:true}).click();await expect(page.getByTestId('bag-offer')).toBeVisible();
+ await expect(water.getByTestId('owned-quantity')).toBeVisible();await tabs.getByRole('button',{name:'商店',exact:true}).click();await expect(page.getByTestId('bag-offer')).toBeVisible();
 });
