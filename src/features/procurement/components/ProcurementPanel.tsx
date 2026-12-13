@@ -24,8 +24,8 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onAdvance,o
  function scrollStart(e:PointerEvent<HTMLDivElement>){if(e.pointerType!=='mouse')return;scroll.current={y:e.clientY,top:e.currentTarget.scrollTop,moved:false};}
  function scrollMove(e:PointerEvent<HTMLDivElement>){const s=scroll.current;if(!s||!e.buttons)return;if(Math.abs(e.clientY-s.y)>5){s.moved=true;e.currentTarget.scrollTop=s.top+s.y-e.clientY;}}
  return <section className="panel procurement-panel terminal" aria-label="清晨採購">
- <header className="terminal-title"><div><small>擴點訂購系統</small><h2>LAST MART</h2></div><div className="shop-tools"><MarketButton run={run}/><button className="action gear-button" aria-label="設定" onClick={()=>setSettings(true)}>⚙</button></div><p>第 {run.day} 日・供應商已連線</p></header>
- <div className="terminal-status"><span>持有 <span data-testid="money"><Voucher amount={run.money}/></span></span><span data-testid="reserved-capacity">貨架 <span className="voucher-sr">預留種類 </span>{reservedKinds(run).size} / {reservedCapacity(run)}</span></div>
+ <header className="terminal-title"><div><small>擴點訂購系統</small><h2>LAST MART</h2></div><div className="shop-tools"><MarketButton run={run}/><button className="action gear-button" aria-label="設定" onClick={()=>setSettings(true)}>⚙</button></div><p><span>第 {run.day} 日</span>・供應商已連線</p></header>
+ <div className="terminal-status"><span>持有 <span data-testid="money"><Voucher amount={run.money}/></span></span><span data-testid="reserved-capacity">貨架<span className="voucher-sr">預留種類 </span>{reservedKinds(run).size} / {reservedCapacity(run)}</span></div>
  {floating.layer}
  <div className="terminal-grid">
  <div className="terminal-categories" role="group" aria-label="商品分類" onPointerDown={scrollStart} onPointerMove={scrollMove} onPointerCancel={()=>{scroll.current=null;}} onClickCapture={e=>{if(scroll.current?.moved){e.stopPropagation();}scroll.current=null;}}>{(['全部',...categories,'商店','加工台'] as const).map((c,i)=><button type="button" key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}><span aria-hidden="true">{['▦','◉','▤','▧','✚','▣','▥','♨'][i]}</span>{c==='生活用品'?'用品':c}</button>)}</div>
