@@ -21,7 +21,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       });
       expect(layout.overflow).toBe(false); expect(layout.centerError).toBeLessThanOrEqual(2);
     }
-    await expect(page.getByText('第 1 / 7 日', { exact: true })).toBeVisible();
+    await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
     await expect(page.getByText('$300（暫定）', { exact: true })).toBeVisible();
     await expect(page.getByRole('list', { name: '每日階段' }).getByRole('listitem')).toHaveText(names);
     await expect(active(page)).toHaveText('清晨'); expect(errors).toEqual([]);
@@ -31,25 +31,27 @@ test('resume each phase and next day', async ({ page }) => {
   await start(page);
   for (let i = 0; i < names.length; i++) {
     await resume(page); await expect(active(page)).toHaveText(names[i]!);
-    await expect(page.getByText('第 1 / 7 日', { exact: true })).toBeVisible();
+    await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
     if (i < actions.length) { if(i===1)page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: actions[i]! }).click(); }
   }
   await page.getByRole('button', { name: '確認，進入下一天' }).click();
-  await expect(page.getByText('第 2 / 7 日', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
   await expect(active(page)).toHaveText('清晨');
   await page.getByRole('button', { name: '返回主選單' }).click();
   await page.getByRole('button', { name: '繼續遊戲' }).click();
-  await expect(page.getByText('第 2 / 7 日', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
 });
-test('seven-day cap and saved terminal state', async ({ page }) => {
+test('continues beyond day seven and reloads', async ({ page }) => {
   await start(page);
-  for (let day = 1; day <= 7; day++) {
+  for (let day = 1; day <= 8; day++) {
     for (const action of actions) { if(action==='提前打烊')page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: action }).click(); }
-    await page.getByRole('button', { name: day === 7 ? '確認，結束財務測試' : '確認，進入下一天' }).click();
+    await page.getByRole('button', { name: '確認，進入下一天' }).click();
   }
-  await resume(page); await expect(page.getByRole('heading', { name: '七日財務條件達標' })).toBeVisible();
-  await expect(page.getByText('第 7 / 7 日', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button')).toHaveCount(1);
+  await resume(page); await expect(active(page)).toHaveText('清晨');
+  await expect(page.getByText('第 9 日', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button',{name:'開始營業',exact:true})).toBeEnabled();
+  const s=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
+  expect(s.run.finished).toBe(false);expect(s.run.economy.history).toHaveLength(8);
 });
 test('restart confirmation and permanent data', async ({ page }) => {
   await start(page); await page.getByRole('button', { name: actions[0]! }).click();

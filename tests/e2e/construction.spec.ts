@@ -1,0 +1,88 @@
+import {test,expect,type Page} from '@playwright/test';
+import {newGame,advanceRun,type Run} from '../../src/domain/session';
+import {build,constructionOf} from '../../src/domain/construction';
+import {capacity} from '../../src/domain/inventory';
+import {dailyStatement,legacyOutcomeFor} from '../../src/domain/economy';
+import {noticesFor,activeEvent} from '../../src/domain/market';
+const key='apocalypse-mart:save';
+const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
+async function start(page:Page){await page.goto('/');await button(page,'開始新遊戲').click();}
+async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
+function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}
+async function nextDay(page:Page){
+ await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();
+}
+test('independent upgrades preserve damage, capacity and stable grid levels',()=>{
+ let run={...newGame(undefined,42).run,money:2000};
+ run={...run,construction:{...constructionOf(run),storeHp:70,gateHp:20}};
+ run=build(run,{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
+ run=build(run,{kind:'upgrade',target:'store'}).run;expect(capacity(run.inventory.level)).toBe(15);expect(run.construction?.storeHp).toBe(130);
+ run=build(run,{kind:'upgrade',target:'gate'}).run;expect(run.construction?.gateHp).toBe(80);
+ run=build(run,{kind:'upgrade',target:'store'}).run;expect(capacity(run.inventory.level)).toBe(20);expect(run.construction?.storeHp).toBe(210);
+ run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
+ expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:1200,repairs:0});expect(run.money).toBe(800);
+ expect(build(run,{kind:'upgrade',target:'gate'}).run).toBe(run);
+});
+test('paid partial repair clamps affordability, full repair is atomic, phase gates hold',()=>{
+ const initial=newGame(undefined,42).run;const run={...initial,money:5,construction:{...constructionOf(initial),storeHp:80,gateHp:0}};
+ expect(build(run,{kind:'repair',target:'gate',points:'full'}).run).toBe(run);
+ const next=build(run,{kind:'repair',target:'gate',points:10}).run;
+ expect(next.money).toBe(0);expect(next.construction?.gateHp).toBe(5);expect(next.construction?.storeHp).toBe(80);
+ expect(build(next,{kind:'repair',target:'store',points:1}).run).toBe(next);
+ expect(build(run,{kind:'upgrade',target:'store'}).run).toBe(run);
+ const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toBe(night);
+ const dusk={...run,phase:'dusk' as const,money:100};expect(build(dusk,{kind:'repair',target:'gate',points:'full'}).run.construction?.gateHp).toBe(100);
+ expect(build(run,{kind:'repair',target:'gate',points:-1}).run).toBe(run);
+});
+test('upgrade and repair ledger once, only repairs reduce operating profit',()=>{
+ const initial=newGame(undefined,42).run;let run={...initial,construction:{...constructionOf(initial),storeHp:80}};
+ run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'store',points:10}).run;
+ const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:10,cashChange:-160,profit:-10,closingCash:140});
+ const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,storeHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
+});
+test('UI construction, refresh, insufficient funds and saved daily cost',async({page})=>{
+ await start(page);await expect(page.getByTestId('yard-cell-10')).toHaveText('未解鎖');await button(page,'升級前院 $150').click();
+ await expect(page.getByTestId('yard-cell-10')).toHaveText('10');await expect(page.getByTestId('yard-cell-13')).toHaveText('未解鎖');
+ const before=await save(page);await button(page,'升級商店 $180').click();expect(await save(page)).toEqual(before);
+ await expect(page.getByRole('region',{name:'商店與土地建設'}).getByText('金額不足',{exact:true})).toBeVisible();
+ await resume(page);expect(await save(page)).toEqual(before);await nextDay(page);
+ const next=await save(page);expect(next.run.economy.history[0].construction).toBe(150);expect(next.run.money).toBe(150);expect(next.run.construction.yardLevel).toBe(2);
+ await resume(page);expect(await save(page)).toEqual(next);
+});
+test('UI repair fixture preserves damage across days and persists partial repair',async({page})=>{
+ await start(page);const initial=await save(page);initial.run.construction={...constructionOf(initial.run),storeHp:80,gateHp:10};initial.run.money=5;
+ await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ await button(page,'維修大門 最多 10 點').click();await expect(page.getByTestId('gate-hp')).toHaveText('耐久 15 / 100');
+ await nextDay(page);const next=await save(page);expect(next.run.money).toBe(0);expect(next.run.construction.gateHp).toBe(15);expect(next.run.construction.storeHp).toBe(80);expect(next.run.economy.history[0].repairs).toBe(5);
+ await resume(page);expect(await save(page)).toEqual(next);
+});
+test('day 100 runs without a cap and market announcements remain deterministic',async({page})=>{
+ const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<100;d++)run=close(run);
+ expect(run.day).toBe(100);expect(run.economy.history).toHaveLength(99);expect(run.finished).toBe(false);
+ expect(run.market?.notices).toEqual(noticesFor(run.seed,1,100));expect(activeEvent(run.market!.notices,100)).toBeDefined();
+ const long={...initial,run};await page.goto('/');await page.evaluate(({key,long})=>localStorage.setItem(key,JSON.stringify(long)),{key,long});await resume(page);
+ expect(await save(page)).toEqual(long);await nextDay(page);expect((await save(page)).run.day).toBe(101);
+});
+test('V9 day seven missing notice stays missing, crosses day eight and resumes schedule',async({page})=>{
+ const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<7;d++)run=close(run);
+ run={...run,market:{...run.market!,notices:noticesFor(run.seed,1,7,true)}};
+ const old={...initial,version:9,run};await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
+ const migrated=await save(page);expect(migrated).toEqual({...old,version:10,run:{...run,market:{...run.market,skipDaySeven:true}}});
+ await nextDay(page);expect((await save(page)).run.day).toBe(8);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
+ await resume(page);await nextDay(page);await expect(page.getByTestId('market-announcement')).toContainText('第 10 日生效');
+});
+test('old V9 terminal remains historical without revival or recomputation',async({page})=>{
+ const initial=newGame(undefined,42);let run=initial.run;for(let d=1;d<7;d++)run=close(run);
+ run={...run,phase:'midnight',market:{...run.market!,notices:noticesFor(run.seed,1,7,true)},trading:{...run.trading,closed:true,cart:[]}};
+ const statement=dailyStatement(run);const terminal={...initial,version:9,run:{...run,finished:true,economy:{...run.economy,history:[...run.economy.history,statement],outcome:legacyOutcomeFor(statement)}}};
+ await page.goto('/');await page.evaluate(({key,terminal})=>localStorage.setItem(key,JSON.stringify(terminal)),{key,terminal});await resume(page);
+ const migrated=await save(page);expect(migrated).toEqual({...terminal,version:10,run:{...terminal.run,legacyTerminal:true}});await expect(button(page,'確認，進入下一天')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(migrated);
+});
+test('construction save failure and malformed durability cannot change the save',async({page})=>{
+ await start(page);const before=await save(page);await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
+ await button(page,'升級前院 $150').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(before);
+ await resume(page);const raw=await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.construction={yardLevel:1,gateLevel:1,storeHp:101,gateHp:100,upgrades:0,repairs:0};const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;},key);
+ await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+});

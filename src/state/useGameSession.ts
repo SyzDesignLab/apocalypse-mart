@@ -11,6 +11,7 @@ export function useGameSession() {
   const [screen, setScreen] = useState<'menu' | 'game'>('menu');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [buildNotice,setBuildNotice]=useState('');
   function commit(save: GameSave): boolean {
     const previous = current.current;
     if (previous.kind === 'unavailable') { setError(previous.reason); return false; }
@@ -20,7 +21,7 @@ export function useGameSession() {
     current.current = next; setLoaded(next); setError(''); return true;
   }
   function startNew() {
-    setNotice('');
+    setNotice('');setBuildNotice('');
     const previous = current.current;
     if (previous.kind === 'unavailable') { setError(previous.reason); return; }
     if (previous.kind === 'valid' && !window.confirm('確定開始新遊戲？目前當局進度將被取代，永久資料保留。')) return;
@@ -32,7 +33,7 @@ export function useGameSession() {
     const previous = current.current;
     if (previous.kind !== 'valid') return;
     if (previous.migrated && !commit(previous.save)) return;
-    setNotice(''); setError(''); setScreen('game');
+    setNotice('');setBuildNotice(''); setError(''); setScreen('game');
   }
   function buy(id:string,delta:number):string[]{
     const previous=current.current;
@@ -74,7 +75,7 @@ export function useGameSession() {
     if(previous.kind!=='valid')return;
     const result=build(previous.save.run,action);
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
-    setNotice(result.reason);
+    setBuildNotice(result.reason);
   }
   function scan(id:string,add:boolean) {
     const previous=current.current;
@@ -96,7 +97,7 @@ export function useGameSession() {
     if(commit({...previous.save,run:{...previous.save.run,feedbackPending:false}}))setNotice('');
   }
   function advance() {
-    setNotice('');
+    setNotice('');setBuildNotice('');
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.finished||previous.save.run.feedbackPending)return;
     if(previous.save.run.phase==='morning'&&previous.save.run.purchaseCart.length&&!window.confirm('購物車尚未確認進貨，開始營業將捨棄選購商品。確定？'))return;
@@ -106,5 +107,5 @@ export function useGameSession() {
     commit({...previous.save,run});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,confirmPurchase,process,construct,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,confirmPurchase,process,construct,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

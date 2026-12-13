@@ -6,7 +6,7 @@ export function App() {
   return <article className="game-shell" aria-label="末日便利商店灰盒原型">
     {session.error && <p className="error-message" role="alert">{session.error}</p>}
     {session.screen === 'game' && session.loaded.kind === 'valid'
-      ? <SessionScreen run={session.loaded.save.run} onAdvance={session.advance} onMenu={session.returnToMenu} notice={session.notice} onBuy={session.buy} onConfirmPurchase={session.confirmPurchase} onScan={session.scan} onCheckout={session.checkout} onAcknowledge={session.acknowledgeCustomer} onProcess={session.process} onConstruct={session.construct} />
+      ? <SessionScreen run={session.loaded.save.run} onAdvance={session.advance} onMenu={session.returnToMenu} notice={session.notice} buildNotice={session.buildNotice} onBuy={session.buy} onConfirmPurchase={session.confirmPurchase} onScan={session.scan} onCheckout={session.checkout} onAcknowledge={session.acknowledgeCustomer} onProcess={session.process} onConstruct={session.construct} />
       : <MainMenu loaded={session.loaded} onStart={session.startNew} onResume={session.resume} />}
     <footer>GDD V1.1 · 企劃 7/15 · DEV-07</footer>
   </article>;
