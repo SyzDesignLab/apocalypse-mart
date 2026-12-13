@@ -252,7 +252,8 @@ export function handedTrading(trading:TradingDay):TradingDay{
  return {...base,cart,...(packed.length?{packed}:{})};
 }
 export function finishHanded<T extends TradingRun>(run:T,mode:SaleMode){
- return settle({...run,trading:handedTrading(run.trading)},mode);
+ const result=settle({...run,trading:handedTrading(run.trading)},mode);
+ return result.receipt?result:{...result,run};
 }
 export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter',id:string,agreed?:SaleMode|null):{run:T;receipt?:Receipt;reason?:string}{
  if(!activeTrading(run))return {run,reason:'目前無法交付'};

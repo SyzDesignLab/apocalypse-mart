@@ -38,7 +38,7 @@ export function editPurchaseCart<T extends CartRun>(run:T,id:string,delta:number
  const purchaseCart=old===0?[...run.purchaseCart,{productId:id,quantity}]:run.purchaseCart.flatMap(i=>i.productId!==id?[i]:quantity?[{...i,quantity}]:[]);
  return {...run,purchaseCart};
 }
-export function previewPurchase<T extends CartRun>(run:T){
+export function previewPurchase(run:CartRun){
  const requested=run.purchaseCart.reduce((n,l)=>n+l.quantity,0);
  const warnings:string[]=[];
  if(requested&&orderAmount(run)>run.money)warnings.push('金額不足');
@@ -59,6 +59,6 @@ export function previewPurchase<T extends CartRun>(run:T){
   spent+=cost;bought+=count;return {...line,bought:count,spent:cost,reason};
  });
  if(bought!==requested){for(const l of lines)if(l.reason&&!warnings.includes(l.reason))warnings.push(l.reason);return failed();}
- return {run:{...next,purchaseCart:[]} as T,lines,spent,bought,requested,warnings};
+ return {run:{...next,purchaseCart:[]},lines,spent,bought,requested,warnings};
 }
 export function purchaseWarnings(plan:ReturnType<typeof previewPurchase>):string[]{return plan.warnings;}
