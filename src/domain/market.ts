@@ -5,10 +5,11 @@ import {categories,products,type Category} from '../data/products';
 import {templateById,type Need} from '../data/orders';
 export type MarketNotice={eventId:string;announcedDay:number;effectiveDay:number};
 export type MarketBaseline={productId:string;price:number;remaining:number};
-export type MarketState={firstDay:number;notices:MarketNotice[];initialOffers:MarketBaseline[]};
-export function noticesFor(seed:number,firstDay:number,day:number):MarketNotice[]{
+export type MarketState={firstDay:number;notices:MarketNotice[];initialOffers:MarketBaseline[];skipDaySeven?:true};
+export function noticesFor(seed:number,firstDay:number,day:number,legacy=false,skipDaySeven=false):MarketNotice[]{
  const notices:MarketNotice[]=[];
- for(let d=firstDay;d<=day&&d<gameConfig.chapterDays;d+=2){
+ for(let d=firstDay;d<=day&&(!legacy||d<gameConfig.legacyChapterDays);d+=2){
+  if(skipDaySeven&&d===gameConfig.legacyChapterDays)continue;
   const random=(Math.imul(seed^Math.imul(d,0x9e3779b1),1664525)+1013904223)>>>0;
   notices.push({eventId:marketEvents[random%marketEvents.length]!.id,announcedDay:d,effectiveDay:d+1});
  }

@@ -18,7 +18,7 @@ export function EconomyPanel({run}:{run:Run}){
   <h2>{run.phase==='midnight'?'每日財務結算':'今日財務摘要'}</h2>
   {run.economy.legacyHistory&&<p className="small muted">舊存檔：歷史結算缺失，從第 {run.economy.firstDay} 日起記錄；不補造過去帳目。</p>}
   {s&&<><Statement s={s} current/><p className="small">進貨已扣款，成本只用於計算損益；確認結算不再次扣款。</p>
-  {run.phase==='midnight'&&!run.finished&&<p data-testid="settlement-debt" className={s.debtDays?'finance-negative':undefined}>本次確認後連續負債 {s.debtDays} / {gameConfig.bankruptcyDays} 日{prediction==='bankrupt'?'｜將判定破產':prediction==='financialComplete'?'｜財務條件達標':''}</p>}</>}
+  {run.phase==='midnight'&&!run.finished&&<p data-testid="settlement-debt" className={s.debtDays?'finance-negative':undefined}>本次確認後連續負債 {s.debtDays} / {gameConfig.bankruptcyDays} 日{prediction==='bankrupt'?'｜將判定破產':''}</p>}</>}
   <EconomyHistory run={run}/>
  </section>;
 }

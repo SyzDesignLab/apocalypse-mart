@@ -6,7 +6,7 @@ import type {CartLine} from './purchaseCart';
 import {initialEconomy,settleDay,type Economy} from './economy';
 import {noticesFor,activeEvent,type MarketState} from './market';
 import type {ProcessingState} from './processing';
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };
@@ -16,13 +16,13 @@ export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
 export type RunV7 = RunV6 & {economy:Economy};
 export type RunV8 = RunV7 & {market?:MarketState};
-export type Run = RunV8 & {processing?:ProcessingState};
+export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true};
 // Legacy runs keep their current day exactly; markets start at the next fresh day.
 export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
-function marketDay(seed:number,day:number,firstDay:number,hasDevice=false){
- const notices=noticesFor(seed,firstDay,day);const event=activeEvent(notices,day);
+function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false){
+ const notices=noticesFor(seed,firstDay,day,false,skipDaySeven);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:generateTradingDay(seed,day,event,hasDevice?3:2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o}))}};
+ return {supplier,trading:generateTradingDay(seed,day,event,hasDevice?3:2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{})}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
@@ -47,7 +47,8 @@ export function advanceRun(run:Run):Run {
     const cleared=run.processing?{processing:{...run.processing,preparedCost:0}}:{};
     if(economy.outcome)return {...run,...cleared,economy,finished:true};
     const day=run.day+1;
-    return {...run,...cleared,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing)};
+    if(!Number.isSafeInteger(day))return run;
+    return {...run,...cleared,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing,!!run.market?.skipDaySeven)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');

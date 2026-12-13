@@ -27,10 +27,13 @@ export function dailyStatement(run:FinanceRun):DailyStatement{
  const cashChange=t.revenue-procurement-t.penalty-equipment;
  return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty-waste,...(equipment?{equipment}:{}),...(waste?{waste}:{}),closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
 }
-export function outcomeFor(s:DailyStatement):FinancialOutcome|null{
- if(s.closingCash<0&&(s.debtDays>=gameConfig.bankruptcyDays||s.day===gameConfig.chapterDays))return 'bankrupt';
- if(s.day===gameConfig.chapterDays)return 'financialComplete';
+export function legacyOutcomeFor(s:DailyStatement):FinancialOutcome|null{
+ if(s.closingCash<0&&(s.debtDays>=gameConfig.legacyBankruptcyDays||s.day===gameConfig.legacyChapterDays))return 'bankrupt';
+ if(s.day===gameConfig.legacyChapterDays)return 'financialComplete';
  return null;
+}
+export function outcomeFor(s:DailyStatement):FinancialOutcome|null{
+ return s.closingCash<0&&s.debtDays>=gameConfig.bankruptcyDays?'bankrupt':null;
 }
 export function settleDay(run:FinanceRun):Economy|null{
  if(run.finished||run.phase!=='midnight'||run.economy.outcome||run.economy.history.some(s=>s.day===run.day))return null;

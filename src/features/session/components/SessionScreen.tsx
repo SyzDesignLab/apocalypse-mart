@@ -23,20 +23,20 @@ type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: stri
 export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirmPurchase, onScan, onCheckout, onAcknowledge, onProcess }: Props) {
   const copy = phaseCopy[run.phase];
   if(run.feedbackPending)return <>
-    <div className="day-hud"><GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf('day')}/></div>
+    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf('day')}/></div>
     <DebtStatus run={run}/>
     <CustomerFeedback run={run} onNext={onAcknowledge}/>
     <button className="action" onClick={onMenu}>返回主選單</button>
   </>;
   if(run.phase==='day'&&!run.finished)return <>
-    <div className="day-hud"><GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)}/></div>
+    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)}/></div>
     <DebtStatus run={run}/>
     <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
     <div className="day-controls"><button className="action" onClick={onAdvance}>提前打烊</button><button className="action" onClick={onMenu}>返回主選單</button></div>
   </>;
   return <>
-    <GameHeader day={run.day} chapterDays={gameConfig.chapterDays} money={run.money} currency={gameConfig.currency} />
+    <GameHeader day={run.day} money={run.money} currency={gameConfig.currency} />
     <PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)} />
     <DebtStatus run={run}/>
     {run.phase !== 'morning' && <StoreGreybox /> }
@@ -49,8 +49,8 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirm
     {(run.phase==='dusk'||run.phase==='midnight')&&<EconomyPanel run={run}/>}
     <section className="panel session-panel"><p className="eyebrow">DEV-06 · 灰盒原型</p>
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
-      <p>{run.finished ? run.economy.outcome==='bankrupt'?'連續三日結算負債，或第七日仍負債，當局已結束。可返回主選單重新開始，永久資料保留。':run.economy.outcome==='legacyComplete'?'舊版流程已結束，未追溯判定勝負。':'已完成財務條件測試；戰鬥尚未實作，並非正式章節通關。' : copy.description}</p>
-      {!run.finished && <button className="action primary" onClick={onAdvance}>{run.phase === 'midnight' && run.day === gameConfig.chapterDays ? '確認，結束財務測試' : copy.action}</button>}
+      <p>{run.finished ? run.economy.outcome==='bankrupt'?'當局已結束。'+(run.legacyTerminal?'此為舊版破產紀錄，不重新判定。':'連續七日結算負債。')+'可返回主選單重新開始，永久資料保留。':run.economy.outcome==='legacyComplete'?'舊版流程已結束，未追溯判定勝負。':'已完成財務條件測試；戰鬥尚未實作，並非正式章節通關。' : copy.description}</p>
+      {!run.finished && <button className="action primary" onClick={onAdvance}>{copy.action}</button>}
       <button className="action" onClick={onMenu}>返回主選單</button>
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>

@@ -3,7 +3,7 @@ import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
 import {noticesFor,activeEvent,type MarketState} from '../../domain/market';
 import type {MarketEvent} from '../../data/marketEvents';
-import {outcomeFor,type DailyStatement} from '../../domain/economy';
+import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/economy';
 import { capacity } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
 import { generateTradingDay, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
@@ -17,13 +17,13 @@ export type ReadResult =
 function record(v: unknown): v is Record<string, unknown> { return typeof v === 'object' && v !== null && !Array.isArray(v); }
 function strings(v: unknown): v is string[] { return Array.isArray(v) && v.every(x => typeof x === 'string'); }
 function permanentValid(v: unknown): v is PermanentProgress { return record(v) && strings(v.encyclopedia) && strings(v.blueprints) && strings(v.story) && strings(v.unlocks); }
-function legacyValid(v: unknown,early=false): v is LegacyRun {
-  return record(v) && typeof v.day === 'number' && Number.isSafeInteger(v.day) && v.day >= 1 && v.day <= gameConfig.chapterDays &&
+function legacyValid(v: unknown,early=false,continuous=false): v is LegacyRun {
+  return record(v) && typeof v.day === 'number' && Number.isSafeInteger(v.day) && v.day >= 1 && (continuous||v.day <= gameConfig.legacyChapterDays) &&
     typeof v.phase === 'string' && PHASES.includes(v.phase as Phase) && typeof v.money === 'number' && Number.isSafeInteger(v.money) &&
-    typeof v.finished === 'boolean' && (!v.finished || ((early||v.day === gameConfig.chapterDays) && v.phase === 'midnight'));
+    typeof v.finished === 'boolean' && (!v.finished || ((early||v.day === gameConfig.legacyChapterDays) && v.phase === 'midnight'));
 }
-function runV2Valid(v: unknown,early=false,event?:MarketEvent): v is RunV2 {
-  if (!record(v) || !legacyValid(v,early)) return false;
+function runV2Valid(v: unknown,early=false,event?:MarketEvent,continuous=false): v is RunV2 {
+  if (!record(v) || !legacyValid(v,early,continuous)) return false;
   const fields = v as LegacyRun & Record<string, unknown>;
   const seed = fields.seed, inventory = fields.inventory, supplier = fields.supplier;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 4294967295) return false;
@@ -42,8 +42,8 @@ function runV2Valid(v: unknown,early=false,event?:MarketEvent): v is RunV2 {
     return record(actual) && actual.productId === offer.productId && actual.price === offer.price && typeof actual.remaining === 'number' && Number.isInteger(actual.remaining) && actual.remaining >= 0 && actual.remaining <= offer.remaining;
   });
 }
-function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=false,event?:MarketEvent):v is RunV4 {
-  if(!runV2Valid(v,early,event))return false;
+function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=false,event?:MarketEvent,continuous=false):v is RunV4 {
+  if(!runV2Valid(v,early,event,continuous))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
   if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3)return false;
@@ -64,8 +64,8 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
     return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=r.items.length:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=r.items.length:evaluateCart(trading).mode===mode&&r.cost>=r.items.length);
   });
 }
-function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEvent):v is RunV5 {
-  if(!runV4Valid(v,true,allowBudgetSale,early,event))return false;
+function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEvent,continuous=false):v is RunV5 {
+  if(!runV4Valid(v,true,allowBudgetSale,early,event,continuous))return false;
   const cart=(v as RunV4&{purchaseCart?:unknown}).purchaseCart;
   if(!Array.isArray(cart)||cart.length>products.length||(v.phase!=='morning'&&cart.length>0))return false;
   const ids=new Set<string>();
@@ -76,8 +76,8 @@ function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEve
     ids.add(line.productId);return true;
   });
 }
-function runV6Valid(v:unknown,early=false,event?:MarketEvent):v is RunV6 {
-  if(!runV5Valid(v,true,early,event))return false;
+function runV6Valid(v:unknown,early=false,event?:MarketEvent,continuous=false):v is RunV6 {
+  if(!runV5Valid(v,true,early,event,continuous))return false;
   const pending=(v as RunV5&{feedbackPending?:unknown}).feedbackPending;
   return typeof pending==='boolean'&&(!pending||(!v.finished&&(v.phase==='day'||v.phase==='dusk')&&v.trading.index>0&&v.trading.cart.length===0&&(v.phase!=='dusk'||v.trading.index===v.trading.orderIds.length)));
 }
@@ -89,41 +89,55 @@ function statementValid(v:unknown):v is DailyStatement {
  if(!['equipment','waste'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
  return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
-function runV7Valid(v:unknown,event?:MarketEvent):v is RunV7 {
- if(!runV6Valid(v,true,event))return false;
+function runV7Valid(v:unknown,event?:MarketEvent,continuous=false):v is RunV7 {
+ if(!runV6Valid(v,true,event,continuous))return false;
  const e=(v as RunV6&{economy?:unknown}).economy;
  if(!record(e)||typeof e.firstDay!=='number'||!Number.isInteger(e.firstDay)||e.firstDay<1||e.firstDay>v.day||typeof e.legacyHistory!=='boolean'||!Array.isArray(e.history)||(!e.legacyHistory&&e.firstDay!==1))return false;
- if(e.outcome==='legacyComplete')return e.legacyHistory&&v.finished&&v.day===gameConfig.chapterDays&&e.firstDay===v.day&&e.history.length===0;
+ if(e.outcome==='legacyComplete')return !continuous&&e.legacyHistory&&v.finished&&v.day===gameConfig.legacyChapterDays&&e.firstDay===v.day&&e.history.length===0;
  const expectedLength=v.day-e.firstDay+(v.finished?1:0);
  if(e.history.length!==expectedLength)return false;
+ const outcome=continuous?outcomeFor:legacyOutcomeFor;
  let streak=0;let last:DailyStatement|undefined;
  for(const raw of e.history){
   if(!statementValid(raw)||raw.day!==(last?last.day+1:e.firstDay))return false;
-  if(last&&outcomeFor(last))return false;
+  if(last&&outcome(last))return false;
   streak=raw.closingCash<0?streak+1:0;if(raw.debtDays!==streak)return false;
   last=raw;
  }
- const expected=last?outcomeFor(last):null;
+ const expected=last?outcome(last):null;
  return e.outcome===expected&&v.finished===(expected!==null)&&(!v.finished||(v.phase==='midnight'&&last?.closingCash===v.money));
 }
-function marketRunValid(v:unknown):v is Run {
+function marketRunValid(v:unknown,continuous=false):v is Run {
  if(!record(v))return false;
- if(v.market===undefined)return runV7Valid(v);
+ if(v.market===undefined)return runV7Valid(v,undefined,continuous);
  const m=v.market;
- if(!record(m)||typeof v.seed!=='number'||!Number.isInteger(v.seed)||typeof v.day!=='number'||!Number.isInteger(v.day)||v.day<1||v.day>gameConfig.chapterDays||typeof m.firstDay!=='number'||!Number.isInteger(m.firstDay)||m.firstDay<1||m.firstDay>v.day||!Array.isArray(m.notices)||!Array.isArray(m.initialOffers))return false;
- const notices=noticesFor(v.seed,m.firstDay,v.day);const event=activeEvent(notices,v.day);
- const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers};
+ if(!record(m)||typeof v.seed!=='number'||!Number.isInteger(v.seed)||typeof v.day!=='number'||!Number.isSafeInteger(v.day)||v.day<1||(!continuous&&v.day>gameConfig.legacyChapterDays)||typeof m.firstDay!=='number'||!Number.isInteger(m.firstDay)||m.firstDay<1||m.firstDay>v.day||!Array.isArray(m.notices)||!Array.isArray(m.initialOffers))return false;
+ const skip=m.skipDaySeven===true;
+ if(m.skipDaySeven!==undefined&&(!continuous||!skip||v.day<7||m.firstDay>7||m.firstDay%2===0))return false;
+ const end=continuous?v.day:Math.min(v.day,gameConfig.legacyChapterDays-1);
+ const count=Math.max(0,Math.floor((end-m.firstDay)/2)+1)-(skip?1:0);
+ if(m.notices.length!==count)return false;
+ const notices=noticesFor(v.seed,m.firstDay,v.day,!continuous,skip);const event=activeEvent(notices,v.day);
+ const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers,...(skip?{skipDaySeven:true as const}:{})};
  if(JSON.stringify(m)!==JSON.stringify(expected))return false;
- return runV7Valid(v,event);
+ return runV7Valid(v,event,continuous);
 }
-function runValid(v:unknown):v is Run {
- if(!marketRunValid(v))return false;
+function runValid(v:unknown,legacy=false):v is Run {
+ if(!record(v))return false;
+ const historical=v.legacyTerminal===true;
+ if(v.legacyTerminal!==undefined&&(legacy||!historical||v.finished!==true))return false;
+ if(!marketRunValid(v,!legacy&&!historical))return false;
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3;
  if(!record(p)||!Number.isSafeInteger(p.ownedSince)||p.ownedSince<1||p.ownedSince>v.day||!Number.isSafeInteger(p.preparedCost)||p.preparedCost<0)return false;
  if((p.ownedSince<v.day)!==(v.trading.orderModel===3))return false;
  if(p.preparedCost>0&&(v.finished||v.phase==='morning'||v.trading.orderModel!==3||v.trading.receipts.some(r=>r.items.includes(pc.outputId))))return false;
  return true;
+}
+function migratedRun(run:Run):Run{
+ if(run.finished)return {...run,legacyTerminal:true};
+ if(run.day===7&&run.market&&run.market.firstDay%2===1)return {...run,market:{...run.market,skipDaySeven:true}};
+ return run;
 }
 export function readGameSave(): ReadResult {
   let raw: string | null;
@@ -132,22 +146,22 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== 9 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
-    return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: upgradeRun(data.run, seedFromLegacy(raw)) } };
+    return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: migratedRun(upgradeRun(data.run, seedFromLegacy(raw))) } };
   }
   if (data.version===2 && permanentValid(data.permanent) && runV2Valid(data.run)) {
-    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV2(data.run)}};
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV2(data.run))}};
   }
   if((data.version===3||data.version===4)&&permanentValid(data.permanent)&&runV4Valid(data.run)){
-    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV6({...data.run,purchaseCart:[],feedbackPending:false})}};
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV6({...data.run,purchaseCart:[],feedbackPending:false}))}};
   }
   if(data.version===5&&permanentValid(data.permanent)&&runV5Valid(data.run)){
-    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV6({...data.run,feedbackPending:false})}};
+    return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV6({...data.run,feedbackPending:false}))}};
   }
-  if(data.version===6&&permanentValid(data.permanent)&&runV6Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV6(data.run)}};
-  if(data.version===7&&permanentValid(data.permanent)&&runV7Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV7(data.run)}};
-  if(data.version===8&&permanentValid(data.permanent)&&runValid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
+  if(data.version===6&&permanentValid(data.permanent)&&runV6Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV6(data.run))}};
+  if(data.version===7&&permanentValid(data.permanent)&&runV7Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV7(data.run))}};
+  if((data.version===8||data.version===9)&&permanentValid(data.permanent)&&runValid(data.run,true))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(data.run)}};
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };
 }
