@@ -41,7 +41,7 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await select(page,'prototype-guard');await slot(page,4).click();await buy(page);
  const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
  await dusk(page);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
- await expect(page.getByTestId('cash-change')).toHaveText('-55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
+ await expect(page.getByTestId('cash-change')).toHaveText('物資券 -55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
  await button(page,'確認，進入下一天').click();const next=await save(page);
  expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
  expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:35,cashChange:-55,openingCash:300,closingCash:245,profit:0});

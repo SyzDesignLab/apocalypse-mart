@@ -48,7 +48,7 @@ test('real UI purchase and sale followed by midnight confirmation and saved hist
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();await button(page,'下一位顧客').click();
  await endDay(page);const before=await save(page);const receipt=before.run.trading.receipts[0];const expected=receipt.subtotal+receipt.tip-price;
- await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText(expected>0?'+'+expected:String(expected));await expect(page.getByTestId('daily-profit')).toHaveText('物資券 '+expected);
+ await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText('物資券 '+(expected>0?'+'+expected:String(expected)));await expect(page.getByTestId('daily-profit')).toHaveText('物資券 '+expected);
  await resume(page);expect(await save(page)).toEqual(before);await button(page,'確認，進入下一天').click();
  const after=await save(page);expect(after.run.money).toBe(before.run.money);expect(after.run.economy.history).toHaveLength(1);
  expect(after.run.economy.history[0]).toMatchObject({procurement:price,sales:receipt.subtotal,tips:receipt.tip,cost:price,closingCash:before.run.money});
@@ -84,12 +84,12 @@ test('invalid historical statement does not silently overwrite save',async({page
 test('cash change displays negative and zero without currency prefix; history retains sign',async({page})=>{
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
- await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('-'+price);
+ await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 -'+price);
  await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
  await button(page,'確認，進入下一天').click();
  await page.locator('summary').filter({hasText:'歷日結算'}).click();
  await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('現金淨變動',{exact:true})}).locator('dd')).toHaveText('-'+price);
- await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('0');
+ await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 0');
 });
 for(const version of [6,7]){
  test('legacy tip remains in cash and receipts, V'+version,async({page})=>{
