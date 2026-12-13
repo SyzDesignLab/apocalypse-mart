@@ -45,9 +45,9 @@ test('seven-day cap and saved terminal state', async ({ page }) => {
   await start(page);
   for (let day = 1; day <= 7; day++) {
     for (const action of actions) { if(action==='提前打烊')page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: action }).click(); }
-    await page.getByRole('button', { name: day === 7 ? '確認，結束流程測試' : '確認，進入下一天' }).click();
+    await page.getByRole('button', { name: day === 7 ? '確認，結束財務測試' : '確認，進入下一天' }).click();
   }
-  await resume(page); await expect(page.getByRole('heading', { name: '七日流程測試結束' })).toBeVisible();
+  await resume(page); await expect(page.getByRole('heading', { name: '七日財務條件達標' })).toBeVisible();
   await expect(page.getByText('第 7 / 7 日', { exact: true })).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(1);
 });

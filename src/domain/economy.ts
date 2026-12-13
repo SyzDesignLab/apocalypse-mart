@@ -1,0 +1,35 @@
+import {gameConfig} from '../config/game';
+import {generateSupplier,type PurchasingRun} from './procurement';
+import {totals,budgetDiscount,type TradingDay} from './checkout';
+export type DailyStatement={
+ day:number;openingCash:number;procurement:number;sales:number;tips:number;cost:number;penalty:number;discount:number;
+ cashChange:number;profit:number;closingCash:number;debtDays:number;
+};
+export type FinancialOutcome='bankrupt'|'financialComplete'|'legacyComplete';
+export type Economy={firstDay:number;legacyHistory:boolean;history:DailyStatement[];outcome:FinancialOutcome|null};
+type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy};
+export function initialEconomy(day:number,legacyHistory=false,finished=false):Economy{
+ return {firstDay:day,legacyHistory,history:[],outcome:finished?'legacyComplete':null};
+}
+export function debtStreak(history:readonly DailyStatement[]):number{
+ let days=0;for(let i=history.length-1;i>=0&&history[i]!.closingCash<0;i--)days++;return days;
+}
+export function dailyStatement(run:FinanceRun):DailyStatement{
+ const starting=generateSupplier(run.seed,run.day);
+ const procurement=starting.offers.reduce((sum,o)=>sum+(o.remaining-(run.supplier.offers.find(a=>a.productId===o.productId)?.remaining??o.remaining))*o.price,0);
+ const t=totals(run.trading);
+ const discount=run.trading.receipts.reduce((sum,r)=>sum+budgetDiscount(r,run.trading),0);
+ const cashChange=t.revenue-procurement-t.penalty;
+ return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty,closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
+}
+export function outcomeFor(s:DailyStatement):FinancialOutcome|null{
+ if(s.closingCash<0&&(s.debtDays>=gameConfig.bankruptcyDays||s.day===gameConfig.chapterDays))return 'bankrupt';
+ if(s.day===gameConfig.chapterDays)return 'financialComplete';
+ return null;
+}
+export function settleDay(run:FinanceRun):Economy|null{
+ if(run.finished||run.phase!=='midnight'||run.economy.outcome||run.economy.history.some(s=>s.day===run.day))return null;
+ const statement=dailyStatement(run);
+ if(!Object.values(statement).every(Number.isSafeInteger))return null;
+ return {...run.economy,history:[...run.economy.history,statement],outcome:outcomeFor(statement)};
+}

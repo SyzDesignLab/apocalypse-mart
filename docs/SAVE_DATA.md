@@ -1,2 +1,5 @@
-# SAVE_DATA｜本機存檔
-目前 schema V6；唯一 key apocalypse-mart:save，服務 src/services/storage/gameSave.ts，型別及版本 src/domain/session.ts。保存永久解鎖及當局資料（day/phase/money/finished、seed、inventory、supplier、trading、purchaseCart、feedbackPending）。V1–V5 在繼續時遷移，未知/壞檔不無聲覆蓋；舊交易不追改，舊負債保留。確認進貨與交易先驗證後一次寫入，成功才更新 state；寫入失敗保持原畫面與數據。舊值比對不等同跨分頁鎖，請勿多分頁同時遊玩。V6 本批不變；DEV-04 帳本尚未實作，改 schema 須寫遷移及相容測試。
+# SAVE_DATA｜本機存檔 V7
+唯一 key apocalypse-mart:save，服務 src/services/storage/gameSave.ts，型別及版本 src/domain/session.ts。保留 V6 的永久資料及 run（day/phase/money/finished、seed、inventory、supplier、trading、purchaseCart、feedbackPending）。新增 economy：firstDay（首個可記錄日）、legacyHistory（缺失舊歷史）、history（已確認 DailyStatement[]）、outcome（null、bankrupt、financialComplete、legacyComplete）。日結算含期初現金推算、進貨、實收、小費、商品成本、罰款、折讓、現金淨變動、損益、期末現金、連續負債日數。深夜確認一次性保存日結算及結果/下一日；失敗不推進、不重複扣款。V1–V6 遷移保留原資金及已存在的資料，舊歷日結算不可重建、不追扣、不補造，從當日累計已知日數；歷史已終態 V1–V6 保留 legacyComplete，不追溯判勝負。舊當日收據若未保存，當日摘要只能推算已知流量。未知/壞檔保留原始資料。V7 驗證歷日連續、算式、負債日數與結果。存檔不具跨分頁鎖或防作弊，請勿同時操作多分頁。正式戰鬥與市場事件後續擴充需遷移與測試。
+
+## DEV-04 驗收修訂｜取消小費與現金淨變動格式
+使用者確認目前取消小費機制：所有新交易小費固定為0，滿意度及顧客反應保留；不額外加現金。收銀回饋、營業與每日/歷日財務摘要移除獨立小費顯示。V7 欄位保留供相容：舊版實際已取得的小費及金錢、歷史結算不追扣、不改寫；舊小費併入營業實收，存檔接受合法歷史值或0。現金淨變動僅顯示帶符號數字（+16、-16、0），黃昏、深夜及歷日一致，不改其他數值或幣別。此決策取代舊小費規則，未經使用者確認不恢復。
