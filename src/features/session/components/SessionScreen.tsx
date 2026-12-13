@@ -4,7 +4,7 @@ import {ConstructionPanel} from '../../store/components/ConstructionPanel';
 import type {BuildAction} from '../../../domain/construction';
 import {ProcessingPanel,type ProcessingAction} from '../../processing/components/ProcessingPanel';
 import {MarketRadio} from '../../market/components/MarketPanel';
-import {EconomyPanel,DebtStatus,EconomyHistory} from '../../economy/components/EconomyPanel';
+import {EconomyPanel,DebtStatus} from '../../economy/components/EconomyPanel';
 import { GameHeader } from '../../../components/layout/GameHeader';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
 import { ProcurementPanel } from '../../procurement/components/ProcurementPanel';
@@ -32,7 +32,7 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
     <CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onPackShelf={onPackShelf} onDeliver={onDeliver} onCheckout={onCheckout} onAcknowledge={onAcknowledge}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
   </div>;
-  if(run.phase==='morning'&&!run.finished)return <div className="morning-screen" data-testid="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu} settingsContent={<><ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/><DefensePanel key={run.day+'-morning'} run={run} onDefense={onDefense} onPause={onPauseDefense}/><InventoryPanel inventory={run.inventory}/>{run.economy.history.length>0&&<section className="panel finance-panel"><EconomyHistory run={run}/></section>}</>}/></div>;
+  if(run.phase==='morning'&&!run.finished)return <div className="morning-screen" data-testid="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu}/></div>;
   if(run.deploymentPending&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><h2>今日營業總結</h2><TradingSummary trading={run.trading}/><EconomyPanel run={run}/><DebtStatus run={run}/><button className="action primary" onClick={onAdvance}>開始戰鬥部署</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   return <>
@@ -44,7 +44,6 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
     {!run.finished&&(run.phase==='morning'||run.phase==='dusk'||run.phase==='night')&&<DefensePanel key={run.day+'-'+run.phase} run={run} onDefense={onDefense} onPause={onPauseDefense}/>}
     <InventoryPanel inventory={run.inventory} />
-    {run.phase==='morning'&&run.economy.history.length>0&&<section className="panel finance-panel"><EconomyHistory run={run}/></section>}
     {(run.phase==='dusk'||run.phase==='midnight')&&<EconomyPanel run={run}/>}
     <section className="panel session-panel"><p className="eyebrow">DEV-08 · 灰盒原型</p>
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
