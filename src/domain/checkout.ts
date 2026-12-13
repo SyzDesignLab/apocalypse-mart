@@ -15,12 +15,17 @@ type TradingRun = { day:number; phase:string; money:number; finished:boolean; in
 export function generateTradingDay(seed:number, day:number,event?:MarketEvent): TradingDay {
   let state = (seed ^ Math.imul(day,0x85ebca6b) ^ 0xc2b2ae35) >>> 0;
   const count = Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
+  let increased=false;
   const orderIds = Array.from({length:count},(_,i)=>{
     state=(Math.imul(state,1664525)+1013904223)>>>0;
     // First customer is predictable during greybox onboarding.
     if(day===1&&i===0)return 'water';
-    if(event&&((state>>>16)%100)<event.demandPercent){const preferred=templates.filter(t=>t.needs.some(n=>needCategories(n).includes(event.category)));if(preferred.length)return preferred[state%preferred.length]!.id;}
-    return templates[state % templates.length]!.id;
+    const base=templates[state % templates.length]!;
+    if(event&&event.demandPercent>0&&!base.needs.some(n=>needCategories(n).includes(event.category))&&(!increased||((state>>>16)%100)<event.demandPercent)){
+      const preferred=templates.filter(t=>t.needs.some(n=>needCategories(n).includes(event.category)));
+      if(preferred.length){increased=true;return preferred[state%preferred.length]!.id;}
+    }
+    return base.id;
   });
   return {day,orderIds,prices:Object.fromEntries(products.map(p=>[p.id,event?.category===p.category?adjusted(p.baseSale,event.salePercent):p.baseSale])),index:0,cart:[],receipts:[],closed:false};
 }
