@@ -45,4 +45,4 @@ footer { text-align: center; }
 .inventory-list p { margin: 0; }
 
 /* Global game UI rule: scrolling remains native, only the scroll indicators are hidden. Range inputs are not scrollbars. */
-:root,*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+:root,*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
