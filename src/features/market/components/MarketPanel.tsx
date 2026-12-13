@@ -28,7 +28,7 @@ export function MarketButton({run}:{run:Run}){
  const notices=run.market?.notices??[];const notice=notices.some(n=>n.effectiveDay===run.day)||tomorrowNotice(notices,run.day);
  useEffect(()=>{const d=ref.current;if(!open||!d)return;d.showModal();return()=>{if(d.open)d.close();};},[open]);
  return <>
- <button type="button" className="action market-button" aria-label="市場消息" onClick={()=>setOpen(true)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M5 8l13-5M6 12h6M6 15h6M6 18h6"/><circle cx="17" cy="15" r="2"/></svg><span>市場消息</span>{notice&&<span className="market-alert" data-testid="market-alert" aria-label="今日有消息">!</span>}</button>
+ <button type="button" className="action market-button" aria-label="市場消息" onClick={()=>setOpen(true)}><svg viewBox="0 0 24 21" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M5 8l13-5M6 12h6M6 15h6M6 18h6"/><circle cx="17" cy="15" r="2"/></svg><span>市場消息</span>{notice&&<span className="market-alert" data-testid="market-alert" aria-label="今日有消息">!</span>}</button>
  {open&&<dialog ref={ref} className="market-dialog" aria-label="市場消息" onCancel={e=>{e.preventDefault();setOpen(false);}}><h2>市場消息</h2><MarketContent run={run}/><button className="action" autoFocus onClick={()=>setOpen(false)}>關閉</button></dialog>}
  </>;
 }

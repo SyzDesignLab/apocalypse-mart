@@ -31,3 +31,5 @@ V11 DEV-08.3：run.bagStock optional {quantity,purchased}，初始0，清晨買2
 V11第三次修訂：purchaseCart允許shop-shelf、shop-bags、shop-heater供應項目，不占一般貨架種類；整筆先購貨架再入庫，紙袋每筆上限10包（暫定），設備限1。trading.bagModel=2標記新版袋需求，舊欄位保留；handed為當前cart中唯一索引，逐件交付預留但未扣庫存，確認整筆或部分成交才扣款、清空。已購買後開箱演出僅UI，刷新不重複扣款。
 
 V11第四次修訂：bagModel=3產生with/separate/only/null，原model1/2日不重抽；新收據mode=bagPenalty，實際交付商品成本按舊規則、無收入、固定罰1券；handed及packed仍沿用索引，分開交付逐件預留後原子完成。
+
+第五次修訂V11：market.previewFrom標記首個提前公告日，新生成排程預告effectiveDay=announcedDay+1，舊前綴及已承諾事件不重抽，轉換日未承諾事件不補造；bagPenalty收據可選bagFine、compensated（實際庫存賠償附於items尾端），舊無bagFine固定1券，缺貨暫以基礎進價且庫存不負；deploymentPending僅dusk，營業總結確認後清除，不額外結算。
