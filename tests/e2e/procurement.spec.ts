@@ -204,7 +204,7 @@ test('red floating warning anchors at mouse click, fades and disappears without 
 
 test('legacy unaffordable cart stays untouched until reduced; shelf terminology',async({page})=>{
  await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=s.run.supplier.offers[0].price;s.run.purchaseCart=[{productId:'water',quantity:2}];localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
- const before=await save(page);await expect(page.getByRole('region',{name:'貨架',exact:true})).toBeVisible();await openCart(page);
+ const before=await save(page);await openMorningSettings(page);await expect(page.getByRole('region',{name:'貨架',exact:true})).toBeVisible();await closeMorningSettings(page);expect(await save(page)).toEqual(before);await openCart(page);
  await expect(page.getByTestId('order-budget')).toHaveClass(/over/);await expect(page.getByTestId('purchase-preview')).toContainText('0 / 2 件｜扣款 物資券 0');
  await expect(page.getByRole('button',{name:'確認訂購',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'確認訂購',exact:true})).toHaveClass(/purchase-blocked/);await page.getByRole('button',{name:'確認訂購',exact:true}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
  await page.getByRole('button',{name:'確認訂購',exact:true}).evaluate((b:HTMLButtonElement)=>b.click());expect(await save(page)).toEqual(before);

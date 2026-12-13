@@ -3,3 +3,6 @@
 .game-shell:has(.market-radio){justify-content:center}.market-radio{margin-block:auto;width:100%;box-sizing:border-box}
 
 .terminal .shop-tools .market-button{align-items:flex-end;justify-content:center}.terminal .market-button svg{margin-bottom:-3px}.terminal .market-button>span:not(.market-alert){line-height:1.15;padding-bottom:1px}.market-dialog{height:auto;min-height:0;margin:auto;scrollbar-width:none}.market-dialog::-webkit-scrollbar{display:none}.market-next{border-top:1px solid #65796e;margin-top:10px;padding-top:8px}.market-next h3{font-size:1rem;color:#e7c68c;margin:0 0 4px}.market-news.preview-news{background:#504d3c;border-color:#9f9672}.market-dialog .market-news{margin:6px 0}.market-dialog .action{margin-top:8px}
+
+/* A modal must size against its own content, never the procurement flex/grid. */
+.market-dialog[open]{position:fixed;inset:0;margin:auto;display:block;height:fit-content;min-height:0;max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-width:none}.market-dialog h2{margin:0 0 8px}.market-dialog .market-content{font-size:.9rem}.market-dialog .market-content p{margin:4px 0;line-height:1.4}

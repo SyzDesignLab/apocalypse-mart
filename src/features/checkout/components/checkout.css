@@ -42,3 +42,6 @@
 .day-screen .bag-anchor{width:clamp(35px,20%,70px)}.day-screen .bag-anchor>.cart-item{width:100%;max-width:none;flex:1}.day-screen .dialogue-stack .speech{width:100%;box-sizing:border-box;margin-inline:0}.day-screen .customer-portrait{max-height:none}.day-screen .customer-scene{flex-shrink:0}.day-screen .register-display .paper-bag-button{min-width:0;padding:2px}.bag-anchor .bag-contents{box-sizing:border-box}.day-screen .register{overflow:visible}
 
 .bag-anchor .bag-contents{width:174px}.bag-anchor .bag-contents>div{max-height:140px;gap:5px}.bag-contents .product-icon,.bag-contents svg{width:46px;height:52px}.bag-contents>div>span{padding:7px}.bag-contents .action{width:auto;min-height:25px;padding:3px 8px;font-size:.7rem;margin:4px auto 0}.bag-anchor .bag-contents .bag-remove{width:19px;height:19px;z-index:2}@media(max-width:360px){.bag-anchor .bag-contents{width:150px}}
+
+/* Portrait is a minimum frame, not a fixed height: long customer requests must not push interactive shelves over the footer. */
+.game-shell:has(>.day-screen){container-type:inline-size}.day-screen{aspect-ratio:auto;height:auto;min-height:calc(100cqw * 16 / 9);overflow:visible}.day-screen>.checkout-panel{flex:1 0 auto;min-height:0;overflow:visible}.day-screen .customer-scene{flex:1 0 275px;min-height:275px;height:auto}.game-shell:has(>.day-screen)>footer{flex:none}
