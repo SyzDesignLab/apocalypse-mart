@@ -91,3 +91,7 @@ PR #8 HEAD 16bf3e208a31adc621d8c0cbceb2f154a4de54f9：PR CI 48997320625、push C
 使用者已於 2026-12-13 授權恢復既有 GitHub Pages 公開開發測試站的自動更新。受信任的 dev/**、main push（或同分支手動 workflow_dispatch）在 CI 全通過後部署同一份已測 dist，核對公開 HTML 與 build-info.json 的 commit；PR 事件只測試不部署。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 是公開開發預覽，非正式發布。未核對版本不得交付人工驗收；有問題在原 PR 修正；確認無阻擋問題後由使用者手動 Merge。正式遊戲發布、其他公開網站或渠道仍需另行明確授權。不得提交秘密或私人資料。
 
 本次仍在 DEV-03.3、PR #8，GDD V1.1（7/15）。前版 5e6602f002ce76b4fc14563e41bbc34fc5f7f201 的 push 48998403623 與 PR 48998407865 均 completed/success，無部署（當時停用）。本次修改 .github/workflows/dev00-build.yml 與 AGENTS、README、RELEASE、TEST_PLAN、SECURITY_PRIVACY、ARCHITECTURE、DECISIONS、HANDOFF、TEST_CHECKLIST、CHANGELOG、GDD 文件：恢復歷史已使用的 Pages upload/deploy/公開 commit 核對，保留現行 lint/typecheck/npm test/build/lockfile；不改採購核心、存檔 V6、商品價格或依賴。啟動方式見 README。最新提交 CI 與 Pages 尚待實際核對；不得宣稱已上線或完成驗收。核對後交使用者免下載驗收，通過後自行 Merge #8；才可進 DEV-04。既有舊存檔負債不歸零；測試新採購請用新遊戲並避免覆蓋想保留的舊進度。
+## DEV-03.3｜選購與付款分離、窄版修正（最新使用者決策）
+選購頁及購物車增加商品均不限制金額（含零元及負債時的未付款選購）；+5 只受剩餘供應量限制，貨架種類預留限制及售完禁按維持。超額時下訂總額紅字，但不因金額阻止選購或跳漂浮警告。只有購物車按確認進貨才檢查資金，超額整筆拒絕、紅色金額不足漂浮、不扣款不入貨架不減供應不清空。此決策取代所有舊版按可負擔數量限制選購的規則，不恢復任何透支。窄版按鈕須留在卡片內，必要時移除按鈕換行，商品列表可改一欄。其他遊戲規則與 V6 不變。
+
+PR #8 前版 fe4ac58312145bd4243ff66eca888410f55cfe82，CI 48999045584：112 passed、lint/typecheck/build、Pages 與精確 commit 核對成功。使用者本次實測確認選購金額仍受限，不符合最新要求，並回報窄版按鈕溢出。原 PR 轉 Draft，修改 domain/purchaseCart.ts 移除選購資金限制；ProcurementPanel.tsx 更新說明與批次標示；procurement.css 使用 panel container query、可縮欄與換行；測試更新舊限制預期及新增窄版案例，預計114項；同步正式文件。保留供應/貨架限制、整筆成交防護、存檔V6、無新依賴。啟動 README；最新 CI 及 Pages 未驗證，完成後才提供人工驗收；使用者手動 Merge，下一批 DEV-04。

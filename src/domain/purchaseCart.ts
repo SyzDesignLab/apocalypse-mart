@@ -12,9 +12,8 @@ export function selectionPlan(run:CartRun,id:string,delta=1):{added:number;warni
  if(kinds.size>capacity(run.inventory.level))return {added:0,warning:'貨架格不足'};
  const selected=run.purchaseCart.find(l=>l.productId===id)?.quantity??0;
  const desired=Math.max(0,Math.min(delta,offer.remaining-selected));
- const affordable=Math.max(0,Math.floor((run.money-orderAmount(run))/offer.price));
- const added=Math.min(desired,affordable);
- return {added,warning:added<desired?'金額不足':null};
+ // Selection is not a transaction. Only stock and shelf capacity limit it.
+ return {added:desired,warning:null};
 }
 export function selectionBlock(run:CartRun,id:string,delta=1):string|null {
  const plan=selectionPlan(run,id,delta);

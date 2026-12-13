@@ -49,10 +49,11 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   expect(second.run.inventory).toEqual(exhausted.run.inventory); expect(second.run.money).toBe(exhausted.run.money);
   await expect(buy(page,'瓶裝水')).toBeEnabled(); await resume(page); expect(await save(page)).toEqual(second);
 });
-test('zero cash blocks all paid selections and leaves save unchanged',async({page})=>{
+test('zero cash permits selection but blocks confirmation without changing stock or money',async({page})=>{
  await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=0;localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
- const before=await save(page);await buy(page,'瓶裝水',5).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
- await buy(page,'罐裝茶').click();expect(await save(page)).toEqual(before);await openCart(page);await expect(page.getByRole('button',{name:'確認進貨'})).toBeDisabled();
+ const before=await save(page);await buy(page,'瓶裝水',5).click();await buy(page,'罐裝茶').click();
+ const selected=await save(page);expect(selected.run.purchaseCart.length).toBe(2);expect(selected.run.money).toBe(0);expect(selected.run.inventory).toEqual(before.run.inventory);expect(selected.run.supplier).toEqual(before.run.supplier);
+ await expect(page.getByTestId('floating-warning')).toHaveCount(0);await openCart(page);const button=page.getByRole('button',{name:'確認進貨'});await expect(button).toBeEnabled();await button.click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(selected);
 });
 test('purchase write failure leaves all fields unchanged', async ({page}) => {
   await start(page); await buy(page,'瓶裝水').click(); await openCart(page); const before=await save(page);
@@ -118,16 +119,15 @@ test('cart persists, edits and previews without charging until confirmation',asy
  expect(after.run.money).toBe(before.run.money-price);expect(after.run.purchaseCart).toEqual([]);expect(after.run.inventory.items[0].quantity).toBe(1);
  await expect(page.getByRole('button',{name:'確認進貨'})).toBeDisabled();
 });
-test('batch adds only affordable quantity, warns and exact cash is allowed',async({page})=>{
+test('batch selection ignores budget, cart rejects all until reduced to exact cash',async({page})=>{
  await start(page);const original=await save(page);const price=original.run.supplier.offers[0].price;
- await page.evaluate(({key,price})=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=price*3;localStorage.setItem(key,JSON.stringify(s));},{key,price});await resume(page);
- const before=await save(page);await buy(page,'瓶裝水',5).click();
- const full=await save(page);expect(full.run.purchaseCart).toEqual([{productId:'water',quantity:3}]);expect(full.run.money).toBe(before.run.money);expect(full.run.inventory).toEqual(before.run.inventory);expect(full.run.supplier).toEqual(before.run.supplier);
- if(before.run.supplier.offers[0].remaining>3)await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();
- await buy(page,'罐裝茶').click();expect(await save(page)).toEqual(full);
- await openCart(page);if(before.run.supplier.offers[0].remaining>3){await page.getByRole('button',{name:'water 增加'}).click();expect(await save(page)).toEqual(full);}
- await page.getByRole('button',{name:'確認進貨'}).click();const after=await save(page);
- expect(after.run.money).toBe(0);expect(after.run.inventory.items[0].quantity).toBe(3);expect(after.run.purchaseCart).toEqual([]);
+ await page.evaluate(({key,price})=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=price*2;localStorage.setItem(key,JSON.stringify(s));},{key,price});await resume(page);
+ const before=await save(page);await buy(page,'瓶裝水',5).click();const quantity=Math.min(5,before.run.supplier.offers[0].remaining);
+ const selected=await save(page);expect(selected.run.purchaseCart).toEqual([{productId:'water',quantity}]);expect(selected.run.money).toBe(before.run.money);expect(selected.run.inventory).toEqual(before.run.inventory);expect(selected.run.supplier).toEqual(before.run.supplier);
+ await expect(page.getByTestId('order-budget')).toHaveClass(/over/);await expect(page.getByTestId('floating-warning')).toHaveCount(0);
+ await openCart(page);await page.getByRole('button',{name:'確認進貨'}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(selected);
+ for(let i=quantity;i>2;i--)await page.getByRole('button',{name:'water 減少'}).click();
+ await page.getByRole('button',{name:'確認進貨'}).click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.items[0].quantity).toBe(2);expect(after.run.purchaseCart).toEqual([]);
 });
 test('unconfirmed cart must be explicitly discarded before opening shop',async({page})=>{
  await start(page);await buy(page,'瓶裝水').click();const before=await save(page);
@@ -144,14 +144,13 @@ test('cart cannot exceed supply and invalid saved cart is preserved',async({page
  const invalid=await save(page);await page.reload();await expect(page.getByRole('button',{name:'繼續遊戲'})).toBeDisabled();expect(await save(page)).toEqual(invalid);
 });
 
-test('order amount, reserved stock, ordered ratio and insufficient funds warning',async({page})=>{
+test('order amount turns red while selection and cart increment stay available',async({page})=>{
  await start(page);const original=await save(page);const price=original.run.supplier.offers[0].price;
  await page.evaluate(({key,price})=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=price;localStorage.setItem(key,JSON.stringify(s));},{key,price});await resume(page);
- const before=await save(page);const offer=before.run.supplier.offers[0];await buy(page,'瓶裝水').click();const selected=await save(page);
- await buy(page,'瓶裝水').click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(selected);
- await expect(page.getByTestId('order-budget')).toContainText('$'+price+' / $'+price);await expect(page.getByTestId('order-budget')).not.toHaveClass(/over/);
- await expect(page.getByTestId('offer-water').getByTestId('remaining')).toHaveText(String(offer.remaining-1));
- await openCart(page);await expect(page.getByTestId('ordered-stock')).toHaveText('1 / '+offer.remaining);
+ const before=await save(page);const offer=before.run.supplier.offers[0];await buy(page,'瓶裝水').click();await buy(page,'瓶裝水').click();
+ await expect(page.getByTestId('order-budget')).toContainText('$'+price*2+' / $'+price);await expect(page.getByTestId('order-budget')).toHaveClass(/over/);
+ await expect(page.getByTestId('offer-water').getByTestId('remaining')).toHaveText(String(offer.remaining-2));
+ await openCart(page);await page.getByRole('button',{name:'water 增加'}).click();await expect(page.getByTestId('ordered-stock')).toHaveText('3 / '+offer.remaining);
  await page.getByRole('button',{name:'water 移除'}).click();await page.getByRole('button',{name:'繼續選購'}).click();await expect(page.getByTestId('offer-water').getByTestId('remaining')).toHaveText(String(offer.remaining));expect(await save(page)).toEqual(before);
 });
 test('reserved warehouse kinds prevent excess selection but allow stacking and release on removal',async({page})=>{
@@ -190,7 +189,7 @@ test('sold out style for reserved and purchased supply, removal restores style',
 });
 test('red floating warning anchors at mouse click, fades and disappears without modal',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=1;localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
- const button=buy(page,'瓶裝水');await button.scrollIntoViewIfNeeded();const rect=await button.boundingBox();expect(rect).not.toBeNull();
+ await buy(page,'瓶裝水').click();await openCart(page);const button=page.getByRole('button',{name:'確認進貨',exact:true});await button.scrollIntoViewIfNeeded();const rect=await button.boundingBox();expect(rect).not.toBeNull();
  const x=rect!.x+rect!.width/2,y=rect!.y+rect!.height/2;await page.mouse.click(x,y);
  const warning=page.getByTestId('floating-warning').filter({hasText:'金額不足'});await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');
  const anchor=await warning.evaluate(el=>({x:parseFloat((el as HTMLElement).style.left),y:parseFloat((el as HTMLElement).style.top)}));
@@ -208,20 +207,18 @@ test('legacy unaffordable cart stays untouched until reduced; shelf terminology'
  await page.getByRole('button',{name:'water 減少'}).click();await expect(page.getByRole('button',{name:'確認進貨',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'確認進貨',exact:true})).not.toHaveClass(/purchase-blocked/);await page.getByRole('button',{name:'確認進貨'}).click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.items[0].quantity).toBe(1);expect(after.run.purchaseCart).toEqual([]);
 });
 
-test('domain: five requested, three affordable, warning and no cash mutation',()=>{
+test('domain: five requested, three affordable, select all five and refuse transaction',()=>{
  const run=newGame(undefined,42).run;const offer=run.supplier.offers[0]!;
- const fixture={...run,money:offer.price*3,supplier:{...run.supplier,offers:run.supplier.offers.map(o=>o.productId===offer.productId?{...o,remaining:5}:o)}};
- expect(selectionPlan(fixture,offer.productId,5)).toEqual({added:3,warning:'金額不足'});
- const chosen=editPurchaseCart(fixture,offer.productId,5);expect(chosen.money).toBe(fixture.money);expect(chosen.purchaseCart).toEqual([{productId:offer.productId,quantity:3}]);
- expect(selectionPlan(chosen,offer.productId,1)).toEqual({added:0,warning:'金額不足'});
- const over={...chosen,money:offer.price*2};const result=previewPurchase(over);expect(result.run).toBe(over);expect(result.spent).toBe(0);expect(result.bought).toBe(0);expect(result.warnings).toContain('金額不足');
+ const fixture={...run,money:offer.price*3,supplier:{...run.supplier,offers:run.supplier.offers.map(o=>o.productId===offer.productId?{...o,remaining:6}:o)}};
+ expect(selectionPlan(fixture,offer.productId,5)).toEqual({added:5,warning:null});
+ const chosen=editPurchaseCart(fixture,offer.productId,5);expect(chosen.money).toBe(fixture.money);expect(chosen.purchaseCart).toEqual([{productId:offer.productId,quantity:5}]);
+ expect(selectionPlan(chosen,offer.productId,1)).toEqual({added:1,warning:null});
+ const result=previewPurchase(chosen);expect(result.run).toBe(chosen);expect(result.spent).toBe(0);expect(result.bought).toBe(0);expect(result.warnings).toContain('金額不足');
 });
-test('negative cash remains visible, cannot add or confirm an existing cart',async({page})=>{
+test('negative cash permits planning but cannot confirm an order',async({page})=>{
  await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=-5;s.run.purchaseCart=[{productId:'water',quantity:1}];localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
- const before=await save(page);await expect(page.getByTestId('order-budget')).toHaveClass(/over/);
- await buy(page,'罐裝茶').click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(before);
- await openCart(page);await expect(page.getByRole('button',{name:'確認進貨',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'確認進貨',exact:true})).toHaveClass(/purchase-blocked/);await page.getByRole('button',{name:'確認進貨',exact:true}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
- await page.getByRole('button',{name:'water 移除'}).click();await expect(page.getByTestId('order-budget')).toHaveClass(/over/);expect((await save(page)).run.money).toBe(-5);
+ await buy(page,'罐裝茶').click();const before=await save(page);expect(before.run.purchaseCart.length).toBe(2);await expect(page.getByTestId('order-budget')).toHaveClass(/over/);
+ await openCart(page);await page.getByRole('button',{name:'確認進貨'}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(before);
 });
 test('multi-product over-budget checkout rejects every line and can settle after removing a line',async({page})=>{
  await start(page);
@@ -244,4 +241,17 @@ test('multi-product over-budget checkout rejects every line and can settle after
  const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.items).toEqual([{productId:'water',quantity:1,totalCost:before.run.money}]);expect(after.run.purchaseCart).toEqual([]);
  expect(after.run.supplier.offers.find((o:{productId:string})=>o.productId==='tea')).toEqual(before.run.supplier.offers.find((o:{productId:string})=>o.productId==='tea'));
  await resume(page);expect(await save(page)).toEqual(after);
+});
+
+test('narrow procurement cart controls remain inside their cards and usable',async({page})=>{
+ await start(page);await buy(page,'瓶裝水').click();await buy(page,'罐裝茶').click();await openCart(page);
+ for(const width of [390,320,240,220]){
+  await page.setViewportSize({width,height:850});
+  const card=page.getByTestId('purchase-line-water');
+  await expect(card).toBeVisible();
+  expect(await card.evaluate(el=>{const r=el.getBoundingClientRect();return Array.from(el.querySelectorAll('button')).every(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1;});})).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ }
+ await page.getByRole('button',{name:'water 增加'}).click();await expect(page.getByTestId('purchase-line-water').getByTestId('selected-quantity')).toHaveText('2');
+ await page.getByRole('button',{name:'water 減少'}).click();await page.getByRole('button',{name:'tea 移除'}).click();await expect(page.getByTestId('purchase-line-tea')).toHaveCount(0);
 });
