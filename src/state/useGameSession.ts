@@ -4,7 +4,8 @@ import {build,type BuildAction} from '../domain/construction';
 import {buyHotWater,brew,sendPrepared} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
-import { changeCart, settle, cashPenalty, type SaleMode } from '../domain/checkout';
+import {buyPaperBags} from '../domain/bags';
+import { changeCart, packItem, canOfferPartial, settle, cashPenalty, type SaleMode } from '../domain/checkout';
 import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
@@ -91,15 +92,18 @@ export function useGameSession() {
     const run=toggleDefensePause(previous.save.run);
     if(run!==previous.save.run)commit({...previous.save,run});
   }
-  function scan(id:string,add:boolean) {
+  function buyBags(){const previous=current.current;if(previous.kind!=='valid')return;const result=buyPaperBags(previous.save.run);if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;setBuildNotice(result.reason);}
+  function pack(index:number){const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;const run=packItem(previous.save.run,index);if(run!==previous.save.run)commit({...previous.save,run});}
+  function scan(id:string,add:boolean,position?:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
-    const run=changeCart(previous.save.run,id,add);
+    const run=changeCart(previous.save.run,id,add,position);
     if(run!==previous.save.run && commit({...previous.save,run}))setNotice('');
   }
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
+    if(mode==='substitute'||mode==='partial'&&!canOfferPartial(previous.save.run.trading))return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
     if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
@@ -123,5 +127,5 @@ export function useGameSession() {
     commit({...previous.save,run:next});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }
