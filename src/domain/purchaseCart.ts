@@ -41,7 +41,7 @@ export function editPurchaseCart<T extends CartRun>(run:T,id:string,delta:number
 export function previewPurchase(run:CartRun){
  const requested=run.purchaseCart.reduce((n,l)=>n+l.quantity,0);
  const warnings:string[]=[];
- if(requested&&orderAmount(run)>run.money)warnings.push('金額不足');
+ if(requested&&orderAmount(run)>run.money)warnings.push('物資券不足');
  if(reservedKinds(run).size>reservedCapacity(run))warnings.push('貨架格不足');
  if(run.finished||run.phase!=='morning'||run.radioPending)warnings.push('目前不可採購');
  for(const l of run.purchaseCart)if(l.quantity>(offerOf(run,l.productId)?.remaining??0))warnings.push('供應量不足');

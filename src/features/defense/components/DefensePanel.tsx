@@ -103,7 +103,7 @@ export function DefensePanel({run,onDefense,onPause}:Props){
  <p className="small" data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
  {kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className="defense-cart"><h3>待購買設備（{cart.length} 件）</h3>
- <p className={cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂金額 <Voucher amount={cost}/> / 持有 <Voucher amount={run.money}/></p>
+ <p className={cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂物資券 <Voucher amount={cost}/> / 持有 <Voucher amount={run.money}/></p>
  <button type="button" className={'action primary'+(!canBuy&&cart.length?' purchase-blocked':'')} disabled={blocked||!cart.length} onClick={e=>{if(!canBuy){floating.show(e,[preview.reason]);setNotice(preview.reason);return;}if(execute({kind:'purchase',orders:cart})){setCart([]);setKind(null);}}}>確認購買防禦設備</button>
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div><p aria-live="polite" data-testid="defense-notice">{notice}</p>

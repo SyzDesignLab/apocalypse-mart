@@ -12,7 +12,7 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
   if(run.phase!=='morning')return {run,reason:'僅清晨可購買貨架'};
   const slots=inventoryCapacity(run.inventory);
   if(slots>=maxShelfSlots)return {run,reason:'已達貨架容量上限'};
-  if(run.money<shelfPrice)return {run,reason:'金額不足'};
+  if(run.money<shelfPrice)return {run,reason:'物資券不足'};
   if(!Number.isSafeInteger(state.upgrades+shelfPrice))return {run,reason:'支出超出範圍'};
   return {run:{...run,inventory:{...run.inventory,shelfSlots:slots+1},money:run.money-shelfPrice,construction:{...state,upgrades:state.upgrades+shelfPrice}},reason:'已購買貨架，容量增加一格，支出 物資券 '+shelfPrice};
  }
@@ -21,7 +21,7 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
   const level=action.target==='yard'?state.yardLevel:state.gateLevel;
   const price=upgradePrice(action.target,level);
   if(level>=c.maxLevel||price===undefined)return {run,reason:'已達最高等級'};
-  if(run.money<price)return {run,reason:'金額不足'};
+  if(run.money<price)return {run,reason:'物資券不足'};
   if(!Number.isSafeInteger(state.upgrades+price))return {run,reason:'支出超出範圍'};
   const next={...state,upgrades:state.upgrades+price};
   if(action.target==='gate'){next.gateLevel=level+1;next.gateHp+=gateMax(level+1)-gateMax(level);}
@@ -35,7 +35,7 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
  if(action.points!=='full'&&(!Number.isSafeInteger(action.points)||action.points<=0))return {run,reason:'維修數量不合法'};
  const affordable=Math.max(0,Math.floor(run.money/c.repairPerPoint));
  const points=action.points==='full'?(affordable>=missing?missing:0):Math.min(missing,action.points,affordable);
- if(points<=0)return {run,reason:'金額不足'};
+ if(points<=0)return {run,reason:'物資券不足'};
  const price=points*c.repairPerPoint;
  if(!Number.isSafeInteger(state.repairs+price))return {run,reason:'支出超出範圍'};
  return {run:{...run,money:run.money-price,construction:{...state,...(action.target==='store'?{storeHp:hp+points}:{gateHp:hp+points}),repairs:state.repairs+price}},reason:'修復 '+points+' 點，支出 物資券 '+price};

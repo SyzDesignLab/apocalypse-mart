@@ -6,7 +6,7 @@ export type ProcessingState={ownedSince:number;preparedCost:number};
 type Result={run:Run;reason:string};
 export function buyHotWater(run:Run):Result{
  if(run.finished||run.phase!=='morning'||run.processing)return {run,reason:'目前不可購買設備'};
- if(run.money<c.price)return {run,reason:'金額不足'};
+ if(run.money<c.price)return {run,reason:'物資券不足'};
  return {run:{...run,money:run.money-c.price,processing:{ownedSince:run.day,preparedCost:0}},reason:'已購買熱水機，次日起接收沖泡訂單'};
 }
 export function brew(run:Run):Result{

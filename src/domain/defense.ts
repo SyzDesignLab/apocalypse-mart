@@ -62,10 +62,10 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
    if(!s)return reject('設備不存在');
    if(!slotValid(o.slot,yardLevel)||occupied.has(o.slot))return reject('前院格位不足或已占用');
    occupied.add(o.slot);cost+=s.price;
-   if(!int(cost))return reject('金額超出範圍');
+   if(!int(cost))return reject('物資券超出範圍');
    added.push({slot:o.slot,type:s.type,level:1,hp:s.maxHp[0]!,paidCost:s.price});
   }
-  if(money<cost)return reject('金額不足');
+  if(money<cost)return reject('物資券不足');
   return apply([...board.units,...added],money-cost,board.purchased+cost);
  }
  if(action.kind==='enhance'){

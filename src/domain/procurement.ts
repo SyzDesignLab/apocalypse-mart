@@ -27,7 +27,7 @@ export function purchaseBlockReason(run: PurchasingRun, productId: string): stri
   const offer = run.supplier.offers.find(o => o.productId === productId);
   if (!productById(productId) || !offer || run.supplier.day !== run.day) return '商品無法採購';
   if (offer.remaining <= 0) return '今日已售完';
-  if (run.money < offer.price) return '金額不足';
+  if (run.money < offer.price) return '物資券不足';
   const item = run.inventory.items.find(i => i.productId === productId);
   if (!item && run.inventory.items.length >= inventoryCapacity(run.inventory)) return '貨架種類已滿';
   if (!Number.isSafeInteger(run.money - offer.price) || (item && (!Number.isSafeInteger(item.quantity + 1) || !Number.isSafeInteger(item.totalCost + offer.price)))) return '數值超出可儲存範圍';

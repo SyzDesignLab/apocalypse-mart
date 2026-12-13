@@ -19,7 +19,7 @@ export function ConstructionPanel({run,notice,onConstruct}:{run:Run;notice:strin
  {rows.map(row=>{const price=upgradePrice(row.target,row.level);const missing=(row.max??0)-(row.hp??0);return <div key={row.target} className="construction-item">
  <h3>{row.name} Lv.{row.level}</h3><p>{row.detail}</p>
  {row.hp!==undefined&&<><p data-testid={row.target+'-hp'}>耐久 {row.hp} / {row.max}</p><progress value={row.hp} max={row.max} aria-label={row.name+'耐久'}/></>}
- {allowed&&price!==undefined&&<button type="button" className={'action'+(run.money<price?' purchase-blocked':'')} onClick={e=>{if(run.money<price){floating.show(e,['金額不足']);return;}onConstruct({kind:'upgrade',target:row.target});}}>升級{row.name} <Voucher amount={price}/></button>}
+ {allowed&&price!==undefined&&<button type="button" className={'action'+(run.money<price?' purchase-blocked':'')} onClick={e=>{if(run.money<price){floating.show(e,['物資券不足']);return;}onConstruct({kind:'upgrade',target:row.target});}}>升級{row.name} <Voucher amount={price}/></button>}
  {price===undefined&&<p className="small">已達最高等級</p>}
  {allowed&&row.target!=='yard'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:row.target as 'store'|'gate',points:'full'})}>完整維修{row.name} <Voucher amount={missing}/></button></div>}
  </div>;})}
