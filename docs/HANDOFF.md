@@ -276,3 +276,5 @@ PR17已合併main e965c83，main CI49161524759 success，313基準。使用者�
 DEV-08.5實作7d1e390：SessionScreen/ProcurementPanel移除清晨四入口；MarketButton包裹圖文；global scrollbar隱藏；CheckoutPanel袋單排及滑動；ProcessingPanel左右撕裂；收據保留右距。回歸依實際黃昏及採購商品資訊改路徑、維持存檔與規則斷言。待CI與部署。
 
 DEV-08.5：ff3914c調整既有UI回歸至黃昏及採購卡；新增ui-polish.spec三案×2、WebKit三案，預計322項。全域scrollbar強制隱藏舊thin樣式、測試右側票券距及袋內橫滑，不變更V11。最新CI/部署待核對。
+
+DEV-08.5：ff3914c push49164211423 313/313，Pages精確核對成功；b5acc41 push49164353957 319/322，新增清單間距案例三瀏覽器量測在receipt-rise動畫未完成時造成間距/按鍵位置誤判。修正為等待動畫finished再檢查原門檻，不放寬斷言；全量重跑。使用者最新要求每次回報附可複製交接指令，永久HANDOFF仍持續更新。

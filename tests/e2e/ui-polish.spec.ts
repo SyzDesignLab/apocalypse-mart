@@ -35,6 +35,8 @@ test('receipt voucher safety margin and native scroll on short mobile viewport',
  await page.setViewportSize({width:390,height:520});const g=newGame(undefined,42);const purchaseCart=g.run.supplier.offers.slice(0,10).map(o=>({productId:o.productId,quantity:1}));
  await load(page,{...g,run:{...g.run,money:1000,purchaseCart}});await button(page,'確認訂購').click();const receipt=page.getByRole('dialog',{name:'進貨清單'});await expect(receipt).not.toHaveClass(/unboxing/);
  const list=receipt.getByTestId('receipt-lines');await expect(list).toBeVisible();await expect(list).toHaveCSS('scrollbar-width','none');
+ // Measure the final receipt rather than intermediate scale/translate frames.
+ await receipt.locator('.receipt-paper').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
  expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
  const footer=(await button(page,'繼續購物').boundingBox())!;
  expect(await list.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('.voucher-amount')].every(v=>r.right-v.getBoundingClientRect().right>=10);})).toBe(true);
