@@ -5,7 +5,7 @@ import './processing.css';
 export type ProcessingAction='buy'|'brew'|'send';
 export function ProcessingPanel({run,notice,onProcess}:{run:Run;notice:string;onProcess:(a:ProcessingAction)=>void}){
  const p=run.processing;
- if(run.phase==='morning')return <section className="panel processing-panel" aria-label="加工設備"><h2>加工設備｜熱水機</h2><p>{p?'已購買｜次日起可接沖泡訂單':'原型設備 $'+c.price+'；購買後隔日起可接沖泡訂單'}</p>{!p&&<button className="action" onClick={()=>onProcess('buy')}>購買熱水機 {'$'+c.price}</button>}<p role="status">{notice}</p></section>;
+ if(run.phase==='morning')return <section className="panel processing-panel" aria-label="加工設備"><h2>加工設備｜熱水機</h2><p>{p?'已購買｜次日起可接沖泡訂單':'原型設備 $'+c.price+'；購買後隔日起可接沖泡訂單'}</p>{!p&&<button className="action" onClick={()=>onProcess('buy')}>購買熱水機 {'$'+c.price}</button>}<p aria-live="polite">{notice}</p></section>;
  if(!p)return null;
  const requested=currentOrder(run.trading)?.needs.some(n=>n.kind==='product'&&n.value===c.outputId);
  const ready=p.preparedCost>0;

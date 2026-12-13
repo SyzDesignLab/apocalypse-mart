@@ -80,7 +80,7 @@ test('v2 migration preserves inventory, supplier and money',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const v3=await save(page);const legacy={...v3,version:2,run:{...v3.run}};delete legacy.run.trading;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});await resume(page);
- const after=await save(page);expect(after.version).toBe(8);expect(after.run.inventory).toEqual(v3.run.inventory);
+ const after=await save(page);expect(after.version).toBe(9);expect(after.run.inventory).toEqual(v3.run.inventory);
  expect(after.run.supplier).toEqual(v3.run.supplier);expect(after.run.money).toBe(v3.run.money);expect(after.run.trading).toEqual(generateTradingDay(v3.run.seed,1));
 });
 test('corrupt cart cannot be resumed or overwritten silently',async({page})=>{
@@ -160,7 +160,7 @@ test('v4 legacy wrong receipt retains earned historical balance on migration',as
  await page.getByRole('button',{name:'確認結帳'}).click();const current=await save(page);
  delete current.run.trading.orderModel;current.run.trading.orderIds=generateTradingDay(current.run.seed,1).orderIds;const legacy={...current,version:4,run:{...current.run,money:before.run.money+16,trading:{...current.run.trading,receipts:[{...current.run.trading.receipts[0],mode:'wrong',subtotal:16}]}}};delete legacy.run.purchaseCart;
  await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
- await resume(page);const migrated=await save(page);expect(migrated.version).toBe(8);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
+ await resume(page);const migrated=await save(page);expect(migrated.version).toBe(9);expect(migrated.run.money).toBe(legacy.run.money);expect(migrated.run.trading.receipts).toEqual(legacy.run.trading.receipts);
 });
 
 test('customer stays after sale, reload restores response and acknowledgement never charges twice',async({page})=>{

@@ -65,7 +65,7 @@ test('morning news survives reload and applies exactly on next day, then expires
 test('V7 migration preserves current day and starts next day without retroactive news',async({page})=>{
  await start(page);const old=await save(page);old.version=7;delete old.run.market;old.run.trading=generateTradingDay(old.run.seed,1);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
- expect(await save(page)).toEqual({...old,version:8});await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
+ expect(await save(page)).toEqual({...old,version:9});await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
  await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.notices[0].effectiveDay).toBe(3);
  expect(second.run.supplier).toEqual(generateSupplier(old.run.seed,2));await expect(page.getByTestId('market-announcement')).toContainText('第 3 日生效');
 });
@@ -110,9 +110,9 @@ test('old V8 market day retains original orders and receipt validation after rev
  const seed=Array.from({length:100},(_,i)=>i).find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
  const first=newGame(undefined,seed);const day=close(first.run);
  const event=activeEvent(day.market!.notices,2);
- const old={...first,run:{...day,trading:generateTradingDay(seed,2,event)}};
+ const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
  await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
- expect(await save(page)).toEqual(old);
+ expect(await save(page)).toEqual({...old,version:9});
  await button(page,'開始營業').click();await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
  page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
