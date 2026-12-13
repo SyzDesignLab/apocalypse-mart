@@ -53,13 +53,16 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
   if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3)return false;
   const base=generateTradingDay(v.seed,v.day,event,t.orderModel===3?3:t.orderModel===2?2:1);
-  const expected=t.bagOrders===undefined?base:withBagOrders(base,v.seed);
+  if(t.bagModel!==undefined&&t.bagModel!==2)return false;
+  const expected=t.bagOrders===undefined?base:withBagOrders(base,v.seed,t.bagModel===2?2:1);
+  if(t.bagModel===2&&t.bagOrders===undefined)return false;
   if(t.bagOrders!==undefined&&(!expected.bagOrders||JSON.stringify(t.bagOrders)!==JSON.stringify(expected.bagOrders)))return false;
   if(JSON.stringify(t.orderIds)!==JSON.stringify(expected.orderIds)||Object.keys(t.prices).length!==products.length||!products.every(p=>t.prices && (t.prices as Record<string,unknown>)[p.id]===expected.prices[p.id]))return false;
   if(t.index<0||t.index>expected.orderIds.length||t.receipts.length!==t.index||t.cart.length>gameConfig.checkoutCartLimit)return false;
   if(t.closed!==(v.phase!=='morning'&&v.phase!=='day')||(!t.closed&&t.index===expected.orderIds.length))return false;
   if(v.phase==='morning'&&(t.index!==0||t.cart.length!==0)||v.phase!=='day'&&t.cart.length!==0)return false;
   const cart=t.cart;
+  if(t.handed!==undefined&&(!Array.isArray(t.handed)||!t.handed.length||v.phase!=='day'||new Set(t.handed).size!==t.handed.length||!t.handed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length)))return false;
   const ps=(v as RunV2&{processing?:unknown}).processing;
   const bags=(v as RunV2&{bagStock?:unknown}).bagStock;
   if(t.packed!==undefined&&(!Array.isArray(t.packed)||!t.packed.length||!cart.includes(paperBagId)||v.phase!=='day'||new Set(t.packed).size!==t.packed.length||!t.packed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length&&cart[i]!==paperBagId)))return false;
