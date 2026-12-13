@@ -34,4 +34,6 @@
 
 .bag-contents{max-width:48%;left:0;bottom:100%;overflow:auto;max-height:180px}.day-screen .shelf-label>span{font-size:clamp(.48rem,2.6cqw,.69rem)}.day-screen .shelf-label>b{font-size:clamp(.52rem,3cqw,.78rem)}
 
-.day-screen .customer-scene{flex:1 0 auto;min-height:240px}.day-screen .register-display strong{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px}.day-screen .shelf-label{min-width:0}
+.day-screen .customer-scene{flex:1 0 240px;min-height:240px}.day-screen .register-display strong{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px}.day-screen .shelf-label{min-width:0}
+
+@media(max-width:360px){.day-screen{aspect-ratio:auto;min-height:0;height:auto}.day-screen>.checkout-panel{flex:none;min-height:0}.day-screen .customer-scene{flex:none;height:auto;min-height:240px}.day-screen .workbench-row{flex:none}}
