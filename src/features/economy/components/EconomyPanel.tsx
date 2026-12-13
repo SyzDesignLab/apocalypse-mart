@@ -8,7 +8,7 @@ function Statement({s,current=false}:{s:DailyStatement;current?:boolean}){
 }
 export function DebtStatus({run}:{run:Run}){
  const count=debtStreak(run.economy.history);
- return <p className={run.money<0?'finance-negative small':'muted small'} data-testid="debt-status">已結算連續負債 {count} / {gameConfig.bankruptcyDays} 日{run.money<0?'｜目前負債 $'+Math.abs(run.money):'｜目前資金非負'}</p>;
+ return <p className={run.money<0?'finance-negative small':'muted small'} data-testid="debt-status">已結算連續負債 {count} / {gameConfig.bankruptcyDays} 日{run.money<0?'｜目前負債 物資券 '+Math.abs(run.money):'｜目前資金非負'}</p>;
 }
 export function EconomyPanel({run}:{run:Run}){
  const last=run.economy.history.at(-1);
