@@ -103,7 +103,7 @@ export function useGameSession() {
   function deliver(source:'shelf'|'counter',id:string,orderIndex:number,agreed?:SaleMode|null){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
     const result=deliverGoods(previous.save.run,source,id,agreed);
-    if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true}:{})}}))return;
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}:{})}}))return;
     setNotice(result.reason??result.receipt?.rating??'');
   }
   function packShelf(id:string){
@@ -118,7 +118,7 @@ export function useGameSession() {
     if(mode==='substitute'&&!canOfferSubstitute(previous.save.run)||mode==='partial'&&(canFulfillOrder(previous.save.run)||!previous.save.run.trading.handed?.length||!canOfferPartial(handedTrading(previous.save.run.trading)))||mode==='reject'&&(canFulfillOrder(previous.save.run)||!!previous.save.run.trading.handed?.length))return;
     const result=mode==='partial'&&previous.save.run.trading.handed?.length?finishHanded(previous.save.run,mode):settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
+    if(commit({...previous.save,run:{...result.run,feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
     else setNotice('');
   }
   function acknowledgeCustomer(){
@@ -133,10 +133,11 @@ export function useGameSession() {
     if(previous.save.run.radioPending){const {radioPending:_radio,...run}=previous.save.run;commit({...previous.save,run});return;}
     if(previous.save.run.phase==='morning'&&previous.save.run.purchaseCart.length&&!window.confirm('購物車尚未確認進貨，開始營業將捨棄選購商品。確定？'))return;
     if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
+    if(previous.save.run.deploymentPending){const {deploymentPending:_pending,...run}=previous.save.run;commit({...previous.save,run});return;}
     const run=advanceRun(previous.save.run);
     if(run===previous.save.run){setError('無法推進階段，請確認目前結算資料。');return;}
     const next=previous.save.run.phase==='midnight'&&!run.finished&&run.day>previous.save.run.day?{...run,radioPending:true as const}:run;
-    commit({...previous.save,run:next});
+    commit({...previous.save,run:previous.save.run.phase==='day'&&next.phase==='dusk'?{...next,deploymentPending:true}:next});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
   return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,packShelf,deliver,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};

@@ -11,7 +11,7 @@ import { removeStock, type Inventory } from './inventory';
 export const ratings = ['非常滿意','滿意','普通','不滿意'] as const;
 export type Rating = typeof ratings[number];
 export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'bagPenalty' | 'budgetSale';
-export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number };
+export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number; bagFine?:number };
 export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3;bagOrders?:('with'|'separate'|'only'|null)[];packed?:number[];handed?:number[];bagModel?:2|3 };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay; processing?:ProcessingState;bagStock?:BagStock };
 
@@ -195,7 +195,7 @@ export function directMode(trading:TradingDay):SaleMode {
   if(order&&matchingCart(trading).length===order.needs.length&&canMatch(matchingCart(trading),order.needs,false)&&subtotal(trading)>order.budget)return 'budgetSale';
   return 'penalty';
 }
-export const cashPenalty=(receipt:Receipt)=>receipt.mode==='bagPenalty'?bagSalePrice:receipt.mode==='penalty'?receipt.cost:0;
+export const cashPenalty=(receipt:Receipt)=>receipt.mode==='bagPenalty'?(receipt.bagFine??bagSalePrice):receipt.mode==='penalty'?receipt.cost:0;
 export const budgetDiscount=(receipt:Receipt,trading:TradingDay)=>receipt.mode==='budgetSale'?subtotal({...trading,index:receipt.orderIndex},receipt.items)-receipt.subtotal:0;
 export function customerResponse(receipt:Receipt):string {
   switch(receipt.mode){
@@ -212,6 +212,16 @@ export function customerResponse(receipt:Receipt):string {
 export function reaction(receipt:Receipt):string {
   return receipt.rating==='不滿意'?customerResponse(receipt):'';
 }
+// Find a maximum exact assignment so one handed item cannot satisfy two needs.
+function missingNeeds(items:string[],needs:readonly Need[]):Need[]{
+ let best:number[]=[];
+ function visit(i:number,used:number[]){
+  if(i===items.length){if(used.length>best.length)best=used;return;}
+  visit(i+1,used);
+  for(let j=0;j<needs.length;j++)if(!used.includes(j)&&matches(items[i]!,needs[j]!,false))visit(i+1,[...used,j]);
+ }
+ visit(0,[]);return needs.filter((_,i)=>!best.includes(i));
+}
 export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt?:Receipt;reason?:string} {
   if(!activeTrading(run))return {run,reason:'目前無可處理的顧客'};
   const trading=run.trading;
@@ -225,7 +235,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   let inventory=run.inventory;
   const items=mode==='reject'?[]:[...trading.cart];
   const sold=items;
-  let cost=0;
+  let cost=0,bagFine:number|undefined;
   let prepared=run.processing;
   let bagStock=run.bagStock;
   for(const id of new Set(sold)) {
@@ -240,12 +250,33 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
     cost+=before.totalCost-(next.items.find(i=>i.productId===id)?.totalCost??0);
     inventory=next;
   }
+  if(mode==='bagPenalty'){
+    const missing=missingNeeds(items,currentOrder(trading)!.needs);
+    bagFine=0;
+    for(const need of missing){
+      if(need.kind==='product'&&need.value===paperBagId){
+        bagFine+=bagSalePrice;
+        const b=bagStock??bagsOf(run);
+        if(b.quantity>0&&!items.includes(paperBagId)){cost+=bagValue(b.quantity)-bagValue(b.quantity-1);bagStock={...b,quantity:b.quantity-1};items.push(paperBagId);}
+        continue;
+      }
+      const candidates=products.filter(p=>matches(p.id,need,false)).sort((a,b)=>a.baseCost-b.baseCost||a.id.localeCompare(b.id));
+      const stocked=candidates.find(p=>inventory.items.some(i=>i.productId===p.id&&i.quantity>0));
+      if(stocked){
+        const before=inventory.items.find(i=>i.productId===stocked.id)!;
+        const next=removeStock(inventory,stocked.id,1)!;
+        const removed=before.totalCost-(next.items.find(i=>i.productId===stocked.id)?.totalCost??0);
+        bagFine+=removed;cost+=removed;inventory=next;items.push(stocked.id);
+      }else bagFine+=candidates[0]?.baseCost??0; // prototype compensation when unavailable
+    }
+    if(!missing.length)bagFine=bagSalePrice; // wrong packaging with all requested items
+  }
   const amount=mode==='penalty'||mode==='bagPenalty'?0:mode==='budgetSale'?currentOrder(trading)!.budget:subtotal(trading,sold);
-  const penalty=mode==='bagPenalty'?bagSalePrice:mode==='penalty'?cost:0;
+  const penalty=mode==='bagPenalty'?(bagFine??bagSalePrice):mode==='penalty'?cost:0;
   const tip=0; // Tips are disabled; the receipt field remains for historical saves.
   if(!Number.isSafeInteger(run.money+amount+tip-penalty)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
   const rating:Rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-  const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost};
+  const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost,...(bagFine!==undefined?{bagFine}:{})};
   const index=trading.index+1;
   const closed=index===trading.orderIds.length;
   const {packed:_packed,handed:_handed,...clearedTrading}=trading;
