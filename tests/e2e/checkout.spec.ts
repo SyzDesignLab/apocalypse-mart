@@ -57,7 +57,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
  for(const name of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
- const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,2));
+ const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,3));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });
 test('last customer auto closes day and summary persists',async({page})=>{

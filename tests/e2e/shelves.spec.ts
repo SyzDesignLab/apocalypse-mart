@@ -50,7 +50,7 @@ test('poor shelf purchase warns, exact payment accepted, legacy shelf capacity p
  await fixture(page,old);await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 15 種');
  const before=await save(page);await button(page,'貨架 加入1件').click();const selected=await save(page);expect(selected.run.purchaseCart).toEqual([{productId:'shop-shelf',quantity:1}]);expect(selected.run.money).toBe(before.run.money);expect(selected.run.inventory).toEqual(before.run.inventory);await confirmOrder(page);
- await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(selected);
+ await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last()).toBeVisible();expect(await save(page)).toEqual(selected);
  await fixture(page,{...old,run:{...old.run,money:shelfPrice}});await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await button(page,'貨架 加入1件').click();await confirmOrder(page);
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 16 種');await expect(page.getByTestId('money')).toHaveText('物資券 0');
 });

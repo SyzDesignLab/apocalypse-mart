@@ -58,7 +58,7 @@ async function prepDay(page:Page){
 }
 test('workbench browser flow persists prepared and scanned output across refresh',async({page})=>{
  await prepDay(page);await expect(page.getByTestId('order-dialogue')).toContainText('沖泡');const before=await save(page);
- await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();for(const n of ['撕開紙蓋','撕醬包','倒醬料','撕粉包','倒粉包','熱水機出水','蓋回紙蓋'])await button(page,n).click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
+ await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');const b=(await seam.boundingBox())!;await page.mouse.move(b.x+3,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width-3,b.y+b.height/2,{steps:12});await page.mouse.up();await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toBeVisible();await expect(page.getByTestId('auto-pour')).toHaveCount(0);}await button(page,'熱水機出水').click();await button(page,'蓋回紙蓋').click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
  await resume(page);expect(await save(page)).toEqual(brewed);
  await button(page,'加工台 1').click();await button(page,'關閉加工台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
  await resume(page);expect(await save(page)).toEqual(scanned);await deliver(page);

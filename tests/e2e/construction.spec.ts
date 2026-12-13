@@ -50,7 +50,7 @@ test('UI construction, refresh, insufficient funds and saved daily cost',async({
  await start(page);await expect(page.getByTestId('yard-cell-10')).toHaveText('未解鎖');await button(page,'升級前院 物資券 150').click();
  await expect(page.getByTestId('yard-cell-10')).toHaveText('10');await expect(page.getByTestId('yard-cell-13')).toHaveText('未解鎖');
  const before=await save(page);await button(page,'升級前院 物資券 250').click();expect(await save(page)).toEqual(before);
- await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();
+ await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'})).toBeVisible();
  await resume(page);expect(await save(page)).toEqual(before);await nextDay(page);
  const next=await save(page);expect(next.run.economy.history[0].construction).toBe(150);expect(next.run.money).toBe(150);expect(next.run.construction.yardLevel).toBe(2);
  await resume(page);expect(await save(page)).toEqual(next);
@@ -97,9 +97,9 @@ test('both upgrade controls stay clickable when poor, share red floating feedbac
  const before=await save(page);
  for(const name of ['升級前院 物資券 150','升級大門 物資券 120']){
   const control=button(page,name);await expect(control).toBeEnabled();await expect(control).toHaveClass(/purchase-blocked/);await expect(control).toHaveCSS('opacity','0.55');
-  await control.click();const warning=page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last();await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');expect(await save(page)).toEqual(before);
+  await control.click();const warning=page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last();await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');expect(await save(page)).toEqual(before);
  }
- const gate=button(page,'升級大門 物資券 120');await gate.focus();await page.keyboard.press('Enter');await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
+ const gate=button(page,'升級大門 物資券 120');await gate.focus();await page.keyboard.press('Enter');await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning')).toHaveCount(0,{timeout:3000});
  await nextDay(page);const next=await save(page);expect(next.run.money).toBe(-1);expect(next.run.economy.history[0].construction).toBeUndefined();
 });

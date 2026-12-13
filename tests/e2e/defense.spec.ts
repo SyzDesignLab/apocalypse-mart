@@ -6,7 +6,7 @@ const buy=(s:DefenseContext,slots:number[],type='fixture-a')=>defenseTransaction
 const merge=(s:DefenseContext,from:number,to:number)=>defenseTransaction(s,{kind:'merge',from,to},catalog).state;
 const sell=(s:DefenseContext,slot:number)=>defenseTransaction(s,{kind:'sell',slot},catalog).state;
 test('atomic defense purchase and no overdraft',()=>{
- const s=initial(69);expect(buy(s,[1,2]).state).toBe(s);expect(buy(s,[1,2]).reason).toBe('金額不足');
+ const s=initial(69);expect(buy(s,[1,2]).state).toBe(s);expect(buy(s,[1,2]).reason).toBe('物資券不足');
  expect(buy(s,[1,1]).state).toBe(s);expect(buy(s,[1,10]).state).toBe(s);expect(buy(s,[1],'unknown').state).toBe(s);
  const exact=buy(initial(70),[1,2]).state;expect(exact.money).toBe(0);expect(exact.board.purchased).toBe(70);expect(exact.board.units).toHaveLength(2);
  expect(buy(exact,[1],'fixture-b').state).toBe(exact);expect(buy(initial(-10),[1]).state.money).toBe(-10);

@@ -35,8 +35,8 @@ test('paper bag supply uses exact vouchers and no shelf, amortized integer cost 
  const tomorrow=next(bought);expect(tomorrow.bagStock).toEqual({quantity:200,purchased:0});expect(tomorrow.economy.history[0]?.bagPurchased).toBe(10);
 });
 test('seeded paper bag requests are stable and legacy days unchanged',()=>{
- const s=third(42);expect(withBagOrders(s.run.trading,42,2)).toEqual(s.run.trading);
- const first=newGame(undefined,42);expect(first.run.trading.bagModel).toBe(2);expect(first.run.trading.bagOrders?.[0]).toBeNull();
+ const s=third(42);expect(withBagOrders(s.run.trading,42,3)).toEqual(s.run.trading);
+ const first=newGame(undefined,42);expect(first.run.trading.bagModel).toBe(3);expect(first.run.trading.bagOrders?.[0]).toBeNull();
  expect(bagFixture('only').order.needs).toEqual([{kind:'product',value:paperBagId}]);expect(bagFixture('with').order.needs.some(n=>n.value===paperBagId)).toBe(true);
 });
 test('packing is transactional, cancellation returns items, unsolicited bag free',()=>{
@@ -61,8 +61,8 @@ test('paper bag order packs on drag and reload, then delivers and charges once',
  const f=bagFixture('with');await page.setViewportSize({width:390,height:844});await fixture(page,f.game);
  await expect(page.getByTestId('order-dialogue')).toContainText('紙袋');await page.getByTestId('shelf-'+f.product!.id).click();await button(page,'放置紙袋').click();
  const before=await save(page);expect(before.run.bagStock.quantity).toBe(200);await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 '+(f.game.run.trading.prices[f.product!.id]!+1));
- await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));expect(await save(page)).toEqual(before);
- await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('bag-drop'));await expect(page.getByTestId('bag-drop')).toContainText('1 件');const packed=await save(page);expect(packed.run.trading.packed).toEqual([0]);await resume(page);expect(await save(page)).toEqual(packed);
+ await expect(page.getByTestId('bag-contents')).toHaveCount(0);
+ await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('bag-drop'));await expect(page.getByTestId('bag-drop')).toContainText('1 件');await expect(page.getByTestId('bag-contents')).toHaveCount(0);await page.getByTestId('bag-drop').click();await expect(page.getByTestId('bag-contents')).toBeVisible();await page.getByTestId('bag-drop').click();const packed=await save(page);expect(packed.run.trading.packed).toEqual([0]);await resume(page);expect(await save(page)).toEqual(packed);
  await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));const paid=await save(page);
  expect(paid.run.bagStock.quantity).toBe(199);expect(paid.run.money).toBe(before.run.money+f.game.run.trading.prices[f.product!.id]!+1);expect(paid.run.trading.receipts[0].mode).toBe('exact');expect(paid.run.trading.packed).toBeUndefined();await resume(page);expect(await save(page)).toEqual(paid);
 });
@@ -85,7 +85,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
 test('partial dialogue appears after delivery when stock insufficient',async({page})=>{
  let found:ReturnType<typeof newGame>|undefined;let id='';
  for(let seed=0;seed<300&&!found;seed++){
- const g=newGame(undefined,seed);const index=g.run.trading.orderIds.findIndex((_,i)=>currentOrder({...g.run.trading,index:i})?.needs.length===2);
+ const g=newGame(undefined,seed);const index=g.run.trading.orderIds.findIndex((_,i)=>!g.run.trading.bagOrders?.[i]&&currentOrder({...g.run.trading,index:i})?.needs.length===2);
  if(index<0)continue;const order=currentOrder({...g.run.trading,index})!;
  const p=products.find(p=>order.needs.some(n=>n.kind==='product'?n.value===p.id:n.kind==='category'?n.value===p.category:n.value===p.purpose)&&p.baseSale<=order.budget);
  if(!p)continue;
