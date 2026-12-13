@@ -53,7 +53,7 @@ test('shop MAX and minus remain unpaid, paper bag pack costs ten and persists',a
  const image=await water.locator('.shop-art').boundingBox();expect(Math.abs(image!.width-image!.height)).toBeLessThan(2);
  await button(page,'瓶裝水 MAX').click();await expect(water.getByTestId('remaining')).toHaveText('0');await button(page,'瓶裝水 減少1件').click();await expect(water.getByTestId('remaining')).toHaveText('1');
  expect((await save(page)).run.money).toBe(before.run.money);expect((await save(page)).run.inventory).toEqual(before.run.inventory);
- await page.getByLabel('商品分類').selectOption('商店');await button(page,'購買紙袋').click();await expect(page.getByTestId('bag-stock')).toHaveText('目前持有 200 個');
+ await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await button(page,'購買紙袋').click();await expect(page.getByTestId('bag-stock')).toHaveText('目前持有 200 個');
  const after=await save(page);expect(after.run.money).toBe(290);expect(after.run.inventory).toEqual(before.run.inventory);expect(after.run.bagStock).toEqual({quantity:200,purchased:10});await resume(page);expect(await save(page)).toEqual(after);
 });
 test('paper bag order packs on drag and reload, then delivers and charges once',async({page})=>{
@@ -79,7 +79,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  await expect(page.getByTestId('customer-response')).toBeVisible();const after=await save(page);expect(after.run.money).toBe(f.game.run.money+1);expect(after.run.bagStock.quantity).toBe(199);expect(after.run.trading.receipts[0].items).toEqual([paperBagId]);await resume(page);expect(await save(page)).toEqual(after);
  }finally{await context.close();}
 });
-test('partial dialogue requires consent before drag and no substitute option',async({page})=>{
+test('partial dialogue requires consent before drag when stock insufficient',async({page})=>{
  let found:ReturnType<typeof newGame>|undefined;let id='';
  for(let seed=0;seed<300&&!found;seed++){
  const g=newGame(undefined,seed);const index=g.run.trading.orderIds.findIndex((_,i)=>currentOrder({...g.run.trading,index:i})?.needs.length===2);

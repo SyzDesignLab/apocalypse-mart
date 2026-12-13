@@ -34,7 +34,7 @@ test('store category buys individual shelf, updates capacity, persists and shows
  await page.goto('/');await button(page,'開始新遊戲').click();
  await expect(page.getByTestId('money')).toHaveText('物資券 300');
  await expect(page.getByRole('button',{name:/升級商店/})).toHaveCount(0);
- await page.getByLabel('商品分類').selectOption('商店');
+ await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();
  await expect(page.getByTestId('shelf-offer')).toBeVisible();await expect(page.getByTestId('offer-water')).toHaveCount(0);
  await expect(page.getByTestId('shelf-price')).toHaveText('物資券 36');
  await button(page,'購買貨架').click();await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 11 種');
@@ -46,10 +46,10 @@ test('store category buys individual shelf, updates capacity, persists and shows
 });
 test('poor shelf purchase warns, exact payment accepted, legacy shelf capacity preserved',async({page})=>{
  const initial=newGame(undefined,42);const old={...initial,run:{...initial.run,money:35,inventory:{level:2,items:[]}}};
- await fixture(page,old);await page.getByLabel('商品分類').selectOption('商店');
+ await fixture(page,old);await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 15 種');
  const before=await save(page);await button(page,'購買貨架').click();
  await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();expect(await save(page)).toEqual(before);
- await fixture(page,{...old,run:{...old.run,money:shelfPrice}});await page.getByLabel('商品分類').selectOption('商店');await button(page,'購買貨架').click();
+ await fixture(page,{...old,run:{...old.run,money:shelfPrice}});await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'商店',exact:true}).click();await button(page,'購買貨架').click();
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 16 種');await expect(page.getByTestId('money')).toHaveText('物資券 0');
 });

@@ -6,3 +6,8 @@ export async function dragTo(page:Page,from:Locator,to:Locator){
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:12});await page.mouse.up();
 }
 export async function deliver(page:Page){await dragTo(page,page.getByTestId('scan-drop').locator('.cart-item').first(),page.getByTestId('customer-scene').locator('.customer-portrait'));}
+
+export async function waitCustomer(page:Page){
+ await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('apocalypse-mart:save')!).run.feedbackPending);
+}
+export async function settings(page:Page){await page.getByRole('button',{name:'設定',exact:true}).click();}

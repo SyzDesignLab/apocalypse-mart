@@ -1,3 +1,4 @@
+import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
@@ -13,7 +14,7 @@ async function start(page:Page){await page.goto('/');await button(page,'開始�
 async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
 function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}
 async function nextDay(page:Page){
- await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
 }
 test('independent upgrades preserve damage, capacity and stable grid levels',()=>{
@@ -105,8 +106,8 @@ test('upgrade automatically becomes available at exact affordability after tradi
  await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
  const initial=await save(page);initial.run.money=104;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
  await expect(button(page,'升級大門 物資券 120')).toHaveClass(/purchase-blocked/);
- await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await button(page,'下一位顧客').click();
- page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);
+ page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  const control=button(page,'升級大門 物資券 120');await expect(control).toBeEnabled();await expect(control).not.toHaveClass(/purchase-blocked/);
  await control.click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.construction.gateLevel).toBe(2);expect(after.run.construction.upgrades).toBe(120);
  await expect(page.getByTestId('floating-warning')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(after);

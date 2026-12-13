@@ -1,3 +1,4 @@
+import {settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
@@ -48,17 +49,17 @@ test('unsold prepared output is discarded at settlement without a second cash ch
 async function prepDay(page:Page){
  await start(page);await button(page,'購買熱水機 物資券 45').click();
  await button(page,'泡麵 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
- await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();await finishRadio(page);
  await button(page,'開始營業').click();
- const run=(await save(page)).run;
- for(let i=0;i<run.trading.orderIds.indexOf(c.orderId);i++){await page.getByTestId('reject-reply').click();await button(page,'下一位顧客').click();}
+ const saved=await save(page);let run=saved.run;while(run.trading.orderIds[run.trading.index]!==c.orderId)run=settle(run,'reject').run;
+ await page.evaluate(({key,saved,run})=>localStorage.setItem(key,JSON.stringify({...saved,run})),{key,saved,run});await resume(page);
 }
 test('workbench browser flow persists prepared and scanned output across refresh',async({page})=>{
  await prepDay(page);await expect(page.getByTestId('order-dialogue')).toContainText('沖泡');const before=await save(page);
- await button(page,'1. 沖泡泡麵').click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
+ await button(page,'加工台 1').click();await button(page,'1. 沖泡泡麵').click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
  await resume(page);expect(await save(page)).toEqual(brewed);
- await button(page,'2. 送至收銀台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
+ await button(page,'加工台 1').click();await button(page,'2. 送至收銀台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
  await resume(page);expect(await save(page)).toEqual(scanned);await deliver(page);
  const after=await save(page);expect(after.run.processing.preparedCost).toBe(0);expect(after.run.trading.receipts.at(-1).mode).toBe('exact');await resume(page);expect(await save(page)).toEqual(after);
 });

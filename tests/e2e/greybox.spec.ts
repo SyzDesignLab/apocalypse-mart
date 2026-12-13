@@ -1,3 +1,4 @@
+import {settings} from './counterHelpers';
 import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 const key = 'apocalypse-mart:save';
@@ -44,7 +45,7 @@ test('resume each phase and next day', async ({ page }) => {
 test('continues beyond day seven and reloads', async ({ page }) => {
   await start(page);
   for (let day = 1; day <= 8; day++) {
-    for (const action of actions) { if(action==='提前打烊')page.once('dialog',d=>d.accept()); await page.getByRole('button', { name: action }).click(); }
+    for (const action of actions) { if(action==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: action }).click(); }
     await page.getByRole('button', { name: '確認，進入下一天' }).click();await finishRadio(page);
   }
   await resume(page); await expect.poll(()=>phaseName(page)).toBe('清晨');

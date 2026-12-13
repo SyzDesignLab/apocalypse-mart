@@ -1,3 +1,4 @@
+import {settings} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 import { activeEvent } from '../../src/domain/market';
@@ -41,7 +42,7 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   await expect(buy(page,'瓶裝水')).toBeDisabled();
   const exhausted = await save(page); await resume(page); expect(await save(page)).toEqual(exhausted);
   for (const name of ['開始營業','提前打烊','測試：進入夜晚','測試：結束夜晚']) {
-    if(name==='提前打烊')page.once('dialog',d=>d.accept());
+    if(name==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());}
     await page.getByRole('button',{name}).click();
     await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
   }
@@ -79,7 +80,7 @@ test('invalid v2 supplier or inventory is not silently rewritten', async ({page}
 });
 test('category filtering and mobile buttons', async ({page}) => {
   await page.setViewportSize({width:320,height:568}); await start(page);
-  await page.getByLabel('商品分類').selectOption('醫療'); await expect(buy(page,'繃帶')).toBeVisible(); await expect(buy(page,'瓶裝水')).toHaveCount(0);
+  await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'醫療',exact:true}).click(); await expect(buy(page,'繃帶')).toBeVisible(); await expect(buy(page,'瓶裝水')).toHaveCount(0);
   await purchaseUI(page,'繃帶'); await expect(page.getByTestId('stock-bandage')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });

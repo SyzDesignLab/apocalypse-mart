@@ -1,3 +1,4 @@
+import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
@@ -11,7 +12,7 @@ const start=async(page:Page)=>{await page.goto('/');await page.getByRole('button
 const resume=async(page:Page)=>{await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();};
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 async function endDay(page:Page){
- page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
  await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
 }
 async function toMidnight(page:Page){await button(page,'開始營業').click();await endDay(page);}
@@ -48,7 +49,7 @@ test('day seven is not a terminal condition for one negative or zero cash',()=>{
 test('real UI purchase and sale followed by midnight confirmation and saved history',async({page})=>{
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
  await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
- await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await button(page,'下一位顧客').click();
+ await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);
  await endDay(page);const before=await save(page);const receipt=before.run.trading.receipts[0];const expected=receipt.subtotal+receipt.tip-price;
  await expect(page.getByRole('region',{name:'財務結算'})).toBeVisible();await expect(page.getByTestId('cash-change')).toHaveText('物資券 '+(expected>0?'+'+expected:String(expected)));await expect(page.getByTestId('daily-profit')).toHaveText('物資券 '+expected);
  await resume(page);expect(await save(page)).toEqual(before);await button(page,'確認，進入下一天').click();await finishRadio(page);
@@ -102,7 +103,7 @@ for(const version of [6,7]){
   const legacyIds=generateTradingDay(current.run.seed,1).orderIds;
   await page.evaluate(({key,version,legacyIds})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;delete s.run.trading.orderModel;s.run.trading.orderIds=legacyIds;if(version===6)delete s.run.economy;s.run.money+=1;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version,legacyIds});
   await resume(page);const historical=await save(page);expect(historical.version).toBe(11);expect(historical.run.money).toBe(current.run.money+1);expect(historical.run.trading.receipts[0].tip).toBe(1);
-  await button(page,'下一位顧客').click();await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
+  await waitCustomer(page);await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
   await button(page,'確認，進入下一天').click();await finishRadio(page);const after=await save(page);expect(after.run.money).toBe(historical.run.money);expect(after.run.economy.history[0]).toMatchObject({sales:16,tips:1,closingCash:historical.run.money});
   await resume(page);expect(await save(page)).toEqual(after);
  });

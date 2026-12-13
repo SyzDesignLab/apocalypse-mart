@@ -1,3 +1,4 @@
+import {waitCustomer,settings} from './counterHelpers';
 import {deliver,dragTo} from './counterHelpers';
 import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
@@ -28,29 +29,29 @@ test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');
  await resume(page);expect(await save(page)).toEqual(after);
 });
-test('desktop drag scans and wrong substitute is not offered',async({page})=>{
+test('desktop drag scans and offers a substitute only if exact stock missing',async({page})=>{
  await start(page);await buy(page,'罐裝茶');await open(page);
  await page.setViewportSize({width:1440,height:900});
  await dragTo(page,page.getByTestId('shelf-tea'),page.getByTestId('scan-drop'));
  await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 19');
  await expect(page.getByRole('button',{name:'確認結帳'})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'推薦替代商品'})).toHaveCount(0);
- await deliver(page);expect((await save(page)).run.trading.receipts[0]).toMatchObject({mode:'penalty',rating:'不滿意',subtotal:0,tip:0});
+ await expect(page.getByTestId('substitute-reply')).toBeVisible();await page.getByTestId('substitute-reply').click();await deliver(page);expect((await save(page)).run.trading.receipts[0]).toMatchObject({mode:'substitute',rating:'滿意',subtotal:19,tip:0});
 });
 test('reject retains stock and money even with wrong item',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);const before=await save(page);
  await scan(page,'crackers');await expect(page.getByTestId('counter-item-0')).toBeVisible();
  await expect(page.getByRole('button',{name:'推薦替代商品'})).toHaveCount(0);
- await expect(page.getByTestId('partial-reply')).toBeDisabled();
+ await expect(page.getByTestId('partial-reply')).toHaveCount(0);
  await page.getByTestId('reject-reply').click();
  const after=await save(page);expect(after.run.money).toBe(before.run.money);expect(after.run.inventory).toEqual(before.run.inventory);
  expect(after.run.trading.receipts[0]).toMatchObject({mode:'reject',rating:'不滿意',subtotal:0,tip:0,cost:0});
 });
 test('early close confirmation preserves unsold stock; tomorrow refreshes',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');
- const before=await save(page);page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'提前打烊'}).click();
+ const before=await save(page);page.once('dialog',d=>d.dismiss());await settings(page);await page.getByRole('button',{name:'提前打烊'}).click();
  await expect.poll(()=>phaseName(page)).toBe('白天');expect(await save(page)).toEqual(before);
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'提前打烊'}).click();
+ page.once('dialog',d=>d.accept());await settings(page);await page.getByRole('button',{name:'提前打烊'}).click();
  await expect.poll(()=>phaseName(page)).toBe('黃昏');const after=await save(page);
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
@@ -60,7 +61,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
 });
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
- for(let i=0;i<4;i++){await page.getByTestId('reject-reply').click();await page.getByRole('button',{name:i===3?'結束營業':'下一位顧客'}).click();}
+ for(let i=0;i<4;i++){await page.getByTestId('reject-reply').click();await waitCustomer(page);}
  await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 物資券 0');
  await resume(page);await expect.poll(()=>phaseName(page)).toBe('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
@@ -161,15 +162,15 @@ test('v4 legacy wrong receipt retains earned historical balance on migration',as
 test('customer stays after sale, reload restores response and acknowledgement never charges twice',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');await deliver(page);
  const paid=await save(page);expect(paid.run.feedbackPending).toBe(true);
- await expect(page.getByTestId('customer-response')).toContainText('謝謝');await expect(page.getByTestId('order-dialogue')).toHaveCount(0);
- await resume(page);await expect(page.getByRole('button',{name:'下一位顧客'})).toBeVisible();expect(await save(page)).toEqual(paid);
- await page.getByRole('button',{name:'下一位顧客'}).click();const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.trading).toEqual(paid.run.trading);expect(next.run.feedbackPending).toBe(false);await expect(page.getByTestId('order-dialogue')).toBeVisible();
+ await expect(page.getByTestId('customer-response')).toContainText('謝謝');await expect(page.getByTestId('order-dialogue')).toHaveCount(0);await expect(page.getByTestId('shelf-wall')).toBeVisible();
+ await resume(page);await expect(page.getByTestId('customer-response')).toBeVisible();expect(await save(page)).toEqual(paid);
+ await waitCustomer(page);const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.trading).toEqual(paid.run.trading);expect(next.run.feedbackPending).toBe(false);await expect(page.getByTestId('order-dialogue')).toBeVisible();
 });
 test('last customer response remains visible before dusk',async({page})=>{
  await start(page);await open(page);
- for(let i=0;i<3;i++){await page.getByTestId('reject-reply').click();await page.getByRole('button',{name:'下一位顧客'}).click();}
- await page.getByTestId('reject-reply').click();await expect.poll(()=>phaseName(page)).toBe('白天');await expect(page.getByRole('button',{name:'結束營業'})).toBeVisible();
- await resume(page);await expect.poll(()=>phaseName(page)).toBe('白天');await page.getByRole('button',{name:'結束營業'}).click();await expect.poll(()=>phaseName(page)).toBe('黃昏');
+ for(let i=0;i<3;i++){await page.getByTestId('reject-reply').click();await waitCustomer(page);}
+ await page.getByTestId('reject-reply').click();await expect.poll(()=>phaseName(page)).toBe('白天');await expect(page.getByTestId('angry-dialogue')).toBeVisible();
+ await resume(page);await expect.poll(()=>phaseName(page)).toBe('白天');await waitCustomer(page);await expect.poll(()=>phaseName(page)).toBe('黃昏');
 });
 test('v5 cart is preserved in v7 migration',async({page})=>{
  await start(page);await page.getByRole('button',{name:'瓶裝水 加入1件'}).click();const current=await save(page);

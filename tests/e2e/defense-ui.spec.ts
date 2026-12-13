@@ -1,3 +1,4 @@
+import {settings} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
@@ -9,7 +10,7 @@ const select=(page:Page,type='prototype-turret')=>page.getByTestId('defense-sele
 async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
 async function start(page:Page){await page.goto('/');await button(page,'開始新遊戲').click();}
 async function buy(page:Page){await button(page,'確認購買防禦設備').click();}
-async function dusk(page:Page){await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();}
+async function dusk(page:Page){await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();}
 async function fixture(page:Page,s:unknown){await page.goto('/');await page.evaluate(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});}
 async function drag(page:Page,from:number,to:number){
  await slot(page,from).scrollIntoViewIfNeeded();await slot(page,to).scrollIntoViewIfNeeded();
