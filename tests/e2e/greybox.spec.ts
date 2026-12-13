@@ -23,7 +23,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       expect(layout.overflow).toBe(false); expect(layout.centerError).toBeLessThanOrEqual(2);
     }
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
-    await expect(page.getByText('物資券 300', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('money')).toHaveText('物資券 300');
+    await expect(page.getByTestId('money').locator('svg')).toBeVisible();
     await expect(page.getByRole('list', { name: '每日階段' })).toHaveCount(0);
     await expect.poll(()=>phaseName(page)).toBe('清晨'); expect(errors).toEqual([]);
   });
