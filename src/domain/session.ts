@@ -25,7 +25,7 @@ export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run 
 function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false,randomFrom=firstDay){
  const notices=scheduledNoticesFor(seed,firstDay,day,randomFrom,skipDaySeven);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:withBagOrders(generateTradingDay(seed,day,event,hasDevice?3:2),seed,2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{}),randomFrom}};
+ return {supplier,trading:withBagOrders(generateTradingDay(seed,day,event,hasDevice?3:2),seed,3),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{}),randomFrom}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };

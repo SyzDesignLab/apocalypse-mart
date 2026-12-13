@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
 import { changeCart, packItem, canOfferPartial, canOfferSubstitute, canFulfillOrder, deliverGoods, handedTrading, finishHanded, settle, cashPenalty, type SaleMode } from '../domain/checkout';
-import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings} from '../domain/purchaseCart';
+import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings,orderAmount} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
   const [loaded, setLoaded] = useState<ReadResult>(readGameSave);
@@ -48,7 +48,7 @@ export function useGameSession() {
       if(!commit({...previous.save,run}))return [];
       setNotice('');
     }
-    return warning?[warning]:[];
+    return [...(warning?[warning]:[]),...(delta>0&&run!==before&&orderAmount(run)>run.money?['物資券不足']:[])];
   }
   function confirmPurchase():string[]{
     const previous=current.current;
@@ -58,7 +58,7 @@ export function useGameSession() {
     const warnings=purchaseWarnings(result);
     if(!result.bought||result.bought!==result.requested||result.run.money<0){
       setNotice('無法進貨，請調整購物車；尚未扣款');
-      return warnings.length?warnings:before.money<0?['金額不足']:[];
+      return warnings.length?warnings:before.money<0?['物資券不足']:[];
     }
     if(commit({...previous.save,run:result.run})){
       setNotice('已進貨 '+result.bought+' 件，花費 物資券 '+result.spent);
