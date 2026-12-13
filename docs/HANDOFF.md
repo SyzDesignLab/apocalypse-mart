@@ -106,3 +106,5 @@ PR #8 已由使用者合併，main f2d9ef466a02c10e27864f8b317dc334352f799d；�
 使用者確認目前取消小費機制：所有新交易小費固定為0，滿意度及顧客反應保留；不額外加現金。收銀回饋、營業與每日/歷日財務摘要移除獨立小費顯示。V7 欄位保留供相容：舊版實際已取得的小費及金錢、歷史結算不追扣、不改寫；舊小費併入營業實收，存檔接受合法歷史值或0。現金淨變動僅顯示帶符號數字（+16、-16、0），黃昏、深夜及歷日一致，不改其他數值或幣別。此決策取代舊小費規則，未經使用者確認不恢復。
 
 PR #9 未合併；前版 0dc74f0280acc25e8a5c654ee54ee4ff384d2400 push CI 49069978475 completed/success，實際 log lint 30 TS files、132 passed、Pages 精確版本核對成功。使用者已提出小費取消/現金淨變動正負號修正（前版人工測試完成，但本修正須再驗收）。本次在原分支修改 checkout/config/storage、EconomyPanel/TradingSummary/CustomerFeedback、checkout/economy tests 與 GDD/BALANCE/DECISIONS/HANDOFF/SAVE_DATA/TEST_CHECKLIST/CHANGELOG。V7不升版，舊收入保留，新交易tip=0；新增3案×2，預計138項，最新CI與部署尚待確認。無新依賴、不改其他遊戲規則。仍 Draft，通過CI及部署精確核對後供使用者重驗，再由使用者手動Merge；DEV-05未開始。
+
+首次修訂 f5a635c 的 push CI 49072750338、PR CI 49072754441 失敗：EconomyPanel.tsx JSX 字串替換錯誤，lint 阻擋，未部署。本次直接修正 JSX 格式化表達式，無規則變更；最新 CI 仍待驗證。
