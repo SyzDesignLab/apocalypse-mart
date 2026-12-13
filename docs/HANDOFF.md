@@ -110,3 +110,5 @@ PR #9 未合併；前版 0dc74f0280acc25e8a5c654ee54ee4ff384d2400 push CI 490699
 首次修訂 f5a635c 的 push CI 49072750338、PR CI 49072754441 失敗：EconomyPanel.tsx JSX 字串替換錯誤，lint 阻擋，未部署。本次直接修正 JSX 格式化表達式，無規則變更；最新 CI 仍待驗證。
 
 最新修正：2e3831d push 49072845164 Lint 仍失敗，根因首次 JS 字串替換中的 $' 特殊替換序列將檔尾重複插入，先前逐行修補未移除重複段。本次以 0dc74f0 已通過132項的原始 EconomyPanel 完整重建，使用函式替換避免特殊序列，核對 EconomyHistory 只定義一次；歷日正負號測試定位至現金淨變動欄。無其他規則變更，最新CI/部署待核對，不要求使用者重跑或Merge。
+
+DEV-04 最新回歸修正：808a137c push 49075164464 已通過 lint、typecheck、Chromium 安裝及 Vite build；138 項 Playwright 中 136 通過、2 失敗（同一 checkout.spec.ts 案例的 dev/preview）。舊測試期初 -10、售價16，原預期7含已取消的1元小費，現實際6符合最新規則。本次僅改測試斷言：明確驗證 subtotal16、tip0、cost10、現金增加16且最終6，保留庫存及防重複扣款檢查；同步 HANDOFF、TEST_CHECKLIST、CHANGELOG。未改遊戲程式、數值或存檔；新 CI/部署尚待驗證，不得把舊結果當新版。仍原 PR #9 Draft，驗收及使用者手動 Merge 後才進 DEV-05。

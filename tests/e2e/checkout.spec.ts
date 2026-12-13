@@ -107,7 +107,7 @@ test('domain phase gates, stock limits and no double charging',()=>{
  const run=fixture('water',[]);const morning={...run,phase:'morning'};
  expect(changeCart(morning,'water',true)).toBe(morning);
  const scanned=changeCart(run,'water',true);expect(scanned.inventory).toEqual(run.inventory);
- const result=settle(scanned,'exact');expect(result.run.money).toBe(7);expect(result.run.inventory.items[0]?.quantity).toBe(2);
+ const result=settle(scanned,'exact');expect(result.receipt).toMatchObject({subtotal:16,tip:0,cost:10});expect(result.run.money).toBe(run.money+16);expect(result.run.money).toBe(6);expect(result.run.inventory.items[0]?.quantity).toBe(2);
  expect(result.receipt?.cost).toBe(10);expect(closeTrading(scanned).inventory).toEqual(run.inventory);
 });
 test('domain deterministic daily orders and prices',()=>{
