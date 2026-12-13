@@ -4,7 +4,7 @@ import { generateSupplier, type Supplier } from './procurement';
 import { generateTradingDay, closeTrading, type TradingDay } from './checkout';
 import type {CartLine} from './purchaseCart';
 import {initialEconomy,settleDay,type Economy} from './economy';
-import {noticesFor,activeEvent,type MarketState} from './market';
+import {scheduledNoticesFor,activeEvent,type MarketState} from './market';
 import type {Construction} from './construction';
 import type {ProcessingState} from './processing';
 import type {DefenseBoard} from './defense';
@@ -18,13 +18,13 @@ export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
 export type RunV7 = RunV6 & {economy:Economy};
 export type RunV8 = RunV7 & {market?:MarketState};
-export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true};
+export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true;radioPending?:true};
 // Legacy runs keep their current day exactly; markets start at the next fresh day.
 export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
-function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false){
- const notices=noticesFor(seed,firstDay,day,false,skipDaySeven);const event=activeEvent(notices,day);
+function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false,randomFrom=firstDay){
+ const notices=scheduledNoticesFor(seed,firstDay,day,randomFrom,skipDaySeven);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:generateTradingDay(seed,day,event,hasDevice?3:2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{})}};
+ return {supplier,trading:generateTradingDay(seed,day,event,hasDevice?3:2),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{}),randomFrom}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
@@ -41,7 +41,7 @@ export function newGame(permanent:PermanentProgress={encyclopedia:[],blueprints:
   return {version:SAVE_VERSION,permanent,run:{...upgradeRun({day:1,phase:'morning',money:gameConfig.initialMoney,finished:false},seed),economy:initialEconomy(1),...marketDay(seed,1,1)}};
 }
 export function advanceRun(run:Run):Run {
-  if(run.finished||run.feedbackPending||run.defensePaused)return run;
+  if(run.finished||run.feedbackPending||run.defensePaused||run.radioPending)return run;
   if(run.phase==='day')return closeTrading(run);
   if(run.phase==='midnight'){
     const economy=settleDay(run);
@@ -52,7 +52,7 @@ export function advanceRun(run:Run):Run {
     if(economy.outcome)return {...run,...cleared,economy,finished:true};
     const day=run.day+1;
     if(!Number.isSafeInteger(day))return run;
-    return {...run,...cleared,...construction,...defense,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing,!!run.market?.skipDaySeven)};
+    return {...run,...cleared,...construction,...defense,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing,!!run.market?.skipDaySeven,run.market?.randomFrom??day)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');

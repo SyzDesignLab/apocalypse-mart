@@ -4,7 +4,7 @@ import {storeMax,gateMax} from '../../config/construction';
 import {processingConfig as pc} from '../../data/processing';
 import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
-import {noticesFor,activeEvent,type MarketState} from '../../domain/market';
+import {noticesFor,scheduledNoticesFor,activeEvent,type MarketState} from '../../domain/market';
 import type {MarketEvent} from '../../data/marketEvents';
 import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/economy';
 import { capacity, maxShelfSlots } from '../../domain/inventory';
@@ -118,10 +118,13 @@ function marketRunValid(v:unknown,continuous=false):v is Run {
  const skip=m.skipDaySeven===true;
  if(m.skipDaySeven!==undefined&&(!continuous||!skip||v.day<7||m.firstDay>7||m.firstDay%2===0))return false;
  const end=continuous?v.day:Math.min(v.day,gameConfig.legacyChapterDays-1);
+ const randomFrom=m.randomFrom;
+ if(randomFrom!==undefined&&(!continuous||typeof randomFrom!=='number'||!Number.isSafeInteger(randomFrom)||randomFrom<m.firstDay||randomFrom>v.day||!record(v.economy)||!Array.isArray(v.economy.history)||v.day-m.firstDay>v.economy.history.length+1))return false;
  const count=Math.max(0,Math.floor((end-m.firstDay)/2)+1)-(skip?1:0);
- if(m.notices.length!==count)return false;
- const notices=noticesFor(v.seed,m.firstDay,v.day,!continuous,skip);const event=activeEvent(notices,v.day);
- const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers,...(skip?{skipDaySeven:true as const}:{})};
+ if(randomFrom===undefined&&m.notices.length!==count)return false;
+ const notices=typeof randomFrom==='number'?scheduledNoticesFor(v.seed,m.firstDay,v.day,randomFrom,skip):noticesFor(v.seed,m.firstDay,v.day,!continuous,skip);
+ const event=activeEvent(notices,v.day);
+ const expected:MarketState={firstDay:m.firstDay,notices,initialOffers:generateSupplier(v.seed,v.day,event).offers,...(skip?{skipDaySeven:true as const}:{}),...(typeof randomFrom==='number'?{randomFrom}:{})};
  if(JSON.stringify(m)!==JSON.stringify(expected))return false;
  return runV7Valid(v,event,continuous);
 }
@@ -138,6 +141,7 @@ function runValid(v:unknown,legacy=false):v is Run {
  if(defense!==undefined){
   if(legacy||historical||!record(defense)||!Array.isArray(defense.units)||!defense.units.every(u=>record(u)&&typeof u.type==='string'&&typeof u.slot==='number'&&typeof u.level==='number'&&typeof u.hp==='number'&&typeof u.paidCost==='number')||!validDefenseBoard(defense as unknown as DefenseBoard,b?.yardLevel??1,defenseCatalog))return false;
  }
+ if(v.radioPending!==undefined&&(legacy||historical||v.radioPending!==true||v.phase!=='morning'||v.finished||v.feedbackPending||v.day<2||!v.market?.randomFrom||v.purchaseCart.length!==0||v.economy.history[v.economy.history.length-1]?.day!==v.day-1||v.trading.receipts.length!==0))return false;
  if(v.defensePaused!==undefined&&(legacy||historical||v.defensePaused!==true||v.phase!=='night'||v.finished||v.feedbackPending))return false;
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3;
@@ -174,7 +178,7 @@ export function readGameSave(): ReadResult {
   if(data.version===6&&permanentValid(data.permanent)&&runV6Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV6(data.run))}};
   if(data.version===7&&permanentValid(data.permanent)&&runV7Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV7(data.run))}};
   if((data.version===8||data.version===9)&&permanentValid(data.permanent)&&runValid(data.run,true))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(data.run)}};
-  if(data.version===10&&permanentValid(data.permanent)&&runValid(data.run)&&data.run.defense===undefined&&data.run.defensePaused===undefined&&data.run.economy.history.every(s=>s.defensePurchased===undefined&&s.defenseSold===undefined))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
+  if(data.version===10&&permanentValid(data.permanent)&&runValid(data.run)&&data.run.defense===undefined&&data.run.defensePaused===undefined&&data.run.radioPending===undefined&&data.run.economy.history.every(s=>s.defensePurchased===undefined&&s.defenseSold===undefined))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };
 }

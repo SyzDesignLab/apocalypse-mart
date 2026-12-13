@@ -23,3 +23,5 @@ V11第三階段：防禦單元可選 enhancement（字串）；僅Lv2以上且�
 V11驗收修訂：可選 enhancementLevel 為已選強化的里程碑（5的正整數倍且不大於當前等級），須有合法 enhancement。舊Lv2/3強化無 enhancementLevel 繼續有效，不回溯刪除；後續合成保留單項方向，里程碑可取代。暫定設備表延伸至20級，前三級既有HP不變；未付款格位仍僅UI暫存，不影響已存進度。
 
 V11 DEV-08.1：inventory.shelfSlots optional，整數且不小於舊level對應容量、不超過暫定20；缺欄位沿用舊容量。level只保留舊商店耐久基準，不再升級。貨架費記construction.upgrades，既有歷史與money數值不變。
+
+V11 DEV-08.2：market.randomFrom標記新隨機排程起始日，舊公告前綴保留；新notice.source為random/story，當日生效。舊無randomFrom仍用歷史規則驗證，下一天才切換。run.radioPending=true只允許已結算且次日清晨、無交易未付款配置；原子存檔後呈現廣播，確認清旗標，不重算價格或結算。劇情表及隨機算法須保留版本相容，未來變更需遷移。

@@ -3,10 +3,9 @@ import type {DefenseAction} from '../../../domain/defense';
 import {ConstructionPanel} from '../../store/components/ConstructionPanel';
 import type {BuildAction} from '../../../domain/construction';
 import {ProcessingPanel,type ProcessingAction} from '../../processing/components/ProcessingPanel';
-import {MarketPanel} from '../../market/components/MarketPanel';
+import {MarketRadio} from '../../market/components/MarketPanel';
 import {EconomyPanel,DebtStatus,EconomyHistory} from '../../economy/components/EconomyPanel';
 import { GameHeader } from '../../../components/layout/GameHeader';
-import { PhaseTimeline } from '../../../components/layout/PhaseTimeline';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
 import { ProcurementPanel } from '../../procurement/components/ProcurementPanel';
 import { InventoryPanel } from '../../inventory/components/InventoryPanel';
@@ -15,7 +14,7 @@ import { CheckoutPanel } from '../../checkout/components/CheckoutPanel';
 import { TradingSummary } from '../../checkout/components/TradingSummary';
 import type { SaleMode } from '../../../domain/checkout';
 import { gameConfig } from '../../../config/game';
-import { PHASES, type Run, type Phase } from '../../../domain/session';
+import { type Run, type Phase } from '../../../domain/session';
 const phaseCopy: Record<Phase, { title: string; description: string; action: string }> = {
   morning: { title: '清晨｜準備營業', description: '查看市場消息與顧客預測，完成採購後可開始營業。', action: '開始營業' },
   day: { title: '白天｜便利商店營業', description: '處理顧客訂單推進時間，不設現實倒數。', action: '提前打烊' },
@@ -26,14 +25,15 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
 type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean)=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>void;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
 export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
   const copy = phaseCopy[run.phase];
+  if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
   if(run.feedbackPending)return <>
-    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf('day')}/></div>
+    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
     <DebtStatus run={run}/>
     <CustomerFeedback run={run} onNext={onAcknowledge}/>
     <button className="action" onClick={onMenu}>返回主選單</button>
   </>;
   if(run.phase==='day'&&!run.finished)return <>
-    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)}/></div>
+    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
     <DebtStatus run={run}/>
     <CheckoutPanel key={run.trading.index} run={run} notice={notice} onScan={onScan} onCheckout={onCheckout}/>
     <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
@@ -41,11 +41,10 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onB
   </>;
   return <>
     <GameHeader day={run.day} money={run.money} currency={gameConfig.currency} />
-    <PhaseTimeline phases={gameConfig.phases} activeIndex={PHASES.indexOf(run.phase)} />
+    
     <DebtStatus run={run}/>
     {run.phase !== 'morning' && <StoreGreybox level={run.inventory.level}/> }
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
-    {run.phase === 'morning' && !run.finished && <MarketPanel run={run}/>}
     {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onBuyShelf={()=>onConstruct({kind:'buyShelf'})} buildNotice={buildNotice} />}
     {run.phase==='morning'&&!run.finished&&<ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>}
     <ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct}/>
