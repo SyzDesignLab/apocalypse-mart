@@ -101,7 +101,7 @@ test('medical demand UI shows varied budgets and exact product dialogue, stable 
  for(let i=0;i<ids.length;i++){
   const order=templateById(ids[i]!)!;
   await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);
-  await expect(page.getByText('預算 $'+order.budget,{exact:true})).toBeVisible();
+  await expect(page.getByText('預算 物資券 '+order.budget,{exact:true})).toBeVisible();
   if(i===0){const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);}
   await button(page,'拒絕訂單').click();await button(page,i===ids.length-1?'結束營業':'下一位顧客').click();
  }

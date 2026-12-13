@@ -21,7 +21,7 @@ test('direct placement toggles previews; insufficient funds atomic and exact pay
  await expect(slot(page,10)).toBeDisabled();const before=await save(page);
  await select(page);await slot(page,1).click();await slot(page,2).click();expect(await save(page)).toEqual(before);
  await expect(slot(page,1)).toContainText('待購買');await expect(slot(page,2)).toContainText('原型砲塔');
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $70 / 持有 $35');
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 70 / 持有 物資券 35');
  await buy(page);expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();
  await slot(page,2).click();await expect(slot(page,2)).toContainText('空格');await buy(page);
@@ -41,7 +41,7 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await select(page,'prototype-guard');await slot(page,4).click();await buy(page);
  const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
  await dusk(page);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
- await expect(page.getByTestId('cash-change')).toHaveText('-55');await expect(page.getByTestId('daily-profit')).toHaveText('$0');
+ await expect(page.getByTestId('cash-change')).toHaveText('物資券 -55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
  await button(page,'確認，進入下一天').click();const next=await save(page);
  expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
  expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:35,cashChange:-55,openingCash:300,closingCash:245,profit:0});
@@ -52,7 +52,7 @@ test('placement over occupied cell warns without opening removal or changing car
  const before=await save(page);await select(page);await slot(page,1).click();await slot(page,3).click();
  await expect(page.getByTestId('floating-warning').filter({hasText:'當前位子不可重疊設備'})).toBeVisible();
  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(slot(page,3)).toContainText('原型防護裝置');
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $35 / 持有 $280');expect(await save(page)).toEqual(before);
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 35 / 持有 物資券 280');expect(await save(page)).toEqual(before);
  await slot(page,2).click();await slot(page,1).click();await expect(slot(page,1)).toContainText('空格');await buy(page);
  await expect(slot(page,2)).toContainText('原型砲塔');await slot(page,3).click();await expect(page.getByRole('dialog',{name:'移除設備'})).toBeVisible();
 });
@@ -76,7 +76,7 @@ test('malformed defense save is rejected without overwrite',async({page})=>{
 });
 test('unpaid defense cart is transient and save failure cannot buy',async({page})=>{
  await start(page);const before=await save(page);await select(page);await slot(page,1).click();await resume(page);
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $0 / 持有 $300');
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 0 / 持有 物資券 300');
  await select(page);await slot(page,1).click();await page.evaluate(()=>{Storage.prototype.setItem=function(){throw new Error('blocked');};});
  await buy(page);await expect(page.getByTestId('defense-notice')).toHaveText('存檔失敗，未執行');
  expect(await save(page)).toEqual(before);await expect(slot(page,1)).toContainText('待購買');
@@ -102,16 +102,16 @@ test('cancel selection clears every unpaid preview by either control, preserves 
  await start(page);await select(page,'prototype-guard');await slot(page,3).click();await buy(page);
  const before=await save(page);
  await select(page);await slot(page,1).click();await select(page,'prototype-guard');await slot(page,2).click();
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $55 / 持有 $280');
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 55 / 持有 物資券 280');
  await button(page,'取消選取設備').click();
  for(const n of [1,2])await expect(slot(page,n)).toContainText('空格');
  await expect(slot(page,3)).toContainText('原型防護裝置');
  await expect(page.getByTestId('defense-mode')).toHaveText('一般操作模式');
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $0 / 持有 $280');
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 0 / 持有 物資券 280');
  await expect(button(page,'確認購買防禦設備')).toBeDisabled();expect(await save(page)).toEqual(before);
  await select(page);await slot(page,4).click();await slot(page,5).click();await select(page);
  for(const n of [4,5])await expect(slot(page,n)).toContainText('空格');
- await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 $0 / 持有 $280');expect(await save(page)).toEqual(before);
+ await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂金額 物資券 0 / 持有 物資券 280');expect(await save(page)).toEqual(before);
 });
 test('drag ghost follows pointer, ignores hit testing and clears after valid and cancelled drops',async({page})=>{
  await start(page);await select(page);await slot(page,1).click();await slot(page,2).click();await buy(page);

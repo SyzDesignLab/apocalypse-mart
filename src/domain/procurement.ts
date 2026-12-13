@@ -2,7 +2,7 @@ import {adjusted} from './market';
 import type {MarketEvent} from '../data/marketEvents';
 import { gameConfig } from '../config/game';
 import { products, productById } from '../data/products';
-import { addStock, capacity, type Inventory } from './inventory';
+import { addStock, inventoryCapacity, type Inventory } from './inventory';
 export type Offer = { productId: string; price: number; remaining: number };
 export type Supplier = { day: number; offers: Offer[] };
 export type PurchasingRun = { day: number; phase: string; money: number; finished: boolean; inventory: Inventory; supplier: Supplier };
@@ -29,7 +29,7 @@ export function purchaseBlockReason(run: PurchasingRun, productId: string): stri
   if (offer.remaining <= 0) return '今日已售完';
   if (run.money < offer.price) return '金額不足';
   const item = run.inventory.items.find(i => i.productId === productId);
-  if (!item && run.inventory.items.length >= capacity(run.inventory.level)) return '貨架種類已滿';
+  if (!item && run.inventory.items.length >= inventoryCapacity(run.inventory)) return '貨架種類已滿';
   if (!Number.isSafeInteger(run.money - offer.price) || (item && (!Number.isSafeInteger(item.quantity + 1) || !Number.isSafeInteger(item.totalCost + offer.price)))) return '數值超出可儲存範圍';
   return null;
 }

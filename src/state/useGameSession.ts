@@ -60,7 +60,7 @@ export function useGameSession() {
       return warnings.length?warnings:before.money<0?['金額不足']:[];
     }
     if(commit({...previous.save,run:result.run})){
-      setNotice('已進貨 '+result.bought+' 件，花費 $'+result.spent);
+      setNotice('已進貨 '+result.bought+' 件，花費 物資券 '+result.spent);
       return warnings;
     }
     return [];
@@ -102,7 +102,7 @@ export function useGameSession() {
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −$'+cashPenalty(result.receipt):'｜收入 $'+(result.receipt.subtotal+result.receipt.tip)));
+    if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
     else setNotice('');
   }
   function acknowledgeCustomer(){

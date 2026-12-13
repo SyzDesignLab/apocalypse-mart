@@ -124,7 +124,7 @@ export function evaluateCart(trading:TradingDay):{mode:'exact'|'substitute'|'par
 export function hint(trading:TradingDay):string {
   const order=currentOrder(trading);
   if(!order)return '';
-  return order.needs.map(n=>n.kind==='product'?(checkoutName(n.value)??n.value):n.value).join(' ＋ ')+'；預算 $'+order.budget;
+  return order.needs.map(n=>n.kind==='product'?(checkoutName(n.value)??n.value):n.value).join(' ＋ ')+'；預算 物資券 '+order.budget;
 }
 export function closeTrading<T extends TradingRun>(run:T):T {
   if(!activeTrading(run))return run;

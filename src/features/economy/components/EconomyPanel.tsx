@@ -3,12 +3,12 @@ import {gameConfig} from '../../../config/game';
 import type {Run} from '../../../domain/session';
 import './economy.css';
 function Statement({s,current=false}:{s:DailyStatement;current?:boolean}){
- const rows:[string,number][]=[['期初現金（推算）',s.openingCash],['進貨支出',-s.procurement],...(s.equipment?[['設備支出',-s.equipment] as [string,number]]:[]),...(s.construction?[['建設支出',-s.construction] as [string,number]]:[]),...(s.repairs?[['維修支出',-s.repairs] as [string,number]]:[]),...(s.defensePurchased?[['防禦設備支出',-s.defensePurchased] as [string,number]]:[]),...(s.defenseSold?[['防禦設備出售',s.defenseSold] as [string,number]]:[]),['營業實收',s.sales+s.tips],['錯誤交易罰款',-s.penalty],['現金淨變動',s.cashChange],['目前現金',s.closingCash],['移出商品成本',-s.cost],...(s.waste?[['加工品報廢成本',-s.waste] as [string,number]]:[]),['超預算少收（已反映在實收）',s.discount],['營業損益（含罰款）',s.profit]];
- return <dl className="finance-rows">{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd className={value<0?'finance-negative':undefined} data-testid={current?(label==='現金淨變動'?'cash-change':label==='營業損益（含罰款）'?'daily-profit':undefined):undefined}>{label==='現金淨變動'?(value>0?'+'+value:String(value)):gameConfig.currency+value}</dd></div>)}</dl>;
+ const rows:[string,number][]=[['期初物資券（推算）',s.openingCash],['進貨支出',-s.procurement],...(s.equipment?[['設備支出',-s.equipment] as [string,number]]:[]),...(s.construction?[['建設支出',-s.construction] as [string,number]]:[]),...(s.repairs?[['維修支出',-s.repairs] as [string,number]]:[]),...(s.defensePurchased?[['防禦設備支出',-s.defensePurchased] as [string,number]]:[]),...(s.defenseSold?[['防禦設備出售',s.defenseSold] as [string,number]]:[]),['營業實收',s.sales+s.tips],['錯誤交易罰款',-s.penalty],['物資券淨變動',s.cashChange],['目前物資券',s.closingCash],['移出商品成本',-s.cost],...(s.waste?[['加工品報廢成本',-s.waste] as [string,number]]:[]),['超預算少收（已反映在實收）',s.discount],['營業損益（含罰款）',s.profit]];
+ return <dl className="finance-rows">{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd className={value<0?'finance-negative':undefined} data-testid={current?(label==='物資券淨變動'?'cash-change':label==='營業損益（含罰款）'?'daily-profit':undefined):undefined}>{gameConfig.currency+(label==='物資券淨變動'&&value>0?'+'+value:String(value))}</dd></div>)}</dl>;
 }
 export function DebtStatus({run}:{run:Run}){
  const count=debtStreak(run.economy.history);
- return <p className={run.money<0?'finance-negative small':'muted small'} data-testid="debt-status">已結算連續負債 {count} / {gameConfig.bankruptcyDays} 日{run.money<0?'｜目前負債 $'+Math.abs(run.money):'｜目前資金非負'}</p>;
+ return <p className={run.money<0?'finance-negative small':'muted small'} data-testid="debt-status">已結算連續負債 {count} / {gameConfig.bankruptcyDays} 日{run.money<0?'｜目前負債 物資券 '+Math.abs(run.money):'｜目前資金非負'}</p>;
 }
 export function EconomyPanel({run}:{run:Run}){
  const last=run.economy.history.at(-1);

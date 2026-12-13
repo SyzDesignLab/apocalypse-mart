@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {build,constructionOf} from '../../src/domain/construction';
-import {capacity} from '../../src/domain/inventory';
+import {inventoryCapacity,shelfPrice} from '../../src/domain/inventory';
 import {dailyStatement,legacyOutcomeFor} from '../../src/domain/economy';
 import {noticesFor,activeEvent} from '../../src/domain/market';
 const key='apocalypse-mart:save';
@@ -18,11 +18,11 @@ test('independent upgrades preserve damage, capacity and stable grid levels',()=
  let run={...newGame(undefined,42).run,money:2000};
  run={...run,construction:{...constructionOf(run),storeHp:70,gateHp:20}};
  run=build(run,{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
- run=build(run,{kind:'upgrade',target:'store'}).run;expect(capacity(run.inventory.level)).toBe(15);expect(run.construction?.storeHp).toBe(130);
+ run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(11);expect(run.construction?.storeHp).toBe(70);
  run=build(run,{kind:'upgrade',target:'gate'}).run;expect(run.construction?.gateHp).toBe(80);
- run=build(run,{kind:'upgrade',target:'store'}).run;expect(capacity(run.inventory.level)).toBe(20);expect(run.construction?.storeHp).toBe(210);
+ run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(12);expect(run.construction?.storeHp).toBe(70);
  run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
- expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:1200,repairs:0});expect(run.money).toBe(800);
+ expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:720+2*shelfPrice,repairs:0});expect(run.money).toBe(1280-2*shelfPrice);
  expect(build(run,{kind:'upgrade',target:'gate'}).run).toBe(run);
 });
 test('paid partial repair clamps affordability, full repair is atomic, phase gates hold',()=>{
@@ -31,7 +31,7 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
  const next=build(run,{kind:'repair',target:'gate',points:10}).run;
  expect(next.money).toBe(0);expect(next.construction?.gateHp).toBe(5);expect(next.construction?.storeHp).toBe(80);
  expect(build(next,{kind:'repair',target:'store',points:1}).run).toBe(next);
- expect(build(run,{kind:'upgrade',target:'store'}).run).toBe(run);
+ expect(build(run,{kind:'buyShelf'}).run).toBe(run);
  const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toBe(night);
  const dusk={...run,phase:'dusk' as const,money:100};expect(build(dusk,{kind:'repair',target:'gate',points:'full'}).run.construction?.gateHp).toBe(100);
  expect(build(run,{kind:'repair',target:'gate',points:-1}).run).toBe(run);
@@ -43,9 +43,9 @@ test('upgrade and repair ledger once, only repairs reduce operating profit',()=>
  const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,storeHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
 });
 test('UI construction, refresh, insufficient funds and saved daily cost',async({page})=>{
- await start(page);await expect(page.getByTestId('yard-cell-10')).toHaveText('未解鎖');await button(page,'升級前院 $150').click();
+ await start(page);await expect(page.getByTestId('yard-cell-10')).toHaveText('未解鎖');await button(page,'升級前院 物資券 150').click();
  await expect(page.getByTestId('yard-cell-10')).toHaveText('10');await expect(page.getByTestId('yard-cell-13')).toHaveText('未解鎖');
- const before=await save(page);await button(page,'升級商店 $180').click();expect(await save(page)).toEqual(before);
+ const before=await save(page);await button(page,'升級前院 物資券 250').click();expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'})).toBeVisible();
  await resume(page);expect(await save(page)).toEqual(before);await nextDay(page);
  const next=await save(page);expect(next.run.economy.history[0].construction).toBe(150);expect(next.run.money).toBe(150);expect(next.run.construction.yardLevel).toBe(2);
@@ -82,30 +82,30 @@ test('old V9 terminal remains historical without revival or recomputation',async
 });
 test('construction save failure and malformed durability cannot change the save',async({page})=>{
  await start(page);const before=await save(page);await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
- await button(page,'升級前院 $150').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(before);
+ await button(page,'升級前院 物資券 150').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(before);
  await resume(page);const raw=await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.construction={yardLevel:1,gateLevel:1,storeHp:101,gateHp:100,upgrades:0,repairs:0};const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;},key);
  await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
 });
 
-test('all three upgrade controls stay clickable when poor, share red floating feedback and never write save',async({page})=>{
+test('both upgrade controls stay clickable when poor, share red floating feedback and never write save',async({page})=>{
  await start(page);const initial=await save(page);initial.run.money=-1;
  await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
  const before=await save(page);
- for(const name of ['升級商店 $180','升級前院 $150','升級大門 $120']){
+ for(const name of ['升級前院 物資券 150','升級大門 物資券 120']){
   const control=button(page,name);await expect(control).toBeEnabled();await expect(control).toHaveClass(/purchase-blocked/);await expect(control).toHaveCSS('opacity','0.55');
   await control.click();const warning=page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last();await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');expect(await save(page)).toEqual(before);
  }
- const gate=button(page,'升級大門 $120');await gate.focus();await page.keyboard.press('Enter');await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
+ const gate=button(page,'升級大門 物資券 120');await gate.focus();await page.keyboard.press('Enter');await expect(page.getByTestId('floating-warning').filter({hasText:'金額不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning')).toHaveCount(0,{timeout:3000});
  await nextDay(page);const next=await save(page);expect(next.run.money).toBe(-1);expect(next.run.economy.history[0].construction).toBeUndefined();
 });
 test('upgrade automatically becomes available at exact affordability after trading',async({page})=>{
  await start(page);await button(page,'瓶裝水 加入1件').click();await button(page,'開啟購物車').click();await button(page,'確認進貨').click();
- const initial=await save(page);initial.run.money=164;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
- await expect(button(page,'升級商店 $180')).toHaveClass(/purchase-blocked/);
+ const initial=await save(page);initial.run.money=104;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ await expect(button(page,'升級大門 物資券 120')).toHaveClass(/purchase-blocked/);
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();await button(page,'下一位顧客').click();
  page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
- const control=button(page,'升級商店 $180');await expect(control).toBeEnabled();await expect(control).not.toHaveClass(/purchase-blocked/);
- await control.click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.inventory.level).toBe(2);expect(after.run.construction.upgrades).toBe(180);
+ const control=button(page,'升級大門 物資券 120');await expect(control).toBeEnabled();await expect(control).not.toHaveClass(/purchase-blocked/);
+ await control.click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.construction.gateLevel).toBe(2);expect(after.run.construction.upgrades).toBe(120);
  await expect(page.getByTestId('floating-warning')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(after);
 });

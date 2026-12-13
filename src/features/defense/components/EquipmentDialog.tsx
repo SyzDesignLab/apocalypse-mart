@@ -13,7 +13,7 @@ export function EquipmentDialog({unit,mode,onClose,onAction}:{unit:DefenseUnit;m
  {choice&&<div className="defense-enhancements"><h4>每五級可免費選擇一項</h4><p className="small muted">原型規則：新選擇取代舊方向，不修復耐久。</p>
  {spec?.enhancements.map(e=><button type="button" className="action" key={e.id} onClick={()=>onAction({kind:'enhance',slot:unit.slot,enhancement:e.id})}>{e.name}｜{e.description}</button>)}
  </div>}
- {mode==='remove'&&<><p>確定要移除當前設備嗎？將返還 ${Math.floor(unit.paidCost/2)}。</p><button type="button" className="action defense-remove" onClick={()=>onAction({kind:'sell',slot:unit.slot})}>確認移除</button></>}
+ {mode==='remove'&&<><p>確定要移除當前設備嗎？將返還 物資券 {Math.floor(unit.paidCost/2)}。</p><button type="button" className="action defense-remove" onClick={()=>onAction({kind:'sell',slot:unit.slot})}>確認移除</button></>}
  <button type="button" className="action" autoFocus onClick={onClose}>{mode==='remove'?'取消':'稍後選擇'}</button>
  </dialog>;
 }

@@ -22,7 +22,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       expect(layout.overflow).toBe(false); expect(layout.centerError).toBeLessThanOrEqual(2);
     }
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
-    await expect(page.getByText('$300（暫定）', { exact: true })).toBeVisible();
+    await expect(page.getByText('物資券 300', { exact: true })).toBeVisible();
     await expect(page.getByRole('list', { name: '每日階段' }).getByRole('listitem')).toHaveText(names);
     await expect(active(page)).toHaveText('清晨'); expect(errors).toEqual([]);
   });

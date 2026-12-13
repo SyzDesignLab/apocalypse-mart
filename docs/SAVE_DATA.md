@@ -21,3 +21,5 @@ V1–V10合法舊檔升級至V11，保留既有資料。run.defense可選：unit
 V11第三階段：防禦單元可選 enhancement（字串）；僅Lv2以上且需符合該設備原型目錄。無欄位的既有V11設備維持原樣，可選強化；不追溯修改HP或成本。下一次合成產生新設備並移除原強化。衍生屬性由配置與選擇計算，不重複寫入存檔。未來正式設備目錄變更需遷移策略。
 
 V11驗收修訂：可選 enhancementLevel 為已選強化的里程碑（5的正整數倍且不大於當前等級），須有合法 enhancement。舊Lv2/3強化無 enhancementLevel 繼續有效，不回溯刪除；後續合成保留單項方向，里程碑可取代。暫定設備表延伸至20級，前三級既有HP不變；未付款格位仍僅UI暫存，不影響已存進度。
+
+V11 DEV-08.1：inventory.shelfSlots optional，整數且不小於舊level對應容量、不超過暫定20；缺欄位沿用舊容量。level只保留舊商店耐久基準，不再升級。貨架費記construction.upgrades，既有歷史與money數值不變。

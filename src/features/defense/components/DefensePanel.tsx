@@ -96,13 +96,13 @@ export function DefensePanel({run,onDefense,onPause}:Props){
  })}</div>
  <div className="defense-palette" aria-label="設備種類">
  {defenseCatalog.map(s=><button type="button" key={s.type} data-testid={'defense-select-'+s.type} aria-pressed={kind===s.type} disabled={blocked} className={'defense-option'+(kind===s.type?' selected':'')} onClick={()=>selectKind(s.type)}>
- <span aria-hidden="true" className="defense-option-icon">{equipmentIcon(s.type)}</span><strong>{s.name}</strong><span>${s.price}</span>
+ <span aria-hidden="true" className="defense-option-icon">{equipmentIcon(s.type)}</span><strong>{s.name}</strong><span>物資券 {s.price}</span>
  </button>)}
  </div>
  <p className="small" data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
  {kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className="defense-cart"><h3>待購買設備（{cart.length} 件）</h3>
- <p className={cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂金額 ${cost} / 持有 ${run.money}</p>
+ <p className={cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂金額 物資券 {cost} / 持有 物資券 {run.money}</p>
  <button type="button" className={'action primary'+(!canBuy&&cart.length?' purchase-blocked':'')} disabled={blocked||!cart.length} onClick={e=>{if(!canBuy){floating.show(e,[preview.reason]);setNotice(preview.reason);return;}if(execute({kind:'purchase',orders:cart})){setCart([]);setKind(null);}}}>確認購買防禦設備</button>
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div><p aria-live="polite" data-testid="defense-notice">{notice}</p>
