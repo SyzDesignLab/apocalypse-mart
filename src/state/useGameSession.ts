@@ -1,3 +1,4 @@
+import {build,type BuildAction} from '../domain/construction';
 import {buyHotWater,brew,sendPrepared} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
@@ -68,6 +69,13 @@ export function useGameSession() {
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
     setNotice(result.reason);
   }
+  function construct(action:BuildAction){
+    const previous=current.current;
+    if(previous.kind!=='valid')return;
+    const result=build(previous.save.run,action);
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
+    setNotice(result.reason);
+  }
   function scan(id:string,add:boolean) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
@@ -98,5 +106,5 @@ export function useGameSession() {
     commit({...previous.save,run});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,confirmPurchase,process,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buy,confirmPurchase,process,construct,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

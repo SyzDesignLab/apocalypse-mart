@@ -1,3 +1,4 @@
+import {storeMax,gateMax} from '../../config/construction';
 import {processingConfig as pc} from '../../data/processing';
 import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
@@ -86,8 +87,8 @@ function statementValid(v:unknown):v is DailyStatement {
  const keys=['day','openingCash','procurement','sales','tips','cost','penalty','discount','cashChange','profit','closingCash','debtDays'] as const;
  if(!keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])))return false;
  const s=v as DailyStatement;
- if(!['equipment','waste'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
- return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)&&s.openingCash+s.cashChange===s.closingCash;
+ if(!['equipment','waste','construction','repairs'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
+ return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
 function runV7Valid(v:unknown,event?:MarketEvent,continuous=false):v is RunV7 {
  if(!runV6Valid(v,true,event,continuous))return false;
@@ -127,6 +128,10 @@ function runValid(v:unknown,legacy=false):v is Run {
  const historical=v.legacyTerminal===true;
  if(v.legacyTerminal!==undefined&&(legacy||!historical||v.finished!==true))return false;
  if(!marketRunValid(v,!legacy&&!historical))return false;
+ const b=v.construction;
+ if(b!==undefined){
+  if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>3||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>storeMax(v.inventory.level)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
+ }
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3;
  if(!record(p)||!Number.isSafeInteger(p.ownedSince)||p.ownedSince<1||p.ownedSince>v.day||!Number.isSafeInteger(p.preparedCost)||p.preparedCost<0)return false;
