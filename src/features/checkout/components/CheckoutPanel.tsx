@@ -30,7 +30,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
  const order=currentOrder(trading);
  if(!order&&!receipt)return null;
  const signature=JSON.stringify(trading.cart),missing=!pending&&!canFulfillOrder(run),partial=missing&&!!trading.handed?.length&&canOfferPartial(handedTrading(trading)),substitute=missing&&canOfferSubstitute(run),agreed=accepted?.signature===signature&&(accepted.mode==='partial'?partial:substitute)?accepted.mode:null;
- const bag=trading.cart.includes(paperBagId),packed=trading.packed??[],handed=trading.handed??[];
+ const bag=trading.cart.includes(paperBagId),packed=trading.packed??[],handed=trading.handed??[],bagHanded=handed.some(i=>trading.cart[i]===paperBagId);
  const visible=products.filter(p=>category==='全部'||p.category===category);
  const tabs=['全部',...categories] as const;
  function scan(id:string,add:boolean,index?:number){if(pending)return;setAccepted(null);setMessage('');onScan(id,add,index);}
@@ -48,7 +48,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
   if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
   if(!moved)return;
   const target=document.elementFromPoint(e.clientX,e.clientY);
-  if(target?.closest('[data-testid="bag-drop"]')&&d.id!==paperBagId){
+  if(!bagHanded&&target?.closest('[data-testid="bag-drop"]')&&d.id!==paperBagId){
    if(d.source==='shelf'){onPackShelf(d.id);setPacking(d.id);setBagOpen(true);return;}
    if(d.index!==undefined&&!packed.includes(d.index)&&!handed.includes(d.index)){onPack(d.index);setPacking(d.id);setBagOpen(true);}return;
   }
@@ -70,7 +70,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onPackShelf,onDeliver,on
   <div className="register" data-testid="register">
    <div className="scan-zone" data-testid="scan-drop" aria-label="收銀台掃描區">
     {trading.cart.length===0?<span className="scan-placeholder">點擊貨架取貨，拖曳商品交付</span>:trading.cart.map((id,i)=>handed.includes(i)||packed.includes(i)?null:id===paperBagId?<button type="button" data-testid="bag-drop" key={id} className="cart-item bag-on-counter" aria-label="紙袋內容物" {...pointer(id,'counter',i)} onClick={e=>click(e,()=>setBagOpen(v=>!v))}><ProductIcon id={id}/><small>紙袋 · {packed.length} 件</small>{packing&&<span className="packing-animation" data-testid="packing-animation"><ProductIcon id={packing}/></span>}</button>:<button type="button" data-testid={'counter-item-'+i} key={id+'-'+i} className={'cart-item'+(packed.includes(i)?' packed-item':'')} aria-label={packed.includes(i)?'取出 '+checkoutName(id):'退回 '+checkoutName(id)} {...pointer(id,'counter',i)} onClick={e=>click(e,()=>packed.includes(i)?onPack(i):scan(id,false,i))}><ProductIcon id={id}/><small>{checkoutName(id)}{packed.includes(i)?'・袋內':''}</small><span aria-hidden="true">×</span></button>)}
-   {bag&&bagOpen&&<div className="bag-contents" data-testid="bag-contents"><strong>紙袋內容物</strong><div>{packed.map(i=><span key={i}><ProductIcon id={trading.cart[i]!}/><button className="bag-remove" aria-label={'取出 '+checkoutName(trading.cart[i]!)} onClick={()=>scan(trading.cart[i]!,false,i)}>×</button></span>)}</div><button className="action" onClick={()=>{scan(paperBagId,false);setBagOpen(false);}}>退回紙袋</button></div>}
+   {bag&&bagOpen&&!bagHanded&&<div className="bag-contents" data-testid="bag-contents"><strong>紙袋內容物</strong><div>{packed.map(i=><span key={i}><ProductIcon id={trading.cart[i]!}/><button className="bag-remove" aria-label={'取出 '+checkoutName(trading.cart[i]!)} onClick={()=>scan(trading.cart[i]!,false,i)}>×</button></span>)}</div><button className="action" onClick={()=>{scan(paperBagId,false);setBagOpen(false);}}>退回紙袋</button></div>}
    </div>
    <div className="register-display"><strong data-testid="cart-total">合計 <Voucher amount={subtotal(trading)}/></strong><button type="button" className="checkout-button paper-bag-button" aria-label="放置紙袋" disabled={pending||bag||bagsOf(run).quantity<1||trading.cart.length>=gameConfig.checkoutCartLimit} onClick={()=>{scan(paperBagId,true);setBagOpen(true);}}><ProductIcon id={paperBagId}/><small>紙袋 {bagsOf(run).quantity-(bag?1:0)} 個</small></button></div>
   </div>

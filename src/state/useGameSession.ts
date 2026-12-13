@@ -107,7 +107,7 @@ export function useGameSession() {
     setNotice(result.reason??result.receipt?.rating??'');
   }
   function packShelf(id:string){
-    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||!previous.save.run.trading.cart.includes('paper-bag'))return;
+    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||!previous.save.run.trading.cart.includes('paper-bag')||previous.save.run.trading.handed?.some(i=>previous.save.run.trading.cart[i]==='paper-bag'))return;
     const selected=changeCart(previous.save.run,id,true);if(selected===previous.save.run)return;
     const run=packItem(selected,selected.trading.cart.length-1);
     if(run!==selected&&commit({...previous.save,run}))setNotice('已裝進紙袋');
@@ -115,8 +115,7 @@ export function useGameSession() {
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    if(mode==='substitute'&&!canOfferSubstitute(previous.save.run)||mode==='partial'&&(canFulfillOrder(previous.save.run)||!canOfferPartial(previous.save.run.trading))||mode==='reject'&&canFulfillOrder(previous.save.run))return;
-    if(mode==='partial'&&previous.save.run.trading.handed?.length&&!canOfferPartial(handedTrading(previous.save.run.trading)))return;
+    if(mode==='substitute'&&!canOfferSubstitute(previous.save.run)||mode==='partial'&&(canFulfillOrder(previous.save.run)||!previous.save.run.trading.handed?.length||!canOfferPartial(handedTrading(previous.save.run.trading)))||mode==='reject'&&(canFulfillOrder(previous.save.run)||!!previous.save.run.trading.handed?.length))return;
     const result=mode==='partial'&&previous.save.run.trading.handed?.length?finishHanded(previous.save.run,mode):settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
     if(commit({...previous.save,run:{...result.run,feedbackPending:true}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));

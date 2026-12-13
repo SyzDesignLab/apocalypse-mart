@@ -268,7 +268,10 @@ export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter
  const items=matchingCart(sent);
  if(agreed==='substitute'&&evaluateCart(sent).mode==='substitute'&&!canFulfillOrder(run))return finishHanded(reserved,'substitute');
  if(agreed==='partial'&&canOfferPartial(sent)&&!canFulfillOrder(run))return finishHanded(reserved,'partial');
- if(items.length<order.needs.length&&canMatch(items,order.needs,false))return {run:reserved,reason:'已交付，等待剩餘商品'};
+ if(items.length<order.needs.length&&canMatch(items,order.needs,false)){
+  if(bag&&canFulfillOrder(run))return {run,reason:'還有需要的商品，請先裝完再交付'};
+  return {run:reserved,reason:'已交付，等待剩餘商品'};
+ }
  return finishHanded(reserved,directMode(sent));
 }
 export function totals(day:TradingDay) {
