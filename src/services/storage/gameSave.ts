@@ -92,7 +92,7 @@ function runValid(v:unknown):v is Run {
  if(e.history.length!==expectedLength)return false;
  let streak=0;let last:DailyStatement|undefined;
  for(const raw of e.history){
-  if(!statementValid(raw)||raw.day!==e.firstDay+(last?last.day-e.firstDay+1:0))return false;
+  if(!statementValid(raw)||raw.day!==(last?last.day+1:e.firstDay))return false;
   if(last&&outcomeFor(last))return false;
   streak=raw.closingCash<0?streak+1:0;if(raw.debtDays!==streak)return false;
   last=raw;

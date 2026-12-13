@@ -1,5 +1,5 @@
 # 末日便利商店｜Apocalypse Mart
-React + Vite + TypeScript 直式 2D 模擬經營、合成塔防、Roguelite。GDD V1.1（7/15），DEV-03.2 PR #7 已合併；DEV-03.3 規則同步與回歸驗證；非完整七日可玩原型。最新事實以 HANDOFF 為準。
+React + Vite + TypeScript 直式 2D 模擬經營、合成塔防、Roguelite。GDD V1.1（7/15），DEV-03.3 PR #8 已合併；DEV-04 每日財務結算；非完整七日可玩原型。最新事實以 HANDOFF 為準。
 
 ## 開發者啟動（非使用者下載要求）
 Node >=22.12，npm；提交 lockfile，使用 npm ci。
@@ -44,3 +44,4 @@ CI 在 GitHub Actions 執行，Linux 可需 chromium 系統依賴。npm test 先
 使用者已於 2026-12-13 授權恢復既有 GitHub Pages 公開開發測試站的自動更新。受信任的 dev/**、main push（或同分支手動 workflow_dispatch）在 CI 全通過後部署同一份已測 dist，核對公開 HTML 與 build-info.json 的 commit；PR 事件只測試不部署。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 是公開開發預覽，非正式發布。未核對版本不得交付人工驗收；有問題在原 PR 修正；確認無阻擋問題後由使用者手動 Merge。正式遊戲發布、其他公開網站或渠道仍需另行明確授權。不得提交秘密或私人資料。
 ## DEV-03.3｜選購與付款分離、窄版修正（最新使用者決策）
 選購頁及購物車增加商品均不限制金額（含零元及負債時的未付款選購）；+5 只受剩餘供應量限制，貨架種類預留限制及售完禁按維持。超額時下訂總額紅字，但不因金額阻止選購或跳漂浮警告。只有購物車按確認進貨才檢查資金，超額整筆拒絕、紅色金額不足漂浮、不扣款不入貨架不減供應不清空。此決策取代所有舊版按可負擔數量限制選購的規則，不恢復任何透支。窄版按鈕須留在卡片內，必要時移除按鈕換行，商品列表可改一欄。其他遊戲規則與 V6 不變。
+DEV-04：每日財務結算與 V7 存檔已提交；最新狀態以 HANDOFF 與 PR 為準。啟動命令與部署流程不變。

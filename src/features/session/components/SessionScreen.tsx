@@ -1,4 +1,4 @@
-import {EconomyPanel,DebtStatus} from '../../economy/components/EconomyPanel';
+import {EconomyPanel,DebtStatus,EconomyHistory} from '../../economy/components/EconomyPanel';
 import { GameHeader } from '../../../components/layout/GameHeader';
 import { PhaseTimeline } from '../../../components/layout/PhaseTimeline';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
@@ -40,6 +40,7 @@ export function SessionScreen({ run, onAdvance, onMenu, notice, onBuy, onConfirm
     {run.phase!=='morning'&&run.phase!=='day'&&!run.finished&&<TradingSummary trading={run.trading} />}
     {run.phase === 'morning' && !run.finished && <ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} />}
     <InventoryPanel inventory={run.inventory} />
+    {run.phase==='morning'&&run.economy.history.length>0&&<section className="panel finance-panel"><EconomyHistory run={run}/></section>}
     {(run.phase==='dusk'||run.phase==='midnight')&&<EconomyPanel run={run}/>}
     <section className="panel session-panel"><p className="eyebrow">DEV-04 · 灰盒原型</p>
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
