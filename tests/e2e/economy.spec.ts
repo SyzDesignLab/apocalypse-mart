@@ -96,7 +96,8 @@ for(const version of [6,7]){
   await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await button(page,'確認結帳').click();
   const current=await save(page);expect(current.run.trading.receipts[0].tip).toBe(0);
   await expect(page.getByText('小費',{exact:false})).toHaveCount(0);
-  await page.evaluate(({key,version})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;if(version===6)delete s.run.economy;s.run.money+=1;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version});
+  const legacyIds=generateTradingDay(current.run.seed,1).orderIds;
+  await page.evaluate(({key,version,legacyIds})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;delete s.run.trading.orderModel;s.run.trading.orderIds=legacyIds;if(version===6)delete s.run.economy;s.run.money+=1;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version,legacyIds});
   await resume(page);const historical=await save(page);expect(historical.version).toBe(8);expect(historical.run.money).toBe(current.run.money+1);expect(historical.run.trading.receipts[0].tip).toBe(1);
   await button(page,'下一位顧客').click();await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
   await button(page,'確認，進入下一天').click();const after=await save(page);expect(after.run.money).toBe(historical.run.money);expect(after.run.economy.history[0]).toMatchObject({sales:16,tips:1,closingCash:historical.run.money});

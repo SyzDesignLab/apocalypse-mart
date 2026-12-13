@@ -28,7 +28,7 @@ test('market modifiers change only targeted products and bias relevant demand',(
  for(let seed=0;seed<60;seed++){
   const run=newGame(undefined,seed).run;const notice=run.market!.notices[0]!;
   const event=activeEvent(run.market!.notices,2)!;seen.add(notice.eventId);
-  const day=close(run);const base=generateSupplier(seed,2);const trading=generateTradingDay(seed,2);
+  const day=close(run);const base=generateSupplier(seed,2);const trading=generateTradingDay(seed,2,undefined,2);
   for(const p of products){
    const b=base.offers.find(o=>o.productId===p.id)!,actual=day.supplier.offers.find(o=>o.productId===p.id)!;
    const target=p.category===event.category;
@@ -63,7 +63,7 @@ test('morning news survives reload and applies exactly on next day, then expires
  await nextDay(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await expect(page.getByTestId('market-announcement')).toContainText('第 4 日生效');
 });
 test('V7 migration preserves current day and starts next day without retroactive news',async({page})=>{
- await start(page);const old=await save(page);old.version=7;delete old.run.market;
+ await start(page);const old=await save(page);old.version=7;delete old.run.market;old.run.trading=generateTradingDay(old.run.seed,1);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
  expect(await save(page)).toEqual({...old,version:8});await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');
  await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.notices[0].effectiveDay).toBe(3);
@@ -72,4 +72,50 @@ test('V7 migration preserves current day and starts next day without retroactive
 test('invalid saved baseline is rejected without overwriting it',async({page})=>{
  await start(page);const raw=await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.market.initialOffers[0].price+=1;const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;},key);
  await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+});
+
+test('varied orders have distinct budgets and both specified and category requests across seeds',()=>{
+ for(let seed=0;seed<100;seed++){
+  const notices=noticesFor(seed,1,7);
+  for(let day=1;day<=7;day++){
+   const event=activeEvent(notices,day);
+   const t=generateTradingDay(seed,day,event,2);
+   const orders=t.orderIds.map(id=>templateById(id)!);
+   expect(new Set(t.orderIds).size).toBe(t.orderIds.length);
+   expect(new Set(orders.map(o=>o.budget)).size).toBe(orders.length);
+   expect(orders.some(o=>o.needs.some(n=>n.kind==='product'))).toBe(true);
+   expect(orders.some(o=>o.needs.some(n=>n.kind==='category'))).toBe(true);
+   expect(t).toEqual(generateTradingDay(seed,day,event,2));
+  }
+ }
+});
+test('medical demand UI shows varied budgets and exact product dialogue, stable on reload',async({page})=>{
+ const seed=Array.from({length:100},(_,i)=>i).find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
+ const initial=newGame(undefined,seed);
+ await page.goto('/');await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ await nextDay(page);await expect(page.getByTestId('market-active')).toContainText('醫療物資需求增加');
+ const second=await save(page);const ids=second.run.trading.orderIds as string[];
+ const relevant=ids.map(id=>templateById(id)!).filter(o=>o.needs.some(n=>needCategories(n).includes('醫療')));
+ expect(relevant.length).toBeGreaterThan(0);expect(new Set(relevant.map(o=>o.budget)).size).toBe(relevant.length);
+ await button(page,'開始營業').click();
+ for(let i=0;i<ids.length;i++){
+  const order=templateById(ids[i]!)!;
+  await expect(page.getByTestId('order-dialogue')).toContainText(order.dialogue);
+  await expect(page.getByText('預算 $'+order.budget,{exact:true})).toBeVisible();
+  if(i===0){const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);}
+  await button(page,'拒絕訂單').click();await button(page,i===ids.length-1?'結束營業':'下一位顧客').click();
+ }
+});
+test('old V8 market day retains original orders and receipt validation after revision',async({page})=>{
+ const seed=Array.from({length:100},(_,i)=>i).find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
+ const first=newGame(undefined,seed);const day=close(first.run);
+ const event=activeEvent(day.market!.notices,2);
+ const old={...first,run:{...day,trading:generateTradingDay(seed,2,event)}};
+ await page.goto('/');await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);
+ expect(await save(page)).toEqual(old);
+ await button(page,'開始營業').click();await button(page,'拒絕訂單').click();await button(page,'下一位顧客').click();
+ const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
+ page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ for(const n of ['測試：進入夜晚','測試：結束夜晚','確認，進入下一天'])await button(page,n).click();
+ expect((await save(page)).run.trading.orderModel).toBe(2);
 });
