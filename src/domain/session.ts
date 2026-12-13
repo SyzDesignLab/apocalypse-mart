@@ -43,6 +43,7 @@ export function newGame(permanent:PermanentProgress={encyclopedia:[],blueprints:
 }
 export function advanceRun(run:Run):Run {
   if(run.finished||run.feedbackPending||run.defensePaused||run.radioPending)return run;
+  if(run.deploymentPending){const {deploymentPending:_pending,...rest}=run;return rest;}
   if(run.phase==='day')return closeTrading(run);
   if(run.phase==='midnight'){
     const economy=settleDay(run);

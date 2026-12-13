@@ -253,7 +253,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   if(mode==='bagPenalty'){
     const missing=missingNeeds(items,currentOrder(trading)!.needs);
     bagFine=0;
-    for(const need of missing){
+    for(const need of [...missing].sort((a,b)=>Number(b.kind==='product')-Number(a.kind==='product'))){
       if(need.kind==='product'&&need.value===paperBagId){
         bagFine+=bagSalePrice;
         const b=bagStock??bagsOf(run);
