@@ -7,7 +7,7 @@ import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, 
 import {noticesFor,activeEvent,type MarketState} from '../../domain/market';
 import type {MarketEvent} from '../../data/marketEvents';
 import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/economy';
-import { capacity } from '../../domain/inventory';
+import { capacity, maxShelfSlots } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
 import { generateTradingDay, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
@@ -30,7 +30,7 @@ function runV2Valid(v: unknown,early=false,event?:MarketEvent,continuous=false):
   const fields = v as LegacyRun & Record<string, unknown>;
   const seed = fields.seed, inventory = fields.inventory, supplier = fields.supplier;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 4294967295) return false;
-  if (!record(inventory) || typeof inventory.level !== 'number' || !Number.isSafeInteger(inventory.level) || inventory.level < 1 || !Number.isSafeInteger(capacity(inventory.level)) || !Array.isArray(inventory.items) || inventory.items.length > capacity(inventory.level)) return false;
+  if (!record(inventory) || typeof inventory.level !== 'number' || !Number.isSafeInteger(inventory.level) || inventory.level < 1 || !Number.isSafeInteger(capacity(inventory.level)) || (inventory.shelfSlots!==undefined&&(typeof inventory.shelfSlots!=='number'||!Number.isSafeInteger(inventory.shelfSlots)||inventory.shelfSlots<capacity(inventory.level)||inventory.shelfSlots>maxShelfSlots)) || !Array.isArray(inventory.items) || inventory.items.length > (inventory.shelfSlots??capacity(inventory.level))) return false;
   const ids = new Set<string>();
   for (const i of inventory.items) {
     if (!record(i) || typeof i.productId !== 'string' || !productById(i.productId) || ids.has(i.productId) || typeof i.quantity !== 'number' || !Number.isSafeInteger(i.quantity) || i.quantity <= 0 || typeof i.totalCost !== 'number' || !Number.isSafeInteger(i.totalCost) || i.totalCost < i.quantity) return false;

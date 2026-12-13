@@ -1,5 +1,5 @@
 import {purchase,type PurchasingRun} from './procurement';
-import {capacity} from './inventory';
+import {inventoryCapacity} from './inventory';
 export type CartLine={productId:string;quantity:number};
 export type CartRun=PurchasingRun&{purchaseCart:CartLine[]};
 export function orderAmount(run:CartRun){return run.purchaseCart.reduce((n,l)=>n+l.quantity*(run.supplier.offers.find(o=>o.productId===l.productId)?.price??0),0);}
@@ -9,7 +9,7 @@ export function selectionPlan(run:CartRun,id:string,delta=1):{added:number;warni
  const offer=run.supplier.offers.find(o=>o.productId===id);
  if(!offer)return {added:0,warning:'商品無法採購'};
  const kinds=reservedKinds(run);kinds.add(id);
- if(kinds.size>capacity(run.inventory.level))return {added:0,warning:'貨架格不足'};
+ if(kinds.size>inventoryCapacity(run.inventory))return {added:0,warning:'貨架格不足'};
  const selected=run.purchaseCart.find(l=>l.productId===id)?.quantity??0;
  const desired=Math.max(0,Math.min(delta,offer.remaining-selected));
  // Selection is not a transaction. Only stock and shelf capacity limit it.
@@ -33,7 +33,7 @@ export function previewPurchase<T extends CartRun>(run:T){
  const requested=run.purchaseCart.reduce((n,l)=>n+l.quantity,0);
  const warnings:string[]=[];
  if(requested&&orderAmount(run)>run.money)warnings.push('金額不足');
- if(reservedKinds(run).size>capacity(run.inventory.level))warnings.push('貨架格不足');
+ if(reservedKinds(run).size>inventoryCapacity(run.inventory))warnings.push('貨架格不足');
  if(warnings.length)return {run,lines:run.purchaseCart.map(l=>({...l,bought:0,spent:0,reason:warnings.join('、')})),spent:0,bought:0,requested,warnings};
  let next=run;let spent=0;let bought=0;
  const lines=run.purchaseCart.map(line=>{

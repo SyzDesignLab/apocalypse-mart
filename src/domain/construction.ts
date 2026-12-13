@@ -1,24 +1,32 @@
 import {constructionConfig as c,storeMax,gateMax,upgradePrice,type BuildTarget} from '../config/construction';
+import {inventoryCapacity,maxShelfSlots,shelfPrice} from './inventory';
 import type {Run} from './session';
 export type Construction={yardLevel:number;gateLevel:number;storeHp:number;gateHp:number;upgrades:number;repairs:number};
-export type BuildAction={kind:'upgrade';target:BuildTarget}|{kind:'repair';target:'store'|'gate';points:number|'full'};
+export type BuildAction={kind:'buyShelf'}|{kind:'upgrade';target:BuildTarget}|{kind:'repair';target:'store'|'gate';points:number|'full'};
 export const constructionOf=(run:Pick<Run,'inventory'|'construction'>):Construction=>run.construction??{yardLevel:1,gateLevel:1,storeHp:storeMax(run.inventory.level),gateHp:gateMax(1),upgrades:0,repairs:0};
 export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
  if(run.finished||run.feedbackPending||(run.phase!=='morning'&&run.phase!=='dusk'))return {run,reason:'僅清晨及黃昏可建設或維修'};
  const state=constructionOf(run);
  if(state.storeHp===0)return {run,reason:'商店已損毀；復原規則尚未開放'};
+ if(action.kind==='buyShelf'){
+  if(run.phase!=='morning')return {run,reason:'僅清晨可購買貨架'};
+  const slots=inventoryCapacity(run.inventory);
+  if(slots>=maxShelfSlots)return {run,reason:'已達貨架容量上限'};
+  if(run.money<shelfPrice)return {run,reason:'金額不足'};
+  if(!Number.isSafeInteger(state.upgrades+shelfPrice))return {run,reason:'支出超出範圍'};
+  return {run:{...run,inventory:{...run.inventory,shelfSlots:slots+1},money:run.money-shelfPrice,construction:{...state,upgrades:state.upgrades+shelfPrice}},reason:'已購買貨架，容量增加一格，支出 物資券 '+shelfPrice};
+ }
  if(action.kind==='upgrade'){
-  const level=action.target==='store'?run.inventory.level:action.target==='yard'?state.yardLevel:state.gateLevel;
+  if(action.target!=='yard'&&action.target!=='gate')return {run,reason:'建設項目不合法'};
+  const level=action.target==='yard'?state.yardLevel:state.gateLevel;
   const price=upgradePrice(action.target,level);
   if(level>=c.maxLevel||price===undefined)return {run,reason:'已達最高等級'};
   if(run.money<price)return {run,reason:'金額不足'};
   if(!Number.isSafeInteger(state.upgrades+price))return {run,reason:'支出超出範圍'};
   const next={...state,upgrades:state.upgrades+price};
-  let inventory=run.inventory;
-  if(action.target==='store'){inventory={...inventory,level:level+1};next.storeHp+=storeMax(level+1)-storeMax(level);}
-  else if(action.target==='gate'){next.gateLevel=level+1;next.gateHp+=gateMax(level+1)-gateMax(level);}
+  if(action.target==='gate'){next.gateLevel=level+1;next.gateHp+=gateMax(level+1)-gateMax(level);}
   else next.yardLevel=level+1;
-  return {run:{...run,inventory,money:run.money-price,construction:next},reason:'升級完成，支出 $'+price};
+  return {run:{...run,money:run.money-price,construction:next},reason:'升級完成，支出 物資券 '+price};
  }
  const max=action.target==='store'?storeMax(run.inventory.level):gateMax(state.gateLevel);
  const hp=action.target==='store'?state.storeHp:state.gateHp;
@@ -30,5 +38,5 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
  if(points<=0)return {run,reason:'金額不足'};
  const price=points*c.repairPerPoint;
  if(!Number.isSafeInteger(state.repairs+price))return {run,reason:'支出超出範圍'};
- return {run:{...run,money:run.money-price,construction:{...state,...(action.target==='store'?{storeHp:hp+points}:{gateHp:hp+points}),repairs:state.repairs+price}},reason:'修復 '+points+' 點，支出 $'+price};
+ return {run:{...run,money:run.money-price,construction:{...state,...(action.target==='store'?{storeHp:hp+points}:{gateHp:hp+points}),repairs:state.repairs+price}},reason:'修復 '+points+' 點，支出 物資券 '+price};
 }
