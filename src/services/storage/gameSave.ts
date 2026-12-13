@@ -1,3 +1,4 @@
+import {processingConfig as pc} from '../../data/processing';
 import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
 import {noticesFor,activeEvent,type MarketState} from '../../domain/market';
@@ -45,16 +46,17 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   if(!runV2Valid(v,early,event))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
-  if(t.orderModel!==undefined&&t.orderModel!==2)return false;
-  const expected=generateTradingDay(v.seed,v.day,event,t.orderModel===2?2:1);
+  if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3)return false;
+  const expected=generateTradingDay(v.seed,v.day,event,t.orderModel===3?3:t.orderModel===2?2:1);
   if(JSON.stringify(t.orderIds)!==JSON.stringify(expected.orderIds)||Object.keys(t.prices).length!==products.length||!products.every(p=>t.prices && (t.prices as Record<string,unknown>)[p.id]===expected.prices[p.id]))return false;
   if(t.index<0||t.index>expected.orderIds.length||t.receipts.length!==t.index||t.cart.length>gameConfig.checkoutCartLimit)return false;
   if(t.closed!==(v.phase!=='morning'&&v.phase!=='day')||(!t.closed&&t.index===expected.orderIds.length))return false;
   if(v.phase==='morning'&&(t.index!==0||t.cart.length!==0)||v.phase!=='day'&&t.cart.length!==0)return false;
   const cart=t.cart;
-  if(!cart.every(id=>typeof id==='string'&&!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0)))return false;
+  const ps=(v as RunV2&{processing?:unknown}).processing;
+  if(!cart.every(id=>typeof id==='string'&&(id===pc.outputId?t.orderModel===3&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length===1:!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&!!productById(id))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&t.orderModel===3))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
     const amount=mode==='overBudget'||mode==='penalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
@@ -84,7 +86,8 @@ function statementValid(v:unknown):v is DailyStatement {
  const keys=['day','openingCash','procurement','sales','tips','cost','penalty','discount','cashChange','profit','closingCash','debtDays'] as const;
  if(!keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])))return false;
  const s=v as DailyStatement;
- return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty&&s.profit===s.sales+s.tips-s.cost-s.penalty&&s.openingCash+s.cashChange===s.closingCash;
+ if(!['equipment','waste'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
+ return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
 function runV7Valid(v:unknown,event?:MarketEvent):v is RunV7 {
  if(!runV6Valid(v,true,event))return false;
@@ -103,7 +106,7 @@ function runV7Valid(v:unknown,event?:MarketEvent):v is RunV7 {
  const expected=last?outcomeFor(last):null;
  return e.outcome===expected&&v.finished===(expected!==null)&&(!v.finished||(v.phase==='midnight'&&last?.closingCash===v.money));
 }
-function runValid(v:unknown):v is Run {
+function marketRunValid(v:unknown):v is Run {
  if(!record(v))return false;
  if(v.market===undefined)return runV7Valid(v);
  const m=v.market;
@@ -113,6 +116,15 @@ function runValid(v:unknown):v is Run {
  if(JSON.stringify(m)!==JSON.stringify(expected))return false;
  return runV7Valid(v,event);
 }
+function runValid(v:unknown):v is Run {
+ if(!marketRunValid(v))return false;
+ const p=v.processing;
+ if(p===undefined)return v.trading.orderModel!==3;
+ if(!record(p)||!Number.isSafeInteger(p.ownedSince)||p.ownedSince<1||p.ownedSince>v.day||!Number.isSafeInteger(p.preparedCost)||p.preparedCost<0)return false;
+ if((p.ownedSince<v.day)!==(v.trading.orderModel===3))return false;
+ if(p.preparedCost>0&&(v.finished||v.phase==='morning'||v.trading.orderModel!==3||v.trading.receipts.some(r=>r.items.includes(pc.outputId))))return false;
+ return true;
+}
 export function readGameSave(): ReadResult {
   let raw: string | null;
   try { raw = window.localStorage.getItem(SAVE_KEY); } catch { return { kind: 'unavailable', reason: '無法讀取本機存檔，請確認瀏覽器允許儲存資料。' }; }
@@ -120,7 +132,7 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
     return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: upgradeRun(data.run, seedFromLegacy(raw)) } };
   }
@@ -135,6 +147,7 @@ export function readGameSave(): ReadResult {
   }
   if(data.version===6&&permanentValid(data.permanent)&&runV6Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV6(data.run)}};
   if(data.version===7&&permanentValid(data.permanent)&&runV7Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:upgradeV7(data.run)}};
+  if(data.version===8&&permanentValid(data.permanent)&&runValid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };
 }

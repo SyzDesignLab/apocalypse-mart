@@ -1,3 +1,4 @@
+import {buyHotWater,brew,sendPrepared} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import { changeCart, settle, cashPenalty, type SaleMode } from '../domain/checkout';
@@ -60,6 +61,13 @@ export function useGameSession() {
     }
     return [];
   }
+  function process(action:'buy'|'brew'|'send'){
+    const previous=current.current;
+    if(previous.kind!=='valid')return;
+    const result=(action==='buy'?buyHotWater:action==='brew'?brew:sendPrepared)(previous.save.run);
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
+    setNotice(result.reason);
+  }
   function scan(id:string,add:boolean) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
@@ -90,5 +98,5 @@ export function useGameSession() {
     commit({...previous.save,run});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buy,confirmPurchase,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buy,confirmPurchase,process,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

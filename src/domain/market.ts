@@ -1,3 +1,4 @@
+import {processingConfig as c} from '../data/processing';
 import {gameConfig} from '../config/game';
 import {marketEvents,eventById,type MarketEvent} from '../data/marketEvents';
 import {categories,products,type Category} from '../data/products';
@@ -18,6 +19,7 @@ export function activeEvent(notices:readonly MarketNotice[],day:number):MarketEv
 }
 export const adjusted=(base:number,percent:number)=>Math.max(1,Math.round(base*percent/100));
 export function needCategories(need:Need):Category[]{
+ if(need.kind==='product'&&need.value===c.outputId)return ['乾糧'];
  return categories.filter(c=>products.some(p=>p.category===c&&(need.kind==='category'?p.category===need.value:need.kind==='product'?p.id===need.value:p.purpose===need.value)));
 }
 export function demandForecast(orderIds:readonly string[]){

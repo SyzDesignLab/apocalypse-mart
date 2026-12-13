@@ -1,20 +1,29 @@
+import {processingConfig as processing} from '../data/processing';
+import type {ProcessingState} from './processing';
 import {adjusted,needCategories} from './market';
 import type {MarketEvent} from '../data/marketEvents';
 import { gameConfig } from '../config/game';
 import { products, productById } from '../data/products';
-import { legacyTemplates, templates, templateById, type Need, type OrderTemplate } from '../data/orders';
+import { legacyTemplates, templates, templateById, type Need, type OrderTemplate, processingOrder } from '../data/orders';
 import { removeStock, type Inventory } from './inventory';
 
 export const ratings = ['非常滿意','滿意','普通','不滿意'] as const;
 export type Rating = typeof ratings[number];
 export type SaleMode = 'exact' | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'budgetSale';
 export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number };
-export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2 };
-type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay };
+export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3 };
+type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay; processing?:ProcessingState };
 
 // Model 1 is retained verbatim for saved days from V1–V8.
-export function generateTradingDay(seed:number, day:number,event?:MarketEvent,model:1|2=1): TradingDay {
+export function generateTradingDay(seed:number, day:number,event?:MarketEvent,model:1|2|3=1): TradingDay {
   if(model===2)return variedTradingDay(seed,day,event);
+  if(model===3){
+    const base=variedTradingDay(seed,day,event);
+    const orders=base.orderIds.map(id=>templateById(id)!);
+    const candidates=orders.map((o,i)=>({o,i})).filter(({i})=>orders.some((o,j)=>j!==i&&categoryOrder(o)));
+    const target=candidates.find(({o})=>!event||!o.needs.some(n=>needCategories(n).includes(event.category)))??candidates[0]!;
+    return {...base,orderModel:3,orderIds:base.orderIds.map((id,i)=>i===target.i?processingOrder.id:id)};
+  }
   let state = (seed ^ Math.imul(day,0x85ebca6b) ^ 0xc2b2ae35) >>> 0;
   const count = Math.min(gameConfig.maxDailyCustomers,gameConfig.firstDailyCustomers+day-1);
   let increased=false;
@@ -66,11 +75,13 @@ function variedTradingDay(seed:number,day:number,event?:MarketEvent):TradingDay{
 }
 export const currentOrder = (trading:TradingDay) => templateById(trading.orderIds[trading.index] ?? '');
 export const quantityInCart = (trading:TradingDay,id:string) => trading.cart.filter(x=>x===id).length;
-export const available = (run:TradingRun,id:string) => (run.inventory.items.find(i=>i.productId===id)?.quantity ?? 0)-quantityInCart(run.trading,id);
-export const subtotal = (trading:TradingDay,cart=trading.cart) => cart.reduce((sum,id)=>sum+(trading.prices[id] ?? 0),0);
+export const checkoutName=(id:string)=>id===processing.outputId?processing.outputName:productById(id)?.name;
+export const checkoutPrice=(trading:TradingDay,id:string)=>id===processing.outputId?(trading.prices[processing.ingredientId]??0)+processing.premium:(trading.prices[id]??0);
+export const available = (run:TradingRun,id:string) => (id===processing.outputId?(run.processing?.preparedCost?1:0):(run.inventory.items.find(i=>i.productId===id)?.quantity ?? 0))-quantityInCart(run.trading,id);
+export const subtotal = (trading:TradingDay,cart=trading.cart) => cart.reduce((sum,id)=>sum+checkoutPrice(trading,id),0);
 export function activeTrading(run:TradingRun) {return run.phase==='day' && !run.finished && !run.trading.closed && !!currentOrder(run.trading);}
 export function changeCart<T extends TradingRun>(run:T,id:string,add:boolean):T {
-  if(!activeTrading(run) || !productById(id)) return run;
+  if(!activeTrading(run) || !checkoutName(id)) return run;
   const cart=[...run.trading.cart];
   if(add) {
     if(available(run,id)<=0 || cart.length>=gameConfig.checkoutCartLimit) return run;
@@ -81,6 +92,7 @@ export function changeCart<T extends TradingRun>(run:T,id:string,add:boolean):T 
   return {...run,trading:{...run.trading,cart}};
 }
 function matches(id:string,need:Need,substitute:boolean):boolean {
+  if(id===processing.outputId||need.kind==='product'&&need.value===processing.outputId)return need.kind==='product'&&id===need.value;
   const p=productById(id); if(!p)return false;
   if(need.kind==='category')return p.category===need.value;
   if(need.kind==='purpose')return p.purpose===need.value;
@@ -112,7 +124,7 @@ export function evaluateCart(trading:TradingDay):{mode:'exact'|'substitute'|'par
 export function hint(trading:TradingDay):string {
   const order=currentOrder(trading);
   if(!order)return '';
-  return order.needs.map(n=>n.kind==='product'?(productById(n.value)?.name??n.value):n.value).join(' ＋ ')+'；預算 $'+order.budget;
+  return order.needs.map(n=>n.kind==='product'?(checkoutName(n.value)??n.value):n.value).join(' ＋ ')+'；預算 $'+order.budget;
 }
 export function closeTrading<T extends TradingRun>(run:T):T {
   if(!activeTrading(run))return run;
@@ -156,7 +168,12 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   const items=mode==='reject'?[]:[...trading.cart];
   const sold=items;
   let cost=0;
+  let prepared=run.processing;
   for(const id of new Set(sold)) {
+    if(id===processing.outputId){
+      if(!prepared?.preparedCost||sold.filter(x=>x===id).length!==1)return {run,reason:'加工成品不足'};
+      cost+=prepared.preparedCost;prepared={...prepared,preparedCost:0};continue;
+    }
     const before=inventory.items.find(i=>i.productId===id);
     const next=removeStock(inventory,id,sold.filter(x=>x===id).length);
     if(!before||!next)return {run,reason:'庫存不足'};
@@ -171,7 +188,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost};
   const index=trading.index+1;
   const closed=index===trading.orderIds.length;
-  return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip-penalty,inventory,trading:{...trading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
+  return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip-penalty,inventory,...(prepared?{processing:prepared}:{}),trading:{...trading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
 }
 export function totals(day:TradingDay) {
   return day.receipts.reduce((s,r)=>({revenue:s.revenue+r.subtotal+r.tip,tip:s.tip+r.tip,cost:s.cost+r.cost,penalty:s.penalty+cashPenalty(r),transactions:s.transactions+(r.mode==='reject'||r.mode==='overBudget'||r.mode==='penalty'?0:1)}),{revenue:0,tip:0,cost:0,penalty:0,transactions:0});
