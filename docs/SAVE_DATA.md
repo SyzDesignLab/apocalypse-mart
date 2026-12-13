@@ -17,3 +17,5 @@ V8 在 V7 基礎新增可選 run.market：firstDay（首公告日）、notices�
 
 ## V11（DEV-08原型）
 V1–V10合法舊檔升級至V11，保留既有資料。run.defense可選：units（固定slot、type、level、hp、paidCost）、purchased/sold（當日非負整數現金流）。固定前院格位不重複、設備資料依原型表驗證；run.defensePaused可選true且僅夜晚有效。日結算可選defensePurchased/defenseSold，跨日清當日流水，設備保留。未付款防禦購物車只存在UI，不存檔；不扣錢。終態及舊史不追溯，未發放免費設備。實戰與強化尚未加入，未來變更目錄需相容遷移。
+
+V11第三階段：防禦單元可選 enhancement（字串）；僅Lv2以上且需符合該設備原型目錄。無欄位的既有V11設備維持原樣，可選強化；不追溯修改HP或成本。下一次合成產生新設備並移除原強化。衍生屬性由配置與選擇計算，不重複寫入存檔。未來正式設備目錄變更需遷移策略。
