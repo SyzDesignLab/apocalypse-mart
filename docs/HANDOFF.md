@@ -112,3 +112,6 @@ PR #9 未合併；前版 0dc74f0280acc25e8a5c654ee54ee4ff384d2400 push CI 490699
 最新修正：2e3831d push 49072845164 Lint 仍失敗，根因首次 JS 字串替換中的 $' 特殊替換序列將檔尾重複插入，先前逐行修補未移除重複段。本次以 0dc74f0 已通過132項的原始 EconomyPanel 完整重建，使用函式替換避免特殊序列，核對 EconomyHistory 只定義一次；歷日正負號測試定位至現金淨變動欄。無其他規則變更，最新CI/部署待核對，不要求使用者重跑或Merge。
 
 DEV-04 最新回歸修正：808a137c push 49075164464 已通過 lint、typecheck、Chromium 安裝及 Vite build；138 項 Playwright 中 136 通過、2 失敗（同一 checkout.spec.ts 案例的 dev/preview）。舊測試期初 -10、售價16，原預期7含已取消的1元小費，現實際6符合最新規則。本次僅改測試斷言：明確驗證 subtotal16、tip0、cost10、現金增加16且最終6，保留庫存及防重複扣款檢查；同步 HANDOFF、TEST_CHECKLIST、CHANGELOG。未改遊戲程式、數值或存檔；新 CI/部署尚待驗證，不得把舊結果當新版。仍原 PR #9 Draft，驗收及使用者手動 Merge 後才進 DEV-05。
+
+## DEV-05 開工計畫（最新）
+PR #9 已由使用者合併至 main 440fd0acdc12496da973b17482a7e60ba9100af6。前批 5de2c922a9be55f20fa537686336a1517ad25f3d 的 push 49075476189、PR 49075480189 成功；實際 log 138 passed、lint/typecheck/build、Pages commit 精確核對成功。GDD V1.1、7/15；下一企劃08。分支 dev/DEV-05-market。範圍依 GDD 03/04：清晨可靠市場消息、至少提前一次採購機會、同時最多一項主要事件、進價/售價/供應/需求變動、消息歷史、顧客數與熱門類別預測（不公開訂單）。暫定灰盒事件3種，依 seed 選擇，隔日生效一天、每兩日最多公告一次，首日維持既有價格及教學訂單；數值集中資料表，不視為最終定案。保存公告與每日供應初始快照，日帳以快照實際進價計算，過去結算不重算。V8 相容 V1–V7，舊局當日不改既有價格/訂單/供應，次日起啟用市場消息。預測從已生成訂單的類別彙總，不揭露個別訂單。維持自由選購/整筆付款、無小費、破產規則。新增 domain/market、data/marketEvents、修改 procurement/checkout/session/economy/storage、清晨 UI、版本及 tests/docs；無新依賴。測試提前公告、事件一致性、刷新、價格及帳本、舊檔、預測、回歸。待實作與 CI/部署；使用者人工驗收、手動 Merge 才進 DEV-06。啟動依 README。
