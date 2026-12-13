@@ -64,7 +64,7 @@ export function useGameSession() {
       setNotice('已進貨 '+result.bought+' 件，花費 物資券 '+result.spent);
       return warnings;
     }
-    return [];
+    return ['存檔失敗'];
   }
   function process(action:'buy'|'brew'|'send'){
     const previous=current.current;

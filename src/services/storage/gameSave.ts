@@ -1,3 +1,4 @@
+import {offerOf,isSupply} from '../../domain/purchaseCart';
 import {validDefenseBoard,type DefenseBoard} from '../../domain/defense';
 import {defenseCatalog} from '../../data/defense';
 import {storeMax,gateMax} from '../../config/construction';
@@ -77,11 +78,11 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
 function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEvent,continuous=false):v is RunV5 {
   if(!runV4Valid(v,true,allowBudgetSale,early,event,continuous))return false;
   const cart=(v as RunV4&{purchaseCart?:unknown}).purchaseCart;
-  if(!Array.isArray(cart)||cart.length>products.length||(v.phase!=='morning'&&cart.length>0))return false;
+  if(!Array.isArray(cart)||cart.length>products.length+(continuous?3:0)||(v.phase!=='morning'&&cart.length>0))return false;
   const ids=new Set<string>();
   return cart.every(line=>{
     if(!record(line)||typeof line.productId!=='string'||ids.has(line.productId)||typeof line.quantity!=='number'||!Number.isSafeInteger(line.quantity)||line.quantity<=0)return false;
-    const offer=v.supplier.offers.find(o=>o.productId===line.productId);
+    const offer=isSupply(line.productId)&&continuous?offerOf(v as Run,line.productId):v.supplier.offers.find(o=>o.productId===line.productId);
     if(!offer||line.quantity>offer.remaining)return false;
     ids.add(line.productId);return true;
   });
