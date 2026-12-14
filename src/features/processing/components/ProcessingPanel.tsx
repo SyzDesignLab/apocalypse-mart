@@ -13,13 +13,26 @@ export function ProcessingPanel({run,notice,onProcess}:{run:Run;notice:string;on
  const [open,setOpen]=useState(false),[step,setStep]=useState<Step>('empty');const dialog=useRef<HTMLDialogElement>(null);
  const [tear,setTear]=useState<'sauce'|'powder'|null>(null),[progress,setProgress]=useState(0),[tearDirection,setTearDirection]=useState<1|-1>(1),[tearFinishing,setTearFinishing]=useState(false);
  const utensil=useRef<{id:number;x:number;y:number}|null>(null);const [stickGhost,setStickGhost]=useState<{x:number;y:number}|null>(null);const cup=useRef<SVGRectElement>(null);
- const finishTimers=useRef<number[]>([]);
- useEffect(()=>()=>{finishTimers.current.forEach(t=>clearTimeout(t));finishTimers.current=[];},[]);
+ const finishStage=useRef<'idle'|'lid-closing'|'sticks-placing'>('idle');
  const finishing=step==='lid-closing'||step==='sticks-placing';
- function finishCup(){if(step!=='filled'||ready||finishTimers.current.length)return;setStep('lid-closing');
-  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches,lidTime=reduce?0:400,sticksTime=reduce?0:400;
-  finishTimers.current=[window.setTimeout(()=>setStep('sticks-placing'),lidTime),window.setTimeout(()=>{finishTimers.current=[];setStep(onProcess('brewSend')?'finished':'filled');},lidTime+sticksTime+20)];
- }
+ function finishCup(){if(step!=='filled'||ready||finishStage.current!=='idle')return;finishStage.current='lid-closing';setStep('lid-closing');}
+ // Each phase starts its own fallback only after React commits that phase.
+ // Animation events advance normally; the guarded fallback also handles reduced motion.
+ useEffect(()=>{
+  if(!open||!finishing)return;
+  const stage=step as 'lid-closing'|'sticks-placing';
+  function advance(){
+   if(finishStage.current!==stage)return;
+   if(stage==='lid-closing'){finishStage.current='sticks-placing';setStep('sticks-placing');}
+   else{finishStage.current='idle';setStep(onProcess('brewSend')?'finished':'filled');}
+  }
+  const element=dialog.current?.querySelector(stage==='lid-closing'?'.closing-paper-lid':'.placing-chopsticks');
+  const animationName=stage==='lid-closing'?'close-paper-first':'sticks-drop';
+  const ended=(e:Event)=>{if(e.target===element&&(e as AnimationEvent).animationName===animationName)advance();};
+  element?.addEventListener('animationend',ended);
+  const t=window.setTimeout(advance,window.matchMedia('(prefers-reduced-motion: reduce)').matches?20:550);
+  return()=>{clearTimeout(t);element?.removeEventListener('animationend',ended);};
+ },[open,finishing,step,onProcess]);
  function utensilDown(e:PointerEvent<HTMLButtonElement>){if(step!=='filled'||ready||!e.isPrimary||e.button!==0)return;utensil.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}
  function utensilMove(e:PointerEvent<HTMLButtonElement>){if(utensil.current?.id===e.pointerId)setStickGhost({x:e.clientX,y:e.clientY});}
  function utensilUp(e:PointerEvent<HTMLButtonElement>){const start=utensil.current;utensil.current=null;setStickGhost(null);const r=cup.current?.getBoundingClientRect();if(start?.id===e.pointerId&&r&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)finishCup();}
@@ -32,8 +45,8 @@ export function ProcessingPanel({run,notice,onProcess}:{run:Run;notice:string;on
  useEffect(()=>{if(step!=='closing')return;const t=window.setTimeout(()=>{setOpen(false);setStep('empty');},300);return()=>clearTimeout(t);},[step]);
  if(run.phase!=='day'&&!run.feedbackPending)return null;
  const complete=ready||step==='finished'||step==='closing';
- function close(){if(finishing)return;setOpen(false);setStep('empty');setTear(null);setTearFinishing(false);gesture.current=null;utensil.current=null;setStickGhost(null);}
- function openBench(){let restored=false;for(let i=0;i<available(run,c.outputId);i++){if(!onProcess('send'))break;restored=true;}setStep(restored?'finished':'empty');setOpen(true);}
+ function close(){if(finishing)return;finishStage.current='idle';setOpen(false);setStep('empty');setTear(null);setTearFinishing(false);gesture.current=null;utensil.current=null;setStickGhost(null);}
+ function openBench(){finishStage.current='idle';let restored=false;for(let i=0;i<available(run,c.outputId);i++){if(!onProcess('send'))break;restored=true;}setStep(restored?'finished':'empty');setOpen(true);}
  const lidOpen=!['empty','sealed','lid-closing','sticks-placing','finished','closing'].includes(step)&&!ready;
  const instructions:Record<Step,string>={empty:'從右側選擇泡麵',sealed:'撕開杯麵的紙蓋',opened:'撕開醬包', 'sauce-open':'正在倒入醬料…','sauce-in':'撕開粉包','powder-open':'正在倒入調味粉…',seasoned:'按下熱水機出水鍵',pouring:'正在加熱水…',filled:'水滿了，請將筷子拖至泡麵上方','lid-closing':'正在蓋回紙蓋…','sticks-placing':'正在放上筷子…',finished:'完成！已送至櫃檯',closing:'全部沖泡完成'};
  return <div className="workbench-row" aria-label="加工工作台" data-testid="workbench-row">{Array.from({length:6},(_,i)=><button key={i} className="action" disabled={i!==0||!p||!!run.feedbackPending||!!run.trading.negotiation} onClick={openBench} aria-label={'加工台 '+(i+1)}>{i===0&&p?<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="4" width="30" height="40" rx="4" fill="#9da99a" stroke="#36493f" strokeWidth="2"/><rect x="13" y="9" width="22" height="10" rx="2" fill="#36493f"/><rect x="16" y="12" width="10" height="4" rx="1" fill="#c5d3b7"/><circle cx="31" cy="14" r="3" fill="#b27c61"/><rect x="14" y="23" width="20" height="17" rx="2" fill="#36493f"/><path d="M22 19h5v12h-5z" fill="#d2d1be"/></svg>:<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="8" width="30" height="32" rx="4" fill="#47554c" stroke="#859185" strokeDasharray="3 3"/><path d="M18 24h12m-6-6v12" stroke="#879385" strokeWidth="2"/></svg>}</button>)}
