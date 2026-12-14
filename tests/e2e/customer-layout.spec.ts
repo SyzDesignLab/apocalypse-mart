@@ -43,45 +43,50 @@ test('customer layout narrow viewport keeps full portrait and scrollable shelf d
 test('customer layout keeps torso behind counter at both bounce peaks',async({page})=>{
  await open(page);
  const portrait=page.locator('.customer-portrait');
- // Register the exit recorder before rejecting the order. Capture the actual
- // departing SVG synchronously when React applies its leaving class.
- const enter=await portrait.evaluate(svg=>{
-  function sample(target:Element,name:string,peak:number){
+ // Install the recorder before the real rejection, and wait for animationstart
+ // rather than sampling a newly created, pending CSS animation in a mutation callback.
+ const enter=await portrait.evaluate(async svg=>{
+  async function sample(target:Element,name:string,peak:number){
    // Flush style so the just-applied CSS animation is available.
    const animationName=getComputedStyle(target).animationName;
    const a=target.getAnimations().find(x=>x instanceof CSSAnimation&&x.animationName===name);
    if(!a||!a.effect)throw Error('missing '+name+' (computed '+animationName+')');
-   a.pause();const duration=Number(a.effect.getTiming().duration);
+   a.pause();await a.ready;
+   const duration=Number(a.effect.getTiming().duration);
    const scene=target.closest('.customer-scene')!,body=target.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
-   const frames=[peak-.05,peak,peak+.05].map(f=>{
+   const frames=[];
+   for(const f of [peak-.05,peak,peak+.05]){
     a.currentTime=duration*f;
+    // Chromium may still be presenting the old composited transform in the
+    // same task as a seek. Let a rendering opportunity commit the held frame.
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(!target.isConnected||a.playState!=='paused'||Math.abs(Number(a.currentTime)-duration*f)>.1)throw Error('animation sample not held at requested time: '+name+' '+String(a.currentTime));
     const s=scene.getBoundingClientRect(),p=target.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
     const local=new DOMPoint(p.x+p.width/2,s.bottom-1).matrixTransform(matrix.inverse());
-    return {lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(target).overflowY};
-   });
+    frames.push({lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(target).overflowY,time:Number(a.currentTime),transform:getComputedStyle(target).transform});
+   }
    const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);
    // Resume from the original beginning/end as appropriate; do not leave the
    // actual game animation paused or alter the game's acknowledgement timer.
    a.finish();
    return {duration,frames,keyframes};
   }
-  const entry=sample(svg,'customer-bounce-in',.75);
-  const observer=new MutationObserver(()=>{
-   const outgoing=document.querySelector('.customer-portrait.customer-leaving');
-   if(!outgoing)return;
-   observer.disconnect();
-   try{document.body.dataset.bounceExit=JSON.stringify(sample(outgoing,'customer-bounce-out',.25));}
-   catch(e){document.body.dataset.bounceExitError=String(e);}
-  });
-  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  const entry=await sample(svg,'customer-bounce-in',.75);
+  function onExit(e:AnimationEvent){
+   const outgoing=e.target;
+   if(e.animationName!=='customer-bounce-out'||!(outgoing instanceof Element)||!outgoing.matches('.customer-portrait.customer-leaving'))return;
+   document.removeEventListener('animationstart',onExit);
+   void sample(outgoing,'customer-bounce-out',.25).then(result=>{document.body.dataset.bounceExit=JSON.stringify(result);},error=>{document.body.dataset.bounceExitError=String(error);});
+  }
+  document.addEventListener('animationstart',onExit);
   return entry;
  });
- expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
+ expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.time).toBeCloseTo(337.5,1);expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
  await page.getByTestId('reject-reply').click();
  await page.waitForFunction(()=>!!(document.body.dataset.bounceExit||document.body.dataset.bounceExitError));
  const recorded=await page.evaluate(()=>({value:document.body.dataset.bounceExit,error:document.body.dataset.bounceExitError}));
  expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
- const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
+ const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
 });
