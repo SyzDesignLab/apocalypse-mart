@@ -60,7 +60,7 @@ test('shop MAX and minus remain unpaid, paper bag pack costs ten and persists',a
 test('paper bag order packs on drag and reload, then delivers and charges once',async({page})=>{
  const f=bagFixture('with');await page.setViewportSize({width:390,height:844});await fixture(page,f.game);
  await expect(page.getByTestId('order-dialogue')).toContainText('紙袋');await page.getByTestId('shelf-'+f.product!.id).click();await button(page,'放置紙袋').click();
- const before=await save(page);expect(before.run.bagStock.quantity).toBe(200);await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 '+(f.game.run.trading.prices[f.product!.id]!+1));
+ const before=await save(page);expect(before.run.bagStock.quantity).toBe(200);await expect(page.getByTestId('cart-total')).toHaveText('預算 '+currentOrder(f.game.run.trading)!.budget+'｜合計 '+(f.game.run.trading.prices[f.product!.id]!+1));
  await expect(page.getByTestId('bag-contents')).toHaveCount(0);
  await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('bag-drop'));await expect(page.getByTestId('bag-drop')).toContainText('1 件');await expect(page.getByTestId('bag-contents')).toHaveCount(0);await page.getByTestId('bag-drop').click();await expect(page.getByTestId('bag-contents')).toBeVisible();await page.getByTestId('bag-drop').click();const packed=await save(page);expect(packed.run.trading.packed).toEqual([0]);await resume(page);expect(await save(page)).toEqual(packed);
  await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));const paid=await save(page);
@@ -71,7 +71,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  try{
  const page=await context.newPage();await fixture(page,f.game);await expect(page.getByTestId('order-dialogue')).toContainText('我只想買一個紙袋');
  const screen=(await page.getByTestId('day-screen').boundingBox())!;expect(screen.height).toBeGreaterThanOrEqual(screen.width*16/9-2);
- await button(page,'放置紙袋').tap();await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 1');
+ await button(page,'放置紙袋').tap();await expect(page.getByTestId('cart-total')).toHaveText('預算 1｜合計 1');
  await page.getByTestId('bag-drop').scrollIntoViewIfNeeded();await page.getByTestId('customer-scene').locator('.customer-portrait').scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.customer-portrait')!).transform==='none'||getComputedStyle(document.querySelector('.customer-portrait')!).transform==='matrix(1, 0, 0, 1, 0, 0)');
  const a=(await page.getByTestId('bag-drop').boundingBox())!,b=(await page.getByTestId('customer-scene').locator('.customer-portrait').boundingBox())!;

@@ -80,20 +80,20 @@ test('tip jar sits at right counter edge and full budget bag purchase floats +2 
  const jar=page.getByTestId('tip-jar'),scene=page.getByTestId('customer-scene');await expect(jar).toBeVisible();await expect(page.getByTestId('tip-float')).toHaveCount(0);
  const a=(await jar.boundingBox())!,b=(await scene.boundingBox())!;
  expect(a.x+a.width/2).toBeGreaterThan(b.x+b.width*.75);expect(Math.abs(a.y+a.height-(b.y+b.height))).toBeLessThan(15);
- await page.getByRole('button',{name:'放置紙袋'}).click();await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 1');
- const before=await save(page);await deliver(page);await expect(page.getByTestId('tip-float')).toHaveText('+2');
+ await page.getByRole('button',{name:'放置紙袋'}).click();await expect(page.getByTestId('cart-total')).toHaveText('預算 1｜合計 1');
+ const before=await save(page);await deliver(page);await expect(page.getByTestId('tip-float')).toHaveText('小費+2');
  await expect(page.getByTestId('tip-float')).toHaveCSS('color','rgb(188, 255, 148)');
  const paid=await save(page);expect(paid.run.money).toBe(before.run.money+3);expect(paid.run.trading.receipts[0]).toMatchObject({subtotal:1,tip:2,rating:'非常滿意'});
- await expect(page.getByText('小費',{exact:false})).toHaveCount(0);await expect(page.getByTestId('customer-response')).not.toContainText('小費');
+ await expect(page.getByTestId('customer-response')).not.toContainText('小費');await expect(page.getByTestId('customer-response')).not.toContainText('小費');
  await resume(page);expect(await save(page)).toEqual(paid);await expect(page.getByTestId('tip-float')).toHaveCount(0);await waitCustomer(page);expect((await save(page)).run.money).toBe(paid.run.money);
 });
 test('package agreement survives reload, locks goods and floats +1 only at delivery',async({page})=>{
  const g=bagFixture('with');await load(page,g);const id=g.run.inventory.items[0]!.productId;const shelf=page.getByTestId('shelf-'+id);
- await shelf.click();const before=await save(page);await page.getByTestId('package-reply').click();const agreed=await save(page);
+ await shelf.click();const before=await save(page);const question=await page.getByTestId('package-reply').innerText();await page.getByTestId('package-reply').click();const agreed=await save(page);await expect(page.getByTestId('negotiation-question')).toContainText(question);
  expect(agreed.run.trading.negotiation.mode).toBe('package');expect(agreed.run.money).toBe(before.run.money);await expect(page.getByTestId('tip-float')).toHaveCount(0);
- await resume(page);expect(await save(page)).toEqual(agreed);await expect(page.getByTestId('package-reply')).toHaveCount(0);await expect(page.getByTestId('negotiation-accepted')).toBeVisible();await expect(shelf).toBeDisabled();await expect(page.getByRole('button',{name:'放置紙袋'})).toBeDisabled();
+ await resume(page);expect(await save(page)).toEqual(agreed);await expect(page.getByTestId('package-reply')).toHaveCount(0);await expect(page.getByTestId('negotiation-accepted')).toBeVisible();await expect(page.getByTestId('negotiation-question')).toContainText(question);await expect(shelf).toBeDisabled();await expect(page.getByRole('button',{name:'放置紙袋'})).toBeDisabled();
  await page.getByTestId('counter-item-0').click();expect(await save(page)).toEqual(agreed);await deliver(page);
- await expect(page.getByTestId('tip-float')).toHaveText('+1');const paid=await save(page);expect(paid.run.trading.receipts[0]).toMatchObject({mode:'package',rating:'滿意',tip:1});expect(paid.run.money).toBe(before.run.money+g.run.trading.prices[id]!+1);
+ await expect(page.getByTestId('tip-float')).toHaveText('小費+1');const paid=await save(page);expect(paid.run.trading.receipts[0]).toMatchObject({mode:'package',rating:'滿意',tip:1});expect(paid.run.money).toBe(before.run.money+g.run.trading.prices[id]!+1);
  await resume(page);expect(await save(page)).toEqual(paid);
 });
 test('historic fine receipt is read unchanged and next sale uses new rules',async({page})=>{

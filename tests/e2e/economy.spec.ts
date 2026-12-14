@@ -101,7 +101,7 @@ for(const version of [6,7]){
   await start(page);await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
   await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);
   const current=await save(page);expect(current.run.trading.receipts[0].tip).toBe(2);
-  await expect(page.getByText('小費',{exact:false})).toHaveCount(0);
+  await expect(page.getByTestId('customer-response')).not.toContainText('小費');
   const legacyIds=generateTradingDay(current.run.seed,1).orderIds;
   await page.evaluate(({key,version,legacyIds})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;delete s.run.trading.orderModel;s.run.trading.orderIds=legacyIds;if(version===6)delete s.run.economy;s.run.money-=1;delete s.run.trading.receipts[0].rules;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version,legacyIds});
   await resume(page);const historical=await save(page);expect(historical.version).toBe(11);expect(historical.run.money).toBe(current.run.money-1);expect(historical.run.trading.receipts[0].tip).toBe(1);
