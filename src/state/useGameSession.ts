@@ -5,7 +5,7 @@ import {buyHotWater,brew,sendPrepared,brewAndSend} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
-import { changeCart, packItem, canFulfillOrder, deliverGoods, settle, cashPenalty, type SaleMode } from '../domain/checkout';
+import { changeCart, packItem, canFulfillOrder, deliverGoods, settle, negotiate, type SaleMode } from '../domain/checkout';
 import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings,orderAmount} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
@@ -101,19 +101,25 @@ export function useGameSession() {
     const run=changeCart(previous.save.run,id,add,position);
     if(run!==previous.save.run && commit({...previous.save,run}))setNotice('');
   }
-  function deliver(source:'shelf'|'counter',id:string,orderIndex:number,agreed?:SaleMode|null){
+  function deliver(source:'shelf'|'counter',id:string,orderIndex:number){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    const result=deliverGoods(previous.save.run,source,id,agreed);
+    const result=deliverGoods(previous.save.run,source,id);
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}:{})}}))return;
+    setNotice(result.reason??result.receipt?.rating??'');
+  }
+  function negotiateCustomer(orderIndex:number){
+    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
+    const result=negotiate(previous.save.run);
     if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}:{})}}))return;
     setNotice(result.reason??result.receipt?.rating??'');
   }
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    if(mode!=='reject'||canFulfillOrder(previous.save.run))return;
+    if(mode!=='reject'||previous.save.run.trading.negotiation||canFulfillOrder(previous.save.run))return;
     const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:{...result.run,feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
+    if(commit({...previous.save,run:{...result.run,feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}}))setNotice(result.receipt.rating);
     else setNotice('');
   }
   function acknowledgeCustomer(){
@@ -135,5 +141,5 @@ export function useGameSession() {
     commit({...previous.save,run:previous.save.run.phase==='day'&&next.phase==='dusk'?{...next,deploymentPending:true}:next});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

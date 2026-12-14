@@ -11,7 +11,7 @@ export function buyHotWater(run:Run):Result{
 }
 export function brew(run:Run):Result{
  const p=run.processing;
- if(!p||run.feedbackPending||!activeTrading(run)||!currentOrder(run.trading)?.needs.some(n=>n.kind==='product'&&n.value===c.outputId))return {run,reason:'僅接到沖泡訂單後才能加工'};
+ if(!p||run.feedbackPending||run.trading.negotiation||!activeTrading(run)||!currentOrder(run.trading)?.needs.some(n=>n.kind==='product'&&n.value===c.outputId))return {run,reason:'僅接到沖泡訂單後才能加工'};
  const requested=currentOrder(run.trading)!.needs.filter(n=>n.kind==='product'&&n.value===c.outputId).length;
  if(preparedCosts(p).length>=requested)return {run,reason:'已完成所需沖泡數量'};
  if(available(run,c.ingredientId)<1)return {run,reason:'泡麵原料不足'};

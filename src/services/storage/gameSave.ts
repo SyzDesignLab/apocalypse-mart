@@ -11,7 +11,7 @@ import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/econ
 import { capacity, maxShelfSlots } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
 import {paperBagId,bagPackPrice} from '../../domain/bags';
-import { generateTradingDay, withBagOrders, evaluateCart, directMode, legacyDirectMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import { generateTradingDay, withBagOrders, evaluateCart, legacyEvaluateCart, historicalDirectMode, legacyDirectMode, negotiationMode, negotiationAccepted, ratingFor, tipFor, type NewSaleMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
@@ -67,8 +67,9 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   const bags=(v as RunV2&{bagStock?:unknown}).bagStock;
   if(t.packed!==undefined&&(!Array.isArray(t.packed)||!t.packed.length||!cart.includes(paperBagId)||v.phase!=='day'||new Set(t.packed).size!==t.packed.length||!t.packed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length&&cart[i]!==paperBagId)))return false;
   if(!cart.every(id=>typeof id==='string'&&(id===paperBagId?record(bags)&&typeof bags.quantity==='number'&&bags.quantity>0&&cart.filter(x=>x===id).length===1:id===pc.outputId?(t.orderModel===3||t.orderModel===4)&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length<=(Array.isArray(ps.preparedCosts)?ps.preparedCosts.length:1):!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
+  if(t.negotiation!==undefined){const n=t.negotiation,trade=t as unknown as TradingDay;if(!continuous||v.phase!=='day'||!record(n)||n.index!==t.index||n.mode!==negotiationMode(trade)||!['package','partial','mixed'].includes(String(n.mode))||JSON.stringify(n.cart)!==JSON.stringify(t.cart)||JSON.stringify(n.packed)!==JSON.stringify(t.packed??[])||!negotiationAccepted({seed:v.seed,day:v.day,trading:trade}))return false;}
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&(t.orderModel===3||t.orderModel===4)||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget','package','mixed',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&(t.orderModel===3||t.orderModel===4)||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     if(r.items.filter(id=>id===paperBagId).length>1)return false;
     if(r.bagFine!==undefined&&(!continuous||r.mode!=='bagPenalty'||typeof r.bagFine!=='number'||!Number.isSafeInteger(r.bagFine)||r.bagFine<=0))return false;
     if(r.compensated!==undefined){
@@ -76,11 +77,23 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
       if(!continuous||r.mode!=='bagPenalty'||r.bagFine===undefined||!Array.isArray(compensated)||compensated.length>items.length||!compensated.every((id,j)=>typeof id==='string'&&id===items[items.length-compensated.length+j]))return false;
     }
     const minCost=r.items.filter(id=>id!==paperBagId).length;
+    if(r.rules!==undefined){
+      if(r.rules!==2||!['exact','package','partial','mixed','reject'].includes(String(r.mode))||r.bagFine!==undefined||r.compensated!==undefined)return false;
+      const mode=r.mode as NewSaleMode;
+      if(r.rating!==ratingFor(mode)||r.tip!==tipFor(mode))return false;
+      if(mode==='reject')return r.items.length===0&&r.cost===0&&r.subtotal===0&&r.packed===undefined&&['wrong','quantity','packaging','budget','negotiation','stock'].includes(String(r.failure));
+      if(r.failure!==undefined||r.cost<minCost)return false;
+      const items=r.items;
+      if(r.packed!==undefined&&(!Array.isArray(r.packed)||!items.includes(paperBagId)||new Set(r.packed).size!==r.packed.length||!r.packed.every(j=>typeof j==='number'&&Number.isSafeInteger(j)&&j>=0&&j<items.length&&items[j]!==paperBagId)))return false;
+      const sale={...expected,index:i,cart:items,packed:r.packed} as TradingDay;
+      return r.subtotal===subtotal(sale)&&evaluateCart(sale).mode===mode;
+    }
+    if(r.mode==='package'||r.mode==='mixed'||r.packed!==undefined||r.failure!==undefined)return false;
     const mode=r.mode as SaleMode;
     const trading={...expected,index:i,cart:r.items} as TradingDay;
     const amount=mode==='overBudget'||mode==='penalty'||mode==='bagPenalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
-    return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=minCost:mode==='bagPenalty'?r.items.length>0&&['with','separate'].includes(trading.bagOrders?.[i]??'')&&r.cost>=minCost:mode==='penalty'?r.items.length>0&&directMode(trading)===mode&&r.cost>=minCost:mode==='budgetSale'?r.items.length>0&&directMode(trading)===mode&&r.cost>=minCost:evaluateCart(trading).mode===mode&&r.cost>=minCost);
+    return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=minCost:mode==='bagPenalty'?r.items.length>0&&['with','separate'].includes(trading.bagOrders?.[i]??'')&&r.cost>=minCost:mode==='penalty'?r.items.length>0&&historicalDirectMode(trading)===mode&&r.cost>=minCost:mode==='budgetSale'?r.items.length>0&&historicalDirectMode(trading)===mode&&r.cost>=minCost:legacyEvaluateCart(trading).mode===mode&&r.cost>=minCost);
   });
 }
 function runV5Valid(v:unknown,allowBudgetSale=false,early=false,event?:MarketEvent,continuous=false):v is RunV5 {

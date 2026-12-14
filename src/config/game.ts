@@ -11,7 +11,9 @@ export const gameConfig = {
   supplierMaxStock: 8, // provisional
   firstDailyCustomers: 4, // provisional
   maxDailyCustomers: 10, // provisional
-  legacyCheckoutTipPercent: 10, // validate historical receipts only; no new tips
+  legacyCheckoutTipPercent: 10, // validate historical receipts only
+  checkoutTip: {exact:2,package:1,partial:0,mixed:0,reject:0}, // independent of product budget
+  negotiationChance: {exact:100,package:90,partial:75,mixed:65}, // initial test balance
   checkoutCartLimit: 4, // greybox counter capacity; not warehouse limit
   currency: '物資券 ',
   phases: ['清晨', '白天', '黃昏', '夜晚', '深夜'],
