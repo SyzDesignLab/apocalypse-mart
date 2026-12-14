@@ -14,8 +14,8 @@ export type NegotiationMode = 'package'|'partial'|'mixed';
 export type NewSaleMode = 'exact'|NegotiationMode|'reject';
 export type FailureReason = 'wrong'|'quantity'|'packaging'|'budget'|'negotiation'|'stock';
 export type SaleMode = NewSaleMode | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'bagPenalty' | 'budgetSale';
-export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number; bagFine?:number;compensated?:string[];rules?:2;packed?:number[];failure?:FailureReason };
-export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3|4;bagOrders?:('with'|'separate'|'only'|null)[];packed?:number[];handed?:number[];bagModel?:2|3;negotiation?:{index:number;mode:NegotiationMode;cart:string[];packed:number[]} };
+export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number; bagFine?:number;compensated?:string[];rules?:2|3;packed?:number[];failure?:FailureReason;processingFee?:number;proposal?:string };
+export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3|4;bagOrders?:('with'|'separate'|'only'|null)[];packed?:number[];handed?:number[];bagModel?:2|3;historicalPricing?:true;negotiation?:{index:number;mode:NegotiationMode;cart:string[];packed:number[]} };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay; processing?:ProcessingState;bagStock?:BagStock };
 
 // Model 1 is retained verbatim for saved days from V1–V8.
@@ -102,7 +102,7 @@ export const bagRequirement=(t:TradingDay)=>t.bagOrders?.[t.index]??null;
 export const wantsBag=(trading:TradingDay)=>!!currentOrder(trading)?.needs.some(n=>n.kind==='product'&&n.value===paperBagId);
 export const quantityInCart = (trading:TradingDay,id:string) => trading.cart.filter(x=>x===id).length;
 export const checkoutName=(id:string)=>id===paperBagId?'紙袋':id===processing.outputId?processing.outputName:productById(id)?.name;
-export const checkoutPrice=(trading:TradingDay,id:string)=>id===paperBagId?(wantsBag(trading)?bagSalePrice:0):id===processing.outputId?(trading.prices[processing.ingredientId]??0)+processing.premium:(trading.prices[id]??0);
+export const checkoutPrice=(trading:TradingDay,id:string)=>id===paperBagId?(wantsBag(trading)?bagSalePrice:0):id===processing.outputId?(trading.prices[processing.ingredientId]??0)+ (trading.historicalPricing?processing.legacyPremium:processing.premium):(trading.prices[id]??0);
 export const preparedCosts=(p?:ProcessingState):number[]=>p?.preparedCosts??(p?.preparedCost?[p.preparedCost]:[]);
 export const available = (run:TradingRun,id:string) => (id===paperBagId?bagsOf(run).quantity:id===processing.outputId?preparedCosts(run.processing).length:(run.inventory.items.find(i=>i.productId===id)?.quantity ?? 0))-quantityInCart(run.trading,id);
 export const subtotal = (trading:TradingDay,cart=trading.cart) => cart.reduce((sum,id)=>sum+checkoutPrice(trading,id),0);
@@ -252,7 +252,7 @@ export function historicalDirectMode(trading:TradingDay):SaleMode {
 }
 export const directMode=(t:TradingDay):NewSaleMode=>evaluateCart(t).mode==='exact'?'exact':'reject';
 export const cashPenalty=(receipt:Receipt)=>receipt.mode==='bagPenalty'?(receipt.bagFine??bagSalePrice):receipt.mode==='penalty'?receipt.cost:0;
-export const budgetDiscount=(receipt:Receipt,trading:TradingDay)=>receipt.mode==='budgetSale'?subtotal({...trading,index:receipt.orderIndex},receipt.items)-receipt.subtotal:0;
+export const budgetDiscount=(receipt:Receipt,trading:TradingDay)=>receipt.mode==='budgetSale'?subtotal({...trading,index:receipt.orderIndex,historicalPricing:true},receipt.items)-receipt.subtotal:0;
 export function customerResponse(receipt:Receipt):string {
   switch(receipt.mode){
     case 'exact':return '「太好了，正是我要的！謝謝你。」';
@@ -301,7 +301,9 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode,failure?:Failur
   const tip=tipFor(mode);
   if(!Number.isSafeInteger(run.money+amount+tip)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
   const rating=ratingFor(mode);
-  const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost,rules:2,...(mode==='reject'?{failure:failure??actual.failure??'stock'}:trading.packed?.length?{packed:[...trading.packed]}:{})};
+  const processingFee=items.filter(id=>id===processing.outputId).length*processing.premium;
+  const proposal=trading.negotiation||failure==='negotiation'?negotiationReply(trading):undefined;
+  const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost,rules:processingFee?3:2,...(processingFee?{processingFee}:{}),...(proposal?{proposal}:{}),...(mode==='reject'?{failure:failure??actual.failure??'stock'}:trading.packed?.length?{packed:[...trading.packed]}:{})};
   const index=trading.index+1;
   const closed=index===trading.orderIds.length;
   const {packed:_packed,handed:_handed,negotiation:_negotiation,...clearedTrading}=trading;
@@ -316,6 +318,7 @@ export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter
  if(actual.mode&&actual.mode!=='exact'&&agreementMatches(t,actual.mode))return settle(run,actual.mode);
  return settle(run,'reject',actual.failure??'negotiation');
 }
+export const processingFees=(day:TradingDay)=>day.receipts.reduce((sum,r)=>sum+(r.processingFee??0),0);
 export function totals(day:TradingDay) {
   return day.receipts.reduce((s,r)=>({revenue:s.revenue+r.subtotal+r.tip,tip:s.tip+r.tip,cost:s.cost+r.cost,penalty:s.penalty+cashPenalty(r),transactions:s.transactions+(r.mode==='reject'||r.mode==='overBudget'||r.mode==='penalty'||r.mode==='bagPenalty'?0:1)}),{revenue:0,tip:0,cost:0,penalty:0,transactions:0});
 }

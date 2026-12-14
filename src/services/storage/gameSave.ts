@@ -11,7 +11,7 @@ import {outcomeFor,legacyOutcomeFor,type DailyStatement} from '../../domain/econ
 import { capacity, maxShelfSlots } from '../../domain/inventory';
 import { generateSupplier, seedFromLegacy } from '../../domain/procurement';
 import {paperBagId,bagPackPrice} from '../../domain/bags';
-import { generateTradingDay, withBagOrders, evaluateCart, legacyEvaluateCart, historicalDirectMode, legacyDirectMode, negotiationMode, ratingFor, tipFor, type NewSaleMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
+import { generateTradingDay, withBagOrders, evaluateCart, legacyEvaluateCart, historicalDirectMode, legacyDirectMode, negotiationMode, negotiationReply, ratingFor, tipFor, type NewSaleMode, currentOrder, ratings, subtotal, type TradingDay, type SaleMode } from '../../domain/checkout';
 import { products, productById } from '../../data/products';
 export const SAVE_KEY = 'apocalypse-mart:save';
 export type ReadResult =
@@ -51,6 +51,7 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   if(!runV2Valid(v,early,event,continuous))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
+  if(t.historicalPricing!==undefined)return false;
   if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3&&t.orderModel!==4)return false;
   const base=generateTradingDay(v.seed,v.day,event,t.orderModel===4?4:t.orderModel===3?3:t.orderModel===2?2:1);
   if(t.bagModel!==undefined&&t.bagModel!==2&&t.bagModel!==3)return false;
@@ -78,19 +79,22 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
     }
     const minCost=r.items.filter(id=>id!==paperBagId).length;
     if(r.rules!==undefined){
-      if(r.rules!==2||!['exact','package','partial','mixed','reject'].includes(String(r.mode))||r.bagFine!==undefined||r.compensated!==undefined)return false;
+      if((r.rules!==2&&r.rules!==3)||!['exact','package','partial','mixed','reject'].includes(String(r.mode))||r.bagFine!==undefined||r.compensated!==undefined)return false;
       const mode=r.mode as NewSaleMode;
       if(r.rating!==ratingFor(mode)||r.tip!==tipFor(mode))return false;
+      if(r.proposal!==undefined&&(!['「商品只能給這些，包裝也改一下，可以嗎？」','「改成這樣包裝，可以嗎？」','「不使用紙袋，可以嗎？」','「先給你這些，可以嗎？」'].includes(String(r.proposal))||mode==='exact'||mode==='reject'&&r.failure!=='negotiation'))return false;
+      if(r.rules===2&&r.processingFee!==undefined||r.rules===3&&(mode==='reject'||r.processingFee!==r.items.filter(id=>id===pc.outputId).length*pc.premium||typeof r.processingFee!=='number'||r.processingFee<=0))return false;
       if(mode==='reject')return r.items.length===0&&r.cost===0&&r.subtotal===0&&r.packed===undefined&&['wrong','quantity','packaging','budget','negotiation','stock'].includes(String(r.failure));
       if(r.failure!==undefined||r.cost<minCost)return false;
       const items=r.items;
       if(r.packed!==undefined&&(!Array.isArray(r.packed)||!items.includes(paperBagId)||new Set(r.packed).size!==r.packed.length||!r.packed.every(j=>typeof j==='number'&&Number.isSafeInteger(j)&&j>=0&&j<items.length&&items[j]!==paperBagId)))return false;
-      const sale={...expected,index:i,cart:items,packed:r.packed} as TradingDay;
+      const sale={...expected,index:i,cart:items,packed:r.packed,...(r.rules===2?{historicalPricing:true as const}:{})} as TradingDay;
+      if(r.proposal!==undefined&&r.proposal!==negotiationReply(sale))return false;
       return r.subtotal===subtotal(sale)&&evaluateCart(sale).mode===mode;
     }
-    if(r.mode==='package'||r.mode==='mixed'||r.packed!==undefined||r.failure!==undefined)return false;
+    if(r.mode==='package'||r.mode==='mixed'||r.packed!==undefined||r.failure!==undefined||r.processingFee!==undefined||r.proposal!==undefined)return false;
     const mode=r.mode as SaleMode;
-    const trading={...expected,index:i,cart:r.items} as TradingDay;
+    const trading={...expected,index:i,cart:r.items,historicalPricing:true as const} as TradingDay;
     const amount=mode==='overBudget'||mode==='penalty'||mode==='bagPenalty'?0:mode==='budgetSale'?currentOrder(trading)?.budget:subtotal(trading);
     const rating=mode==='exact'?ratings[0]:mode==='substitute'?ratings[1]:mode==='partial'?ratings[2]:ratings[3];
     return r.rating===rating&&r.subtotal===amount&&(r.tip===0||(mode==='exact'&&r.tip===Math.floor(amount*gameConfig.legacyCheckoutTipPercent/100)))&&(mode==='reject'?r.items.length===0&&r.cost===0:mode==='overBudget'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost===0:mode==='wrong'?r.items.length>0&&legacyDirectMode(trading)===mode&&r.cost>=minCost:mode==='bagPenalty'?r.items.length>0&&['with','separate'].includes(trading.bagOrders?.[i]??'')&&r.cost>=minCost:mode==='penalty'?r.items.length>0&&historicalDirectMode(trading)===mode&&r.cost>=minCost:mode==='budgetSale'?r.items.length>0&&historicalDirectMode(trading)===mode&&r.cost>=minCost:legacyEvaluateCart(trading).mode===mode&&r.cost>=minCost);
@@ -118,6 +122,7 @@ function statementValid(v:unknown):v is DailyStatement {
  const keys=['day','openingCash','procurement','sales','tips','cost','penalty','discount','cashChange','profit','closingCash','debtDays'] as const;
  if(!keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])))return false;
  const s=v as DailyStatement;
+ if(s.processingFees!==undefined&&(!Number.isSafeInteger(s.processingFees)||s.processingFees<0||s.processingFees>s.sales))return false;
  if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
  return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
