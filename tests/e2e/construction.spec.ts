@@ -106,7 +106,7 @@ test('both upgrade controls stay clickable when poor, share red floating feedbac
 });
 test('upgrade automatically becomes available at exact affordability after trading',async({page})=>{
  await start(page);await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
- const initial=await save(page);initial.run.money=104;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
+ const initial=await save(page);initial.run.money=102;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
  expect(build(initial.run,{kind:'upgrade',target:'gate'}).run).toEqual(initial.run);await expect(button(page,'升級大門 物資券 120')).toHaveCount(0);
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);
  page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
