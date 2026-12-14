@@ -154,11 +154,16 @@ export function canFulfillOrder(run:TradingRun):boolean{
  const order=currentOrder(run.trading);if(!order)return false;
  const stock=new Map(run.inventory.items.map(i=>[i.productId,i.quantity]));
  stock.set(paperBagId,bagsOf(run).quantity);
- if(run.processing)stock.set(processing.outputId,preparedCosts(run.processing).length+(stock.get(processing.ingredientId)??0));
+ if(run.processing)stock.set(processing.outputId,preparedCosts(run.processing).length);
  function visit(i:number):boolean{
   if(i===order!.needs.length)return true;
-  for(const [id,n] of stock){if(n<=0||!matches(id,order!.needs[i]!,false))continue;
+  const need=order!.needs[i]!;
+  for(const [id,n] of stock){if(n<=0||!matches(id,need,false))continue;
    stock.set(id,n-1);const ok=visit(i+1);stock.set(id,n);if(ok)return true;}
+  if(run.processing&&need.kind==='product'&&need.value===processing.outputId){
+   const raw=stock.get(processing.ingredientId)??0;
+   if(raw>0){stock.set(processing.ingredientId,raw-1);const ok=visit(i+1);stock.set(processing.ingredientId,raw);if(ok)return true;}
+  }
   return false;
  }
  return visit(0);
@@ -309,7 +314,7 @@ export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter
  const {handed:_old,...trading}=t;
  const next={...run,trading};
  if(requirement==='with'){
-   if(!bag&&!(negotiated&&!bagsOf(run).quantity)||bag&&!readyToDeliver(t)){
+   if(!bag&&!(negotiated&&!bagsOf(run).quantity)||bag&&(!readyToDeliver(t)||!negotiated&&!t.packed?.length)){
      if(!possible&&!negotiated&&(mode==='partial'||mode==='substitute'))return {run,reason:'請先和顧客協商'};
      return settle(next,'bagPenalty');
    }

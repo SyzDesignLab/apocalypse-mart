@@ -4,7 +4,7 @@ import {deliver} from './counterHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
-import {buyHotWater,brew,sendPrepared} from '../../src/domain/processing';
+import {buyHotWater,brew,sendPrepared,brewAndSend} from '../../src/domain/processing';
 import {purchase} from '../../src/domain/procurement';
 import {settle,changeCart,directMode,checkoutPrice} from '../../src/domain/checkout';
 import {dailyStatement} from '../../src/domain/economy';
@@ -56,16 +56,48 @@ async function prepDay(page:Page){
  const saved=await save(page);let run=saved.run;while(run.trading.orderIds[run.trading.index]!==c.orderId)run=settle(run,'reject').run;
  await page.evaluate(({key,saved,run})=>localStorage.setItem(key,JSON.stringify({...saved,run})),{key,saved,run});await resume(page);
 }
-test('workbench browser flow persists prepared and scanned output across refresh',async({page})=>{
+test('workbench browser auto-sends a single prepared output, closes and persists across refresh',async({page})=>{
  await prepDay(page);await expect(page.getByTestId('order-dialogue')).toContainText('沖泡');const before=await save(page);
  await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');const b=(await seam.boundingBox())!;await page.mouse.click(b.x+3,b.y+b.height/2);await expect(seam).toBeVisible();await page.mouse.move(b.x+3,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2,{steps:4});await page.mouse.up();await expect(seam).toBeVisible();const left=b.x+3,right=b.x+b.width-3,y=b.y+b.height/2;await page.mouse.move(n==='醬包'?left:right,y);await page.mouse.down();await page.mouse.move((left+right)/2,y,{steps:6});await expect(seam.locator('..')).toHaveAttribute('data-direction',n==='醬包'?'right':'left');const progress=seam.getByTestId('tear-progress');const r=(await seam.boundingBox())!,pr=(await progress.boundingBox())!;expect(Math.abs(n==='醬包'?pr.x-r.x:pr.x+pr.width-r.x-r.width)).toBeLessThan(2);await expect(seam.locator('..').locator('.tear-flap')).toBeVisible();await page.mouse.move(n==='醬包'?right:left,y,{steps:6});await page.mouse.up();await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toBeVisible();await expect(page.getByTestId('auto-pour')).toHaveCount(0);}await button(page,'熱水機出水').click();await button(page,'蓋回紙蓋').click();const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
- await resume(page);expect(await save(page)).toEqual(brewed);
- await button(page,'加工台 1').click();await button(page,'關閉加工台').click();const scanned=await save(page);expect(scanned.run.trading.cart).toEqual([c.outputId]);
- await resume(page);expect(await save(page)).toEqual(scanned);await deliver(page);
+ expect(brewed.run.trading.cart).toEqual([c.outputId]);await expect(page.getByRole('dialog',{name:'加工台 1 熱水機'})).toHaveCount(0);
+ await resume(page);expect(await save(page)).toEqual(brewed);await deliver(page);
  const after=await save(page);expect(after.run.processing.preparedCost).toBe(0);expect(after.run.trading.receipts.at(-1).mode).toBe('exact');await resume(page);expect(await save(page)).toEqual(after);
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
  await start(page);const old=await save(page);old.version=8;old.run=legacyMarketRun(old.run);
  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:11});
  await selectSupply(page,'加工台','熱水機');await confirmOrder(page);const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
+});
+
+function pairRun(){
+ const g=newGame(undefined,42);
+ let run=purchase(buyHotWater(g.run).run,'noodles',2).run;
+ run=advanceRun(close(close(run)));
+ const i=run.trading.orderIds.indexOf(c.orderId+'-pair');
+ expect(i).toBeGreaterThanOrEqual(0);
+ for(let j=0;j<i;j++)run=settle(run,'reject').run;
+ return {...g,run};
+}
+test('two prepared cups consume separate costs and are settled as one cart',()=>{
+ const {run}=pairRun(),original=run.inventory.items.find(i=>i.productId==='noodles')!.totalCost;
+ const one=brewAndSend(run).run;expect(one.trading.cart).toEqual([c.outputId]);
+ expect(one.processing?.preparedCosts).toHaveLength(1);expect(one.money).toBe(run.money);
+ const two=brewAndSend(one).run;expect(two.trading.cart).toEqual([c.outputId,c.outputId]);
+ expect(two.processing?.preparedCosts).toHaveLength(2);expect(two.processing?.preparedCost).toBe(original);expect(brewAndSend(two).run).toBe(two);
+ const paid=settle(two,'exact');expect(paid.receipt).toMatchObject({items:[c.outputId,c.outputId],cost:original,subtotal:checkoutPrice(two.trading,c.outputId)*2});
+ expect(paid.run.processing?.preparedCosts).toEqual([]);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.money).toBe(run.money+paid.receipt!.subtotal);
+});
+async function makeCup(page:Page){
+ await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();
+ for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');await seam.focus();for(let i=0;i<10;i++)await seam.press('ArrowRight');await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toHaveCount(0);}
+ await button(page,'熱水機出水').click();await button(page,'蓋回紙蓋').click();
+}
+test('pair order keeps workbench open after first cup and auto closes after second',async({page})=>{
+ const game=pairRun();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);
+ await expect(page.getByTestId('order-dialogue')).toContainText('兩份');await button(page,'加工台 1').click();const bench=page.getByRole('dialog',{name:'加工台 1 熱水機'});
+ await expect(bench.getByRole('button',{name:'關閉',exact:true})).toHaveCount(0);await makeCup(page);await expect(bench).toBeVisible();await expect(bench).toContainText('1/2');
+ expect((await save(page)).run.trading.cart).toEqual([c.outputId]);
+ await expect(bench.getByRole('button',{name:/泡麵 ×/})).toBeEnabled();await makeCup(page);await expect(bench).toHaveCount(0);
+ const two=await save(page);expect(two.run.trading.cart).toEqual([c.outputId,c.outputId]);await resume(page);expect(await save(page)).toEqual(two);
+ await deliver(page);const paid=await save(page);expect(paid.run.trading.receipts.at(-1).items).toEqual([c.outputId,c.outputId]);expect(paid.run.money).toBe(two.run.money+checkoutPrice(game.run.trading,c.outputId)*2);
 });

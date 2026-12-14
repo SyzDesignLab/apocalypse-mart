@@ -30,14 +30,14 @@ test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');
  await resume(page);expect(await save(page)).toEqual(after);
 });
-test('desktop drag scans and offers a substitute only if exact stock missing',async({page})=>{
- await start(page);await buy(page,'罐裝茶');await open(page);
+test('desktop rejects shelf drags, click scans and offers a substitute only if exact stock missing',async({page})=>{
+ await page.goto('/');await page.evaluate(({key,g})=>localStorage.setItem(key,JSON.stringify(g)),{key,g:newGame(undefined,42)});await resume(page);await buy(page,'罐裝茶');await open(page);
  await page.setViewportSize({width:1440,height:900});
- await dragTo(page,page.getByTestId('shelf-tea'),page.getByTestId('scan-drop'));
+ const before=await save(page);await dragTo(page,page.getByTestId('shelf-tea'),page.getByTestId('scan-drop'));expect(await save(page)).toEqual(before);await dragTo(page,page.getByTestId('shelf-tea'),page.getByTestId('customer-scene').locator('.customer-portrait'));expect(await save(page)).toEqual(before);await scan(page,'tea');
  await expect(page.getByTestId('cart-total')).toHaveText('合計 物資券 19');
  await expect(page.getByRole('button',{name:'確認結帳'})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'推薦替代商品'})).toHaveCount(0);
- await expect(page.getByTestId('substitute-reply')).toBeVisible();await page.getByTestId('substitute-reply').click();await deliver(page);expect((await save(page)).run.trading.receipts[0]).toMatchObject({mode:'substitute',rating:'滿意',subtotal:19,tip:0});
+ await expect(page.getByTestId('substitute-reply')).toBeVisible();await page.getByTestId('substitute-reply').click();expect((await save(page)).run.trading.receipts).toHaveLength(0);await deliver(page);expect((await save(page)).run.trading.receipts[0]).toMatchObject({mode:'substitute',rating:'滿意',subtotal:19,tip:0});
 });
 test('reject retains stock and money even with wrong item',async({page})=>{
  await start(page);await buy(page,'餅乾');await open(page);const before=await save(page);

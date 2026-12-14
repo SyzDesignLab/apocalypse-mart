@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {activeEvent,scheduledNoticesFor,tomorrowNotice} from '../../src/domain/market';
 import {generateSupplier} from '../../src/domain/procurement';
-import {deliverGoods,cashPenalty,currentOrder} from '../../src/domain/checkout';
+import {deliverGoods,cashPenalty,currentOrder,changeCart,settle} from '../../src/domain/checkout';
 import {paperBagId,buyPaperBags} from '../../src/domain/bags';
 import {products,productById} from '../../src/data/products';
 import {dailyStatement} from '../../src/domain/economy';
@@ -56,8 +56,8 @@ test('empty bag compensates every required unit at actual weighted stock cost, w
  const water=productById('water')!,cracker=productById('crackers')!;
  const stock={...run,trading:t,inventory:{level:1,items:[{productId:water.id,quantity:2,totalCost:34},{productId:cracker.id,quantity:1,totalCost:21}]}};
  expect(currentOrder(t)?.needs.length).toBe(3);
- const bad=deliverGoods(stock,'shelf',paperBagId);expect(bad.receipt?.mode).toBe('bagPenalty');expect(cashPenalty(bad.receipt!)).toBe(38);expect(bad.run.money).toBe(stock.money-38);expect(bad.run.inventory.items).toEqual([{productId:'water',quantity:1,totalCost:17}]);expect(bad.run.bagStock?.quantity).toBe(199);expect(dailyStatement(bad.run).penalty).toBe(38);expect(bad.receipt?.compensated).toEqual(expect.arrayContaining(['water','crackers']));
- const empty={...stock,inventory:{level:1,items:[]}};const missing=deliverGoods(empty,'shelf',paperBagId);expect(cashPenalty(missing.receipt!)).toBe(water.baseCost+cracker.baseCost);expect(missing.run.inventory.items).toEqual([]);expect(missing.receipt?.compensated).toEqual([]);
+ const bad=deliverGoods(changeCart(stock,paperBagId,true),'counter',paperBagId);expect(bad.receipt?.mode).toBe('bagPenalty');expect(cashPenalty(bad.receipt!)).toBe(38);expect(bad.run.money).toBe(stock.money-38);expect(bad.run.inventory.items).toEqual([{productId:'water',quantity:1,totalCost:17}]);expect(bad.run.bagStock?.quantity).toBe(199);expect(dailyStatement(bad.run).penalty).toBe(38);expect(bad.receipt?.compensated).toEqual(expect.arrayContaining(['water','crackers']));
+ const empty={...stock,inventory:{level:1,items:[]}};const emptyCart=changeCart(empty,paperBagId,true);expect(deliverGoods(emptyCart,'counter',paperBagId).run).toBe(emptyCart);const missing=settle(emptyCart,'bagPenalty');expect(cashPenalty(missing.receipt!)).toBe(water.baseCost+cracker.baseCost);expect(missing.run.inventory.items).toEqual([]);expect(missing.receipt?.compensated).toEqual([]);
 });
 test('actual empty-bag compensation persists after feedback and reload',async({page})=>{
  let chosen:{game:ReturnType<typeof newGame>;id:string;cost:number}|undefined;
@@ -67,7 +67,7 @@ test('actual empty-bag compensation persists after feedback and reload',async({p
   if(run.trading.bagOrders?.[0]==='with'&&p&&o?.needs.length===2){chosen={game:{...game,run:{...advanceRun(run),inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost+5}]}}},id:p.id,cost:p.baseCost+5};break;}
  }
  expect(chosen).toBeDefined();const {game,id,cost}=chosen!;
- await load(page,game);await dragTo(page,button(page,'放置紙袋'),page.getByTestId('customer-scene').locator('.customer-portrait'));
+ await load(page,game);await button(page,'放置紙袋').click();await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));
  const after=await saved(page);expect(after.run.money).toBe(game.run.money-cost);expect(after.run.trading.receipts[0].compensated).toEqual([id]);expect(after.run.inventory.items).toEqual([]);expect(after.run.bagStock.quantity).toBe(199);
  await page.reload();await button(page,'繼續遊戲').click();expect((await saved(page)).run.money).toBe(after.run.money);expect((await saved(page)).run.trading.receipts).toEqual(after.run.trading.receipts);
 });

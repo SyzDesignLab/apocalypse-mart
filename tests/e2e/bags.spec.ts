@@ -2,7 +2,7 @@ import {confirmOrder,removeLine} from './terminalHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {buyPaperBags,paperBagId,bagValue} from '../../src/domain/bags';
-import {changeCart,packItem,settle,subtotal,currentOrder,directMode,withBagOrders,canOfferPartial,readyToDeliver} from '../../src/domain/checkout';
+import {changeCart,packItem,settle,subtotal,currentOrder,directMode,withBagOrders,canOfferPartial,readyToDeliver,negotiationAccepted} from '../../src/domain/checkout';
 import {dailyStatement} from '../../src/domain/economy';
 import {products} from '../../src/data/products';
 import {dragTo,deliver} from './counterHelpers';
@@ -82,7 +82,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  await expect(page.getByTestId('customer-response')).toBeVisible();const after=await save(page);expect(after.run.money).toBe(f.game.run.money+1);expect(after.run.bagStock.quantity).toBe(199);expect(after.run.trading.receipts[0].items).toEqual([paperBagId]);await resume(page);expect(await save(page)).toEqual(after);
  }finally{await context.close();}
 });
-test('partial dialogue appears after delivery when stock insufficient',async({page})=>{
+test('partial dialogue appears before delivery; acceptance is not checkout',async({page})=>{
  let found:ReturnType<typeof newGame>|undefined;let id='';
  for(let seed=0;seed<300&&!found;seed++){
  const g=newGame(undefined,seed);const index=g.run.trading.orderIds.findIndex((_,i)=>!g.run.trading.bagOrders?.[i]&&currentOrder({...g.run.trading,index:i})?.needs.length===2);
@@ -91,11 +91,11 @@ test('partial dialogue appears after delivery when stock insufficient',async({pa
  if(!p)continue;
  let run=advanceRun(g.run);for(let i=0;i<index;i++)run=settle(run,'reject').run;
  const inv={level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]};const candidate=changeCart({...run,inventory:inv},p.id,true);
- if(!canOfferPartial(candidate.trading))continue;found={...g,run:{...run,inventory:inv}};id=p.id;
+ if(!canOfferPartial(candidate.trading)||!negotiationAccepted(candidate))continue;found={...g,run:{...run,inventory:inv}};id=p.id;
  }
  if(!found)throw Error('no partial fixture');
- await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toHaveCount(0);
- await deliver(page);expect((await save(page)).run.money).toBe(before.run.money);await expect(page.getByTestId('partial-reply')).toBeEnabled();await page.getByTestId('partial-reply').click();expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
+ await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toBeEnabled();
+ await deliver(page);expect(await save(page)).toEqual(before);await page.getByTestId('partial-reply').click();expect(await save(page)).toEqual(before);await deliver(page);expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
 });
 test('invalid packed indices and paper bag count are rejected without overwrite',async({page})=>{
  const f=bagFixture('with');const run=changeCart(changeCart(f.game.run,f.product!.id,true),paperBagId,true);
