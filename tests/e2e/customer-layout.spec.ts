@@ -16,8 +16,9 @@ function fixture(){
 async function open(page:Page){const game=fixture();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();}
 async function geometry(page:Page){return page.evaluate(()=>{
  const scene=document.querySelector<HTMLElement>('.customer-scene')!,portrait=scene.querySelector<SVGElement>('.customer-portrait')!,dialogue=scene.querySelector<HTMLElement>('.dialogue-stack')!,wall=document.querySelector<HTMLElement>('.shelf-wall')!,tile=wall.querySelector<HTMLElement>('.shelf-item')!,second=wall.children[3]!;
- const s=scene.getBoundingClientRect(),p=portrait.getBoundingClientRect(),d=dialogue.getBoundingClientRect(),w=wall.getBoundingClientRect(),t=tile.getBoundingClientRect(),r=second.getBoundingClientRect();
- return {gap:s.bottom-p.bottom,portraitTop:p.top,portraitHeight:p.height,portraitWidth:p.width,sceneHeight:s.height,dialogueBottom:d.bottom,dialogueHeight:d.height,dialogueScroll:dialogue.scrollHeight,wallHeight:w.height,wallBottom:w.bottom,tileHeight:t.height,tileWidth:t.width,secondTop:r.top,secondBottom:r.bottom,columns:getComputedStyle(wall).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+ const s=scene.getBoundingClientRect(),p=portrait.getBoundingClientRect(),d=dialogue.getBoundingClientRect(),w=wall.getBoundingClientRect(),t=tile.getBoundingClientRect(),r=second.getBoundingClientRect(),content=dialogue.querySelector<HTMLElement>('.dialogue-content')!,frame=dialogue.querySelector<HTMLElement>('.speech')!,header=dialogue.querySelector<HTMLElement>('.customer-caption')!,replies=dialogue.querySelector<HTMLElement>('.dialogue-replies')!;
+ const box=(el:HTMLElement)=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+ return {gap:s.bottom-p.bottom,portraitTop:p.top,portraitHeight:p.height,portraitWidth:p.width,sceneHeight:s.height,dialogueBottom:d.bottom,dialogueHeight:content.clientHeight,dialogueScroll:content.scrollHeight,frame:box(frame),header:box(header),replies:box(replies),wallHeight:w.height,wallBottom:w.bottom,tileHeight:t.height,tileWidth:t.width,secondTop:r.top,secondBottom:r.bottom,columns:getComputedStyle(wall).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
  });}
 test('customer layout anchors portrait to counter and clips only shelf viewport on long dialogue',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await open(page);
@@ -25,15 +26,42 @@ test('customer layout anchors portrait to counter and clips only shelf viewport 
  await expect(page.getByTestId('reject-reply')).toBeVisible();const before=await geometry(page);
  expect(Math.abs(before.gap)).toBeLessThan(2);expect(before.portraitHeight).toBeGreaterThanOrEqual(150);expect(before.dialogueBottom).toBeLessThanOrEqual(before.portraitTop);expect(before.portraitTop-before.dialogueBottom).toBeCloseTo(8,0);expect(before.tileHeight).toBe(96);expect(before.columns).toBe(3);expect(before.wallHeight).toBeLessThan(204);expect(before.secondTop).toBeLessThan(before.wallBottom);expect(before.secondBottom).toBeGreaterThan(before.wallBottom);expect(before.overflow).toBe(false);
  await page.getByRole('button',{name:'免費提示'}).click();await expect(scene.locator('.hint')).toBeVisible();
- const hint=await geometry(page);expect(hint.portraitTop).toBeCloseTo(before.portraitTop,0);expect(hint.portraitHeight).toBe(before.portraitHeight);expect(hint.sceneHeight).toBe(before.sceneHeight);expect(hint.tileHeight).toBe(before.tileHeight);expect(hint.tileWidth).toBe(before.tileWidth);
+ const hint=await geometry(page);expect(hint.portraitTop).toBeCloseTo(before.portraitTop,0);expect(hint.portraitHeight).toBe(before.portraitHeight);expect(hint.sceneHeight).toBe(before.sceneHeight);expect(hint.tileHeight).toBe(before.tileHeight);expect(hint.tileWidth).toBe(before.tileWidth);expect(hint.frame).toEqual(before.frame);expect(hint.header).toEqual(before.header);expect(hint.replies).toEqual(before.replies);
  // Stress the layout beyond normal dialogue length without altering the game state.
- await dialogue.locator('.speech').evaluate(el=>{const extra=document.createElement('p');extra.textContent='較長的顧客協商內容。'.repeat(40);el.append(extra);});
+ await dialogue.locator('.dialogue-content').evaluate(el=>{const extra=document.createElement('p');extra.textContent='較長的顧客協商內容。'.repeat(40);el.append(extra);});
  const long=await geometry(page);expect(long.dialogueScroll).toBeGreaterThan(long.dialogueHeight);expect(long.portraitTop).toBeCloseTo(before.portraitTop,0);expect(long.gap).toBeCloseTo(before.gap,0);expect(long.sceneHeight).toBe(before.sceneHeight);expect(long.portraitTop-long.dialogueBottom).toBeCloseTo(8,0);
- await expect(dialogue).toHaveCSS('scrollbar-width','none');await dialogue.evaluate(e=>e.scrollTop=e.scrollHeight);expect(await dialogue.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(long.frame).toEqual(before.frame);expect(long.header).toEqual(before.header);expect(long.replies).toEqual(before.replies);
+ const content=page.getByTestId('dialogue-content');await expect(content).toHaveCSS('scrollbar-width','none');await expect(dialogue).toHaveCSS('overflow-y','visible');await content.evaluate(e=>e.scrollTop=e.scrollHeight);expect(await content.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await dialogue.evaluate(e=>e.scrollTop)).toBe(0);expect((await geometry(page)).frame).toEqual(before.frame);expect((await geometry(page)).header).toEqual(before.header);expect((await geometry(page)).replies).toEqual(before.replies);await expect(page.getByRole('button',{name:'免費提示'})).toBeInViewport();await expect(page.getByTestId('reject-reply')).toBeInViewport();
  await expect(wall).toHaveCSS('scrollbar-width','none');await wall.getByTestId('vacant-shelf').last().scrollIntoViewIfNeeded();expect(await wall.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect((await geometry(page)).tileHeight).toBe(96);
  await page.getByTestId('reject-reply').click();await expect(page.getByTestId('angry-dialogue')).toBeVisible();
 });
 test('customer layout narrow viewport keeps full portrait and scrollable shelf dimensions',async({page})=>{
  await page.setViewportSize({width:320,height:568});await page.emulateMedia({reducedMotion:'reduce'});await open(page);const a=await geometry(page);
  expect(a.overflow).toBe(false);expect(Math.abs(a.gap)).toBeLessThan(2);expect(a.portraitHeight).toBe(150);expect(a.portraitWidth).toBe(130);expect(a.dialogueBottom).toBeLessThanOrEqual(a.portraitTop);expect(a.portraitTop-a.dialogueBottom).toBeCloseTo(8,0);expect(a.tileHeight).toBe(96);expect(a.columns).toBe(3);expect(a.secondTop).toBeLessThan(a.wallBottom);expect(a.secondBottom).toBeGreaterThan(a.wallBottom);
+});
+
+test('customer layout keeps torso behind counter at both bounce peaks',async({page})=>{
+ await open(page);
+ const portrait=page.locator('.customer-portrait');
+ async function sample(name:string,peak:number){
+  return portrait.evaluate((svg,{name,peak})=>{
+   const a=svg.getAnimations().find(x=>x instanceof CSSAnimation&&x.animationName===name);
+   if(!a||!a.effect)throw Error('missing '+name);
+   a.pause();const duration=Number(a.effect.getTiming().duration);
+   const scene=svg.closest('.customer-scene')!,body=svg.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
+   const frames=[peak-.05,peak,peak+.05].map(f=>{
+    a.currentTime=duration*f;
+    const s=scene.getBoundingClientRect(),p=svg.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
+    const local=new DOMPoint(p.x+p.width/2,s.bottom-1).matrixTransform(matrix.inverse());
+    return {lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(svg).overflowY};
+   });
+   const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);a.finish();
+   return {duration,frames,keyframes};
+  },{name,peak});
+ }
+ const enter=await sample('customer-bounce-in',.75);expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
+ for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
+ await page.getByTestId('reject-reply').click();await expect(portrait).toHaveClass(/customer-leaving/);
+ const exit=await sample('customer-bounce-out',.25);expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
+ for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);}
 });
