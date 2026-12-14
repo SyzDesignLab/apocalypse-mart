@@ -1,11 +1,11 @@
 import {actDefense,toggleDefensePause} from '../domain/defenseSession';
 import type {DefenseAction} from '../domain/defense';
 import {build,type BuildAction} from '../domain/construction';
-import {buyHotWater,brew,sendPrepared} from '../domain/processing';
+import {buyHotWater,brew,sendPrepared,brewAndSend} from '../domain/processing';
 import { useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
-import { changeCart, packItem, canOfferPartial, canOfferSubstitute, canFulfillOrder, deliverGoods, handedTrading, finishHanded, settle, cashPenalty, type SaleMode } from '../domain/checkout';
+import { changeCart, packItem, canFulfillOrder, deliverGoods, settle, negotiate, type SaleMode } from '../domain/checkout';
 import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings,orderAmount} from '../domain/purchaseCart';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
@@ -66,12 +66,13 @@ export function useGameSession() {
     }
     return ['存檔失敗'];
   }
-  function process(action:'buy'|'brew'|'send'){
+  function process(action:'buy'|'brew'|'send'|'brewSend'):boolean{
     const previous=current.current;
-    if(previous.kind!=='valid')return;
-    const result=(action==='buy'?buyHotWater:action==='brew'?brew:sendPrepared)(previous.save.run);
-    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
+    if(previous.kind!=='valid')return false;
+    const result=(action==='buy'?buyHotWater:action==='brew'?brew:action==='brewSend'?brewAndSend:sendPrepared)(previous.save.run);
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return false;
     setNotice(result.reason);
+    return result.run!==previous.save.run;
   }
   function construct(action:BuildAction){
     const previous=current.current;
@@ -100,25 +101,25 @@ export function useGameSession() {
     const run=changeCart(previous.save.run,id,add,position);
     if(run!==previous.save.run && commit({...previous.save,run}))setNotice('');
   }
-  function deliver(source:'shelf'|'counter',id:string,orderIndex:number,agreed?:SaleMode|null){
+  function deliver(source:'shelf'|'counter',id:string,orderIndex:number){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    const result=deliverGoods(previous.save.run,source,id,agreed);
+    const result=deliverGoods(previous.save.run,source,id);
     if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}:{})}}))return;
     setNotice(result.reason??result.receipt?.rating??'');
   }
-  function packShelf(id:string){
-    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||!previous.save.run.trading.cart.includes('paper-bag')||previous.save.run.trading.handed?.some(i=>previous.save.run.trading.cart[i]==='paper-bag'))return;
-    const selected=changeCart(previous.save.run,id,true);if(selected===previous.save.run)return;
-    const run=packItem(selected,selected.trading.cart.length-1);
-    if(run!==selected&&commit({...previous.save,run}))setNotice('已裝進紙袋');
+  function negotiateCustomer(orderIndex:number){
+    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
+    const result=negotiate(previous.save.run);
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:{...result.run,...(result.receipt?{feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}:{})}}))return;
+    setNotice(result.reason??result.receipt?.rating??'');
   }
   function checkout(mode:SaleMode,orderIndex:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;
-    if(mode==='substitute'&&!canOfferSubstitute(previous.save.run)||mode==='partial'&&(canFulfillOrder(previous.save.run)||!previous.save.run.trading.handed?.length||!canOfferPartial(handedTrading(previous.save.run.trading)))||mode==='reject'&&(canFulfillOrder(previous.save.run)||!!previous.save.run.trading.handed?.length))return;
-    const result=mode==='partial'&&previous.save.run.trading.handed?.length?finishHanded(previous.save.run,mode):settle(previous.save.run,mode);
+    if(mode!=='reject'||previous.save.run.trading.negotiation||canFulfillOrder(previous.save.run))return;
+    const result=settle(previous.save.run,mode);
     if(!result.receipt){setNotice(result.reason??'未成交');return;}
-    if(commit({...previous.save,run:{...result.run,feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}}))setNotice(result.receipt.rating+(cashPenalty(result.receipt)?'｜罰款 −物資券 '+cashPenalty(result.receipt):'｜收入 物資券 '+(result.receipt.subtotal+result.receipt.tip)));
+    if(commit({...previous.save,run:{...result.run,feedbackPending:true,...(result.run.phase==='dusk'?{deploymentPending:true as const}:{})}}))setNotice(result.receipt.rating);
     else setNotice('');
   }
   function acknowledgeCustomer(){
@@ -140,5 +141,5 @@ export function useGameSession() {
     commit({...previous.save,run:previous.save.run.phase==='day'&&next.phase==='dusk'?{...next,deploymentPending:true}:next});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,packShelf,deliver,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

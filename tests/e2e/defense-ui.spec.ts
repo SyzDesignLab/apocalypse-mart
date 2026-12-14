@@ -1,5 +1,4 @@
-import {openMorningSettings,closeMorningSettings,startDeployment} from './phaseHelpers';
-import {settings} from './counterHelpers';
+import {enterDeployment} from './phaseHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
@@ -8,10 +7,10 @@ const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 const slot=(page:Page,n:number)=>page.getByTestId('defense-slot-'+n);
 const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
 const select=(page:Page,type='prototype-turret')=>page.getByTestId('defense-select-'+type).click();
-async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();await openMorningSettings(page);}
-async function start(page:Page){await page.goto('/');await button(page,'開始新遊戲').click();await openMorningSettings(page);}
+async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
+async function start(page:Page){await page.goto('/');await button(page,'開始新遊戲').click();await enterDeployment(page);}
 async function buy(page:Page){await button(page,'確認購買防禦設備').click();}
-async function dusk(page:Page){await closeMorningSettings(page);await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();await startDeployment(page);}
+async function dusk(page:Page){await enterDeployment(page);}
 async function fixture(page:Page,s:unknown){await page.goto('/');await page.evaluate(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});}
 async function drag(page:Page,from:number,to:number){
  await slot(page,from).scrollIntoViewIfNeeded();await slot(page,to).scrollIntoViewIfNeeded();
@@ -20,7 +19,7 @@ async function drag(page:Page,from:number,to:number){
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});await page.mouse.up();
 }
 test('direct placement toggles previews; insufficient funds atomic and exact payment',async({page})=>{
- const s=newGame(undefined,42);s.run.money=35;await fixture(page,s);await resume(page);
+ const s=newGame(undefined,42);s.run.money=35;await fixture(page,s);await resume(page);await enterDeployment(page);
  await expect(slot(page,10)).toBeDisabled();const before=await save(page);
  await select(page);await slot(page,1).click();await slot(page,2).click();expect(await save(page)).toEqual(before);
  await expect(slot(page,1)).toContainText('待購買');await expect(slot(page,2)).toContainText('原型砲塔');
@@ -48,7 +47,7 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);
  expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
  expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:35,cashChange:-55,openingCash:300,closingCash:245,profit:0});
- await resume(page);await expect(slot(page,4)).toContainText('原型防護裝置');expect(await save(page)).toEqual(next);
+ await resume(page);expect(await save(page)).toEqual(next);await enterDeployment(page);await expect(slot(page,4)).toContainText('原型防護裝置');
 });
 test('placement over occupied cell warns without opening removal or changing cart',async({page})=>{
  await start(page);await select(page,'prototype-guard');await slot(page,3).click();await buy(page);
@@ -71,7 +70,7 @@ test('night pause persists and blocks all mutations; night movement forbidden',a
 });
 test('V10 migration preserves old cash, construction and trading',async({page})=>{
  const s=newGame(undefined,42);const old={...s,version:10,run:{...legacyMarketRun(s.run,false),money:123}};
- await fixture(page,old);await resume(page);expect(await save(page)).toEqual({...old,version:11});await expect(slot(page,1)).toContainText('空格');
+ await fixture(page,old);await resume(page);expect(await save(page)).toEqual({...old,version:11});await enterDeployment(page);await expect(slot(page,1)).toContainText('空格');
 });
 test('malformed defense save is rejected without overwrite',async({page})=>{
  const s=newGame(undefined,42);const bad={...s,run:{...s.run,defense:{units:[null],purchased:0,sold:0}}};

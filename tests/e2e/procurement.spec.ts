@@ -1,4 +1,3 @@
-import {openMorningSettings,closeMorningSettings} from './phaseHelpers';
 import {dismissReceipt,removeLine} from './terminalHelpers';
 import {settings} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
@@ -20,8 +19,8 @@ const resume = async (page: Page) => { await page.reload(); await page.getByRole
 test('purchase, stacking, cost and persistence', async ({page}) => {
   await start(page); const before = await save(page); const offer = before.run.supplier.offers[0];
   await purchaseUI(page,'瓶裝水'); await purchaseUI(page,'瓶裝水');
-  await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('1 / 10 種');await closeMorningSettings(page);
-  await openMorningSettings(page);await expect(page.getByTestId('stock-water').getByTestId('quantity')).toHaveText('× 2');await closeMorningSettings(page);
+  await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 1 / 10');
+  await expect(page.getByTestId('offer-water').getByTestId('owned-quantity')).toHaveText('目前持有 2 件');
   const after = await save(page);
   expect(after.run.money).toBe(300-2*offer.price);
   expect(after.run.inventory.items[0]).toEqual({productId:'water',quantity:2,totalCost:2*offer.price});
@@ -32,11 +31,11 @@ test('purchase, stacking, cost and persistence', async ({page}) => {
 test('capacity ten types, existing product still allowed', async ({page}) => {
   await start(page);
   for (const p of products.slice(0,10)) await purchaseUI(page,p.name);
-  await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('10 / 10 種');await closeMorningSettings(page);
+  await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 10 / 10');
   await buy(page,'肥皂').click(); await expect(page.getByTestId('floating-warning').filter({hasText:'貨架格不足'})).toBeVisible();
   await purchaseUI(page,'瓶裝水');
-  await openMorningSettings(page);await expect(page.getByTestId('stock-water').getByTestId('quantity')).toHaveText('× 2');await closeMorningSettings(page);
-  await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('10 / 10 種');await closeMorningSettings(page);
+  await expect(page.getByTestId('offer-water').getByTestId('owned-quantity')).toHaveText('目前持有 2 件');
+  await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 10 / 10');
 });
 test('daily supply is finite; refresh does not refill; next morning resets', async ({page}) => {
   await start(page); const first = await save(page);
@@ -64,7 +63,7 @@ test('purchase write failure leaves all fields unchanged', async ({page}) => {
   await start(page); await buy(page,'瓶裝水').click(); await openCart(page); const before=await save(page);
   await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('quota');};});
   await page.getByRole('button',{name:'確認訂購'}).click(); await expect(page.getByRole('alert')).toContainText('存檔失敗');
-  await openMorningSettings(page);await expect(page.getByTestId('warehouse-capacity')).toHaveText('0 / 10 種');await closeMorningSettings(page);
+  await expect(page.getByTestId('offer-water').getByTestId('owned-quantity')).toHaveText('目前持有 0 件');await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 1 / 10');
   expect(await save(page)).toEqual(before);
 });
 test('v1 migration preserves old run and permanent; writes v7 before entering', async ({page}) => {
@@ -83,7 +82,7 @@ test('invalid v2 supplier or inventory is not silently rewritten', async ({page}
 test('category filtering and mobile buttons', async ({page}) => {
   await page.setViewportSize({width:320,height:568}); await start(page);
   await page.getByRole('group',{name:'商品分類',exact:true}).getByRole('button',{name:'醫療',exact:true}).click(); await expect(buy(page,'繃帶')).toBeVisible(); await expect(buy(page,'瓶裝水')).toHaveCount(0);
-  await purchaseUI(page,'繃帶'); await openMorningSettings(page);await expect(page.getByTestId('stock-bandage')).toBeVisible();await closeMorningSettings(page);
+  await purchaseUI(page,'繃帶'); await expect(page.getByTestId('offer-bandage').getByTestId('owned-quantity')).toHaveText('目前持有 1 件');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 test('domain: capacity formula, zero releases slot, no arbitrary stack limit', () => {
@@ -204,7 +203,7 @@ test('red floating warning anchors at mouse click, fades and disappears without 
 
 test('legacy unaffordable cart stays untouched until reduced; shelf terminology',async({page})=>{
  await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=s.run.supplier.offers[0].price;s.run.purchaseCart=[{productId:'water',quantity:2}];localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
- const before=await save(page);await openMorningSettings(page);await expect(page.getByRole('region',{name:'貨架',exact:true})).toBeVisible();await closeMorningSettings(page);expect(await save(page)).toEqual(before);await openCart(page);
+ const before=await save(page);await expect(page.getByRole('region',{name:'貨架',exact:true})).toHaveCount(0);await expect(page.getByTestId('reserved-capacity')).toBeVisible();expect(await save(page)).toEqual(before);await openCart(page);
  await expect(page.getByTestId('order-budget')).toHaveClass(/over/);await expect(page.getByTestId('purchase-preview')).toContainText('0 / 2 件｜扣款 物資券 0');
  await expect(page.getByRole('button',{name:'確認訂購',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'確認訂購',exact:true})).toHaveClass(/purchase-blocked/);await page.getByRole('button',{name:'確認訂購',exact:true}).click();await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last()).toBeVisible();expect(await save(page)).toEqual(before);
  await page.getByRole('button',{name:'確認訂購',exact:true}).evaluate((b:HTMLButtonElement)=>b.click());expect(await save(page)).toEqual(before);
