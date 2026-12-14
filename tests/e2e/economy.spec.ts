@@ -90,7 +90,7 @@ test('voucher change displays negative and zero with currency; history retains s
  await start(page);const initial=await save(page);const price=initial.run.supplier.offers.find((o:{productId:string})=>o.productId==='water').price;
  await button(page,'瓶裝水 加入1件').click();await confirmOrder(page);
  await toMidnight(page);await expect(page.getByTestId('cash-change')).toHaveText('物資券 -'+price);
- await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費收入',{exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費收入',{exact:true})).toHaveCount(0);
  await button(page,'開啟新的一天').click();await finishRadio(page);
  await toMidnight(page);await page.locator('summary').filter({hasText:'歷日結算'}).click();
  await expect(page.locator('.finance-history .finance-rows > div').filter({has:page.getByText('物資券淨變動',{exact:true})}).locator('dd')).toHaveText('物資券 -'+price);
@@ -105,7 +105,7 @@ for(const version of [6,7]){
   const legacyIds=generateTradingDay(current.run.seed,1).orderIds;
   await page.evaluate(({key,version,legacyIds})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;delete s.run.trading.orderModel;s.run.trading.orderIds=legacyIds;if(version===6)delete s.run.economy;s.run.money-=1;delete s.run.trading.receipts[0].rules;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version,legacyIds});
   await resume(page);const historical=await save(page);expect(historical.version).toBe(11);expect(historical.run.money).toBe(current.run.money-1);expect(historical.run.trading.receipts[0].tip).toBe(1);
-  await waitCustomer(page);await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費',{exact:true})).toHaveCount(0);
+  await waitCustomer(page);await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費收入',{exact:true})).toBeVisible();
   await button(page,'開啟新的一天').click();await finishRadio(page);const after=await save(page);expect(after.run.money).toBe(historical.run.money);expect(after.run.economy.history[0]).toMatchObject({sales:16,tips:1,closingCash:historical.run.money});
   await resume(page);expect(await save(page)).toEqual(after);
  });

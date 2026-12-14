@@ -85,7 +85,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
    </div>
    <div className="register-display"><strong data-testid="cart-total">合計 <Voucher amount={subtotal(trading)}/></strong><button type="button" className="checkout-button paper-bag-button" aria-label="放置紙袋" disabled={pending||accepted||bag||bagsOf(run).quantity<1||trading.cart.length>=gameConfig.checkoutCartLimit} {...pointer(paperBagId,'shelf')} onClick={e=>click(e,()=>{scan(paperBagId,true);setBagOpen(false);})}><ProductIcon id={paperBagId}/><small className="bag-stock-label"><Voucher amount={1}/>｜{bagsOf(run).quantity-(bag?1:0)} 個</small></button></div>
   </div>
-  <div className="customer-feedback" role="status">{receipt?<>實收 <Voucher amount={receipt.subtotal}/></>:accepted?'顧客已同意，請整批交付。':notice||'點擊貨架及紙袋取貨；拖任一櫃檯物品整批交付，拖單件至紙袋裝袋。'}</div>
+  <div className="customer-feedback" role="status">{receipt?<>實收 <Voucher amount={receipt.subtotal+receipt.tip}/></>:accepted?'顧客已同意，請整批交付。':notice||'點擊貨架及紙袋取貨；拖任一櫃檯物品整批交付，拖單件至紙袋裝袋。'}</div>
   <div className="category-tabs" data-testid="category-tabs" aria-label="商品分類">{tabs.map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c==='生活用品'?'用品':c}</button>)}</div>
   <div className="shelf-wall" data-testid="shelf-wall" aria-label="分類貨架">{visible.map(p=>{
     const left=available(run,p.id);const disabled=pending||accepted||left<=0||trading.cart.length>=gameConfig.checkoutCartLimit;

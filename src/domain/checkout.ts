@@ -186,7 +186,8 @@ export function evaluateCart(t:TradingDay):{mode:Exclude<NewSaleMode,'reject'>|n
  const order=currentOrder(t),bag=t.cart.includes(paperBagId),packed=t.packed??[],requirement=bagRequirement(t);
  if(!order||!t.cart.length)return {mode:null,reason:'請先取貨',failure:'stock'};
  const goods=t.cart.filter(id=>id!==paperBagId),needs=order.needs.filter(n=>n.value!==paperBagId);
- if(!canMatch(goods,needs,false))return {mode:null,reason:'商品或數量不符合訂單',failure:'wrong'};
+ if(goods.length>needs.length&&goods.every(id=>needs.some(n=>matches(id,n,false))))return {mode:null,reason:'商品數量超出訂單',failure:'quantity'};
+ if(!canMatch(goods,needs,false))return {mode:null,reason:'商品種類不符合訂單',failure:'wrong'};
  if(subtotal(t)>order.budget)return {mode:null,reason:'超出顧客預算',failure:'budget'};
  if(requirement==='only')return bag&&goods.length===0?{mode:'exact',reason:'符合全部需求'}:{mode:null,reason:'顧客只需要紙袋',failure:'wrong'};
  if(!wantsBag(t)&&bag&&(!goods.length||packed.length!==goods.length))return {mode:null,reason:'請先將商品裝入紙袋',failure:'packaging'};

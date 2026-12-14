@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {buyPaperBags,paperBagId} from '../../src/domain/bags';
-import {changeCart,packItem,settle,negotiate,negotiationAccepted,negotiationMode,evaluateCart,deliverGoods,cashPenalty,currentOrder,totals,type NegotiationMode} from '../../src/domain/checkout';
+import {changeCart,packItem,negotiate,negotiationAccepted,negotiationMode,evaluateCart,deliverGoods,cashPenalty,currentOrder,totals,type NegotiationMode} from '../../src/domain/checkout';
 import {gameConfig} from '../../src/config/game';
 import {dailyStatement} from '../../src/domain/economy';
 import {products} from '../../src/data/products';
@@ -30,7 +30,7 @@ test('all three negotiated combinations use one draw, fixed satisfaction and tip
  const cases:{run:Run;mode:NegotiationMode;rating:string;tip:number}[]=[
   {run:sample('water','with',['water']),mode:'package',rating:'滿意',tip:1},
   {run:sample('water-pair',null,['water']),mode:'partial',rating:'普通',tip:0},
-  {run:sample('water-pair','with',['water']),mode:'mixed',rating:'普通',tip:0}
+  {run:{...sample('water-pair','with',['water']),bagStock:{quantity:0,purchased:10}},mode:'mixed',rating:'普通',tip:0}
  ];
  for(const c of cases){
   expect(negotiationMode(c.run.trading)).toBe(c.mode);
@@ -46,6 +46,9 @@ test('all three negotiated combinations use one draw, fixed satisfaction and tip
   expect(denied.run.money).toBe(no.money);expect(denied.run.inventory).toEqual(no.inventory);expect(denied.run.bagStock).toEqual(no.bagStock);expect(denied.run.trading.cart).toEqual([]);expect(negotiate(denied.run).run).toBe(denied.run);
  }
  expect(gameConfig.negotiationChance).toEqual({exact:100,package:90,partial:75,mixed:65});
+ const n=10000, counts={package:0,partial:0,mixed:0};
+ for(let seed=0;seed<n;seed++){const one={...cases[0]!.run,seed};const a=negotiationAccepted(one,'package'),b=negotiationAccepted(one,'partial'),c=negotiationAccepted(one,'mixed');if(a)counts.package++;if(b)counts.partial++;if(c)counts.mixed++;expect(c&&!b||b&&!a).toBe(false);}
+ for(const mode of ['package','partial','mixed'] as const)expect(Math.abs(counts[mode]/n-gameConfig.negotiationChance[mode]/100)).toBeLessThan(.025);
 });
 test('negotiation checks strict products, packaging and budget independently',()=>{
  const wrong=sample('water','with',['tea']);expect(negotiationMode(wrong.trading)).toBeNull();expect(deliverGoods(wrong,'counter','tea').receipt?.failure).toBe('wrong');
