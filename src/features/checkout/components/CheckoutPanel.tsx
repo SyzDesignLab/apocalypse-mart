@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type PointerEvent,type MouseEvent} from 'react
 import {createPortal} from 'react-dom';
 import {gameConfig} from '../../../config/game';
 import {categories,products,type Category} from '../../../data/products';
-import {available,checkoutName,currentOrder,hint,subtotal,canOfferPartial,canOfferSubstitute,canFulfillOrder,budgetDiscount,cashPenalty,customerResponse,negotiationAccepted,type SaleMode} from '../../../domain/checkout';
+import {available,checkoutName,currentOrder,hint,subtotal,canOfferPartial,canOfferSubstitute,canFulfillOrder,budgetDiscount,cashPenalty,customerResponse,negotiationAccepted,partialReply,type SaleMode} from '../../../domain/checkout';
 import {bagsOf,paperBagId} from '../../../domain/bags';
 import {inventoryCapacity} from '../../../domain/inventory';
 import type {Run} from '../../../domain/session';
@@ -77,7 +77,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onCheckout,onA
    <div className="dialogue-stack"><div className="speech"><div className="customer-caption"><span>倖存者 · 顧客 {(receipt?.orderIndex??trading.index)+1} / {trading.orderIds.length}</span>{!pending&&<button className="hint-button" onClick={()=>setShowHint(v=>!v)} aria-expanded={showHint}>免費提示</button>}</div>
     {receipt?<><strong>{receipt.rating}</strong><p data-testid={receipt.rating==='不滿意'?'angry-dialogue':'customer-response'} className={receipt.rating==='不滿意'?'angry':undefined}>{customerResponse(receipt)}{cashPenalty(receipt)>0&&<span>｜罰款 <Voucher amount={-cashPenalty(receipt)}/>，商品已帶走</span>}</p>{!!receipt.compensated?.length&&<small data-testid="compensation-feedback">賠償：{receipt.compensated.map(id=>checkoutName(id)).join('、')}</small>}</>:<><p data-testid="order-dialogue">「{order?.dialogue}」</p><small>預算 <Voucher amount={order?.budget??0}/></small>{showHint&&<p className="hint">{hint(trading)}</p>}</>}
    </div>
-   {missing&&<div className="dialogue-replies">{substitute&&<button type="button" className="action" data-testid="substitute-reply" disabled={agreed==='substitute'} onClick={()=>negotiate('substitute')}>「換這個行嗎？」</button>}{partial&&<button type="button" className="action" data-testid="partial-reply" disabled={agreed==='partial'} onClick={()=>negotiate('partial')}>「先這樣行嗎？」</button>}{<button type="button" className="action" data-testid="reject-reply" onClick={()=>onCheckout('reject',trading.index)}>「啊，剛好沒了耶！」</button>}</div>}
+   {missing&&<div className="dialogue-replies">{substitute&&<button type="button" className="action" data-testid="substitute-reply" disabled={agreed==='substitute'} onClick={()=>negotiate('substitute')}>「換這個行嗎？」</button>}{partial&&<button type="button" className="action" data-testid="partial-reply" disabled={agreed==='partial'} onClick={()=>negotiate('partial')}>{partialReply(run)}</button>}{<button type="button" className="action" data-testid="reject-reply" onClick={()=>onCheckout('reject',trading.index)}>「啊，剛好沒了耶！」</button>}</div>}
    </div>
    <svg className={'customer-portrait'+(leaving?' customer-leaving':'')} viewBox="0 0 160 185" aria-hidden="true"><path d="M15 185V150Q18 85 80 85T145 150V185Z" fill="#77876d"/><ellipse cx="80" cy="54" rx="37" ry="43" fill="#deba97"/><path d="M44 54Q33 10 73 8Q126 4 117 52L102 27H62Z" fill="#50574c"/><circle cx="68" cy="54" r="2.5" fill="#4b4d43"/><circle cx="91" cy="54" r="2.5" fill="#4b4d43"/><path d="M74 72q6 3 12 0" stroke="#986f5a" fill="none" strokeWidth="2"/></svg>
   </div>

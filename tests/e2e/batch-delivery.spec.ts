@@ -46,3 +46,18 @@ test('missing paper bag and substitution can negotiate one mixed partial transac
  const selected=changeCart(run,'tea',true);expect(canOfferPartial(selected.trading)).toBe(true);expect(deliverGoods(selected,'counter','tea').run).toBe(selected);
  const paid=deliverGoods(selected,'counter','tea','partial');expect(paid.receipt?.mode).toBe('partial');expect(paid.receipt?.items).toEqual(['tea']);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.money).toBe(run.money+selected.trading.prices.tea!);
 });
+
+test('batch delivery from a phone touch gesture keeps separate goods together',async({browser,baseURL,browserName})=>{
+ test.skip(browserName!=='chromium','CDP physical touch dispatch is Chromium only; WebKit uses separate pointer regression');
+ const g=pairFixture(),context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844},baseURL});
+ try{
+  const page=await context.newPage();await load(page,g);const shelf=page.getByTestId('shelf-water');await shelf.tap();await shelf.tap();
+  const before=await saved(page),from=page.getByTestId('counter-item-1'),to=page.getByTestId('customer-scene').locator('.customer-portrait');
+  await from.scrollIntoViewIfNeeded();await to.scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const p=document.querySelector('.customer-portrait');return !!p&&['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(p).transform);});
+  const a=(await from.boundingBox())!,b=(await to.boundingBox())!,x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
+  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
+  await expect(page.getByTestId('checkout-ghost').locator(':scope > span')).toHaveCount(2);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const paid=await saved(page);expect(paid.run.trading.receipts.at(-1).items).toEqual(['water','water']);expect(paid.run.money).toBe(before.run.money+32);expect(paid.run.inventory.items).toEqual([]);
+ }finally{await context.close();}
+});

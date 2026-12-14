@@ -171,6 +171,16 @@ export function canFulfillOrder(run:TradingRun):boolean{
 export const canOfferSubstitute=(run:TradingRun)=>!canFulfillOrder(run)&&evaluateCart(run.trading).mode==='substitute';
 const matchingCart=(trading:TradingDay)=>wantsBag(trading)?trading.cart:trading.cart.filter(id=>id!==paperBagId);
 export const canOfferPartial=(trading:TradingDay)=>evaluateCart(trading).mode==='partial';
+// Distinguish missing packaging and mixed substitutions without changing the transaction classification.
+export function partialReply(run:TradingRun):string{
+ const t=run.trading,order=currentOrder(t),cart=matchingCart(t);
+ const noBag=wantsBag(t)&&bagsOf(run).quantity===0;
+ const substituted=!!order&&!canMatch(cart,order.needs,false)&&canMatch(cart,order.needs,true);
+ if(noBag&&substituted)return '「換成這個，紙袋也沒了，可以嗎？」';
+ if(noBag)return '「紙袋缺貨，先給你商品可以嗎？」';
+ if(substituted)return '「換成這個，先買這些可以嗎？」';
+ return '「先這樣行嗎？」';
+}
 // Prototype only: a stable per-customer decision, not a finalized balance value.
 export const negotiationAccepted=(run:{seed:number;day:number;trading:TradingDay})=>((run.seed+run.day+run.trading.index)>>>0)%4!==0;
 export function evaluateCart(trading:TradingDay):{mode:'exact'|'substitute'|'partial'|null;reason:string} {
@@ -292,17 +302,6 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode):{run:T;receipt
   const closed=index===trading.orderIds.length;
   const {packed:_packed,handed:_handed,...clearedTrading}=trading;
   return {run:{...run,phase:closed?'dusk':run.phase,money:run.money+amount+tip-penalty,inventory,...(prepared?{processing:prepared}:{}),...(bagStock?{bagStock}:{}),trading:{...clearedTrading,index,cart:[],receipts:[...trading.receipts,receipt],closed}},receipt};
-}
-// Handed goods remain reserved in the cart until one atomic sale is committed.
-export function handedTrading(trading:TradingDay):TradingDay{
- const indices=trading.handed??[];const cart=indices.map(i=>trading.cart[i]!);
- const {handed:_handed,packed:_packed,...base}=trading;
- const packed=indices.flatMap((i,j)=>trading.packed?.includes(i)?[j]:[]);
- return {...base,cart,...(packed.length?{packed}:{})};
-}
-export function finishHanded<T extends TradingRun>(run:T,mode:SaleMode){
- const result=settle({...run,trading:handedTrading(run.trading)},mode);
- return result.receipt?result:{...result,run};
 }
 // A single counter drop commits the entire cart. Legacy handed indices are ignored here
 // and normalized when the save is opened; no stock was removed by old reservations.
