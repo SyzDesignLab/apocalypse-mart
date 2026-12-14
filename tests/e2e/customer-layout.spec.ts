@@ -23,17 +23,17 @@ test('customer layout anchors portrait to counter and clips only shelf viewport 
  await page.emulateMedia({reducedMotion:'reduce'});await open(page);
  const scene=page.getByTestId('customer-scene'),wall=page.getByTestId('shelf-wall'),dialogue=scene.locator('.dialogue-stack');
  await expect(page.getByTestId('reject-reply')).toBeVisible();const before=await geometry(page);
- expect(Math.abs(before.gap)).toBeLessThan(2);expect(before.portraitHeight).toBeGreaterThanOrEqual(150);expect(before.dialogueBottom).toBeLessThanOrEqual(before.portraitTop);expect(before.tileHeight).toBe(96);expect(before.columns).toBe(3);expect(before.wallHeight).toBeLessThan(204);expect(before.secondTop).toBeLessThan(before.wallBottom);expect(before.secondBottom).toBeGreaterThan(before.wallBottom);expect(before.overflow).toBe(false);
+ expect(Math.abs(before.gap)).toBeLessThan(2);expect(before.portraitHeight).toBeGreaterThanOrEqual(150);expect(before.dialogueBottom).toBeLessThanOrEqual(before.portraitTop);expect(before.portraitTop-before.dialogueBottom).toBeCloseTo(8,0);expect(before.tileHeight).toBe(96);expect(before.columns).toBe(3);expect(before.wallHeight).toBeLessThan(204);expect(before.secondTop).toBeLessThan(before.wallBottom);expect(before.secondBottom).toBeGreaterThan(before.wallBottom);expect(before.overflow).toBe(false);
  await page.getByRole('button',{name:'免費提示'}).click();await expect(scene.locator('.hint')).toBeVisible();
  const hint=await geometry(page);expect(hint.portraitTop).toBeCloseTo(before.portraitTop,0);expect(hint.portraitHeight).toBe(before.portraitHeight);expect(hint.sceneHeight).toBe(before.sceneHeight);expect(hint.tileHeight).toBe(before.tileHeight);expect(hint.tileWidth).toBe(before.tileWidth);
  // Stress the layout beyond normal dialogue length without altering the game state.
  await dialogue.locator('.speech').evaluate(el=>{const extra=document.createElement('p');extra.textContent='較長的顧客協商內容。'.repeat(40);el.append(extra);});
- const long=await geometry(page);expect(long.dialogueScroll).toBeGreaterThan(long.dialogueHeight);expect(long.portraitTop).toBeCloseTo(before.portraitTop,0);expect(long.gap).toBeCloseTo(before.gap,0);expect(long.sceneHeight).toBe(before.sceneHeight);
+ const long=await geometry(page);expect(long.dialogueScroll).toBeGreaterThan(long.dialogueHeight);expect(long.portraitTop).toBeCloseTo(before.portraitTop,0);expect(long.gap).toBeCloseTo(before.gap,0);expect(long.sceneHeight).toBe(before.sceneHeight);expect(long.portraitTop-long.dialogueBottom).toBeCloseTo(8,0);
  await expect(dialogue).toHaveCSS('scrollbar-width','none');await dialogue.evaluate(e=>e.scrollTop=e.scrollHeight);expect(await dialogue.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
  await expect(wall).toHaveCSS('scrollbar-width','none');await wall.getByTestId('vacant-shelf').last().scrollIntoViewIfNeeded();expect(await wall.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect((await geometry(page)).tileHeight).toBe(96);
  await page.getByTestId('reject-reply').click();await expect(page.getByTestId('angry-dialogue')).toBeVisible();
 });
 test('customer layout narrow viewport keeps full portrait and scrollable shelf dimensions',async({page})=>{
  await page.setViewportSize({width:320,height:568});await page.emulateMedia({reducedMotion:'reduce'});await open(page);const a=await geometry(page);
- expect(a.overflow).toBe(false);expect(Math.abs(a.gap)).toBeLessThan(2);expect(a.portraitHeight).toBe(150);expect(a.portraitWidth).toBe(130);expect(a.dialogueBottom).toBeLessThanOrEqual(a.portraitTop);expect(a.tileHeight).toBe(96);expect(a.columns).toBe(3);expect(a.secondTop).toBeLessThan(a.wallBottom);expect(a.secondBottom).toBeGreaterThan(a.wallBottom);
+ expect(a.overflow).toBe(false);expect(Math.abs(a.gap)).toBeLessThan(2);expect(a.portraitHeight).toBe(150);expect(a.portraitWidth).toBe(130);expect(a.dialogueBottom).toBeLessThanOrEqual(a.portraitTop);expect(a.portraitTop-a.dialogueBottom).toBeCloseTo(8,0);expect(a.tileHeight).toBe(96);expect(a.columns).toBe(3);expect(a.secondTop).toBeLessThan(a.wallBottom);expect(a.secondBottom).toBeGreaterThan(a.wallBottom);
 });
