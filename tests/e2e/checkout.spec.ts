@@ -17,7 +17,7 @@ const scan=(page:Page,id:string)=>page.getByTestId('shelf-'+id).click();
 test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const before=await save(page);
- await expect(page.getByTestId('shelf-tea')).toBeDisabled();
+ await expect(page.getByTestId('shelf-tea')).toHaveCount(0);await expect(page.getByTestId('vacant-shelf')).toHaveCount(9);
  await page.getByRole('button',{name:'免費提示'}).click();await expect(page.getByText('瓶裝水；預算 物資券 25')).toBeVisible();
  await scan(page,'water');await expect(page.getByTestId('shelf-water')).toBeDisabled();
  await expect(page.getByTestId('cart-total')).toHaveText('預算 25｜合計 16');

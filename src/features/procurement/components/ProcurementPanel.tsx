@@ -9,6 +9,11 @@ import {ProductIcon} from '../../checkout/components/ProductIcon';
 import {Voucher} from '../../../components/layout/Voucher';
 import type {Run} from '../../../domain/session';
 import './procurement.css';
+const reminders=[
+ 'LAST MART 提醒您： 別把物資券全拿去進貨，殭屍可不收賒帳。',
+ 'LAST MART 關心您： 貨賣不完還有明天，防禦沒買夠，明天就要去投胎。',
+ 'LAST MART 溫馨提示：商品滯銷頂多虧本，防禦不足，明天就會變成店裡的「無腦」常客。'
+] as const;
 type Props={run:Run;notice:string;onBuy:(id:string,delta:number)=>string[];onConfirmPurchase:()=>string[];onAdvance:()=>void;onMenu:()=>void};
 type Receipt={lines:{productId:string;quantity:number;spent:number}[];before:number;spent:number;after:number};
 export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onAdvance,onMenu}:Props){
@@ -30,7 +35,7 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onAdvance,o
  if(settings)return <section className="panel morning-settings" data-testid="morning-settings" aria-label="採購設定"><header><h2>設定</h2><button className="action" onClick={()=>setSettings(false)}>返回採購</button></header><p className="small muted">目前尚無其他設定。</p></section>;
  return <section className="panel procurement-panel terminal" aria-label="清晨採購">
  <header className="terminal-title"><div><small>擴點訂購系統</small><h2>LAST MART</h2></div><div className="shop-tools"><MarketButton run={run}/><button className="action gear-button" aria-label="設定" onClick={()=>setSettings(true)}>⚙</button></div><p><span>第 {run.day} 日</span>・供應商已連線</p></header>
- <div className="terminal-status"><span>持有 <span data-testid="money"><Voucher amount={run.money}/></span></span><span data-testid="reserved-capacity">貨架<span className="voucher-sr">預留種類 </span>{reservedKinds(run).size} / {reservedCapacity(run)}</span></div>
+ <div className="terminal-status"><span>持有 <span data-testid="money"><Voucher amount={run.money}/></span></span><div className="terminal-reminders" data-testid="defense-reminders" aria-label="LAST MART 提醒" tabIndex={0}><div className="reminder-track" data-testid="reminder-track">{reminders.map((message,i)=><span key={i} data-testid="reminder-message">{message}</span>)}</div></div><span data-testid="reserved-capacity">貨架<span className="voucher-sr">預留種類 </span>{reservedKinds(run).size} / {reservedCapacity(run)}</span></div>
  {floating.layer}
  <div className="terminal-grid">
  <div className="terminal-categories" role="group" aria-label="商品分類" onPointerDown={scrollStart} onPointerMove={scrollMove} onPointerCancel={()=>{scroll.current=null;}} onClickCapture={e=>{if(scroll.current?.moved){e.stopPropagation();}scroll.current=null;}}>{(['全部',...categories,'商店','加工台'] as const).map((c,i)=><button type="button" key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}><span aria-hidden="true">{['▦','◉','▤','▧','✚','▣','▥','♨'][i]}</span>{c==='生活用品'?'用品':c}</button>)}</div>

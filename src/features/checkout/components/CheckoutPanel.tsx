@@ -39,7 +39,11 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  if(!order&&!receipt)return null;
  const accepted=!!trading.negotiation,proposal=pending||accepted?null:negotiationMode(trading),missing=!pending&&!accepted&&!canFulfillOrder(run);
  const bag=trading.cart.includes(paperBagId),packed=trading.packed??[];
- const visible=products.filter(p=>category==='全部'||p.category===category);
+ const visible=products.filter(p=>run.inventory.items.some(item=>item.productId===p.id)&&(category==='全部'||p.category===category));
+ const shelfSlots=category==='全部'?inventoryCapacity(run.inventory):Math.max(3,Math.ceil(visible.length/3)*3);
+ const emptySlots=Math.max(0,shelfSlots-visible.length);
+ const shelfWall=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(shelfWall.current)shelfWall.current.scrollTop=0;},[category]);
  const tabs=['全部',...categories] as const;
  function scan(id:string,add:boolean,index?:number){if(pending||accepted)return;onScan(id,add,index);}
  function down(e:PointerEvent<HTMLButtonElement>,id:string,source:Drag['source'],index?:number){
@@ -92,12 +96,12 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   </div>
   <div className="customer-feedback" role="status">{receipt?<>實收 <Voucher amount={receipt.subtotal+receipt.tip}/></>:accepted?'顧客已同意，請整批交付。':notice||'點擊貨架及紙袋取貨；拖任一櫃檯物品整批交付，拖單件至紙袋裝袋。'}</div>
   <div className="category-tabs" data-testid="category-tabs" aria-label="商品分類">{tabs.map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c==='生活用品'?'用品':c}</button>)}</div>
-  <div className="shelf-wall" data-testid="shelf-wall" aria-label="分類貨架">{visible.map(p=>{
+  <div ref={shelfWall} className="shelf-wall" data-testid="shelf-wall" aria-label="分類貨架">{visible.map(p=>{
     const left=available(run,p.id);const disabled=pending||accepted||left<=0||trading.cart.length>=gameConfig.checkoutCartLimit;
     return <button className={'shelf-item'+(left<=0?' empty':'')} key={p.id} type="button" data-testid={'shelf-'+p.id} aria-label={'取貨 '+p.name} disabled={disabled} {...pointer(p.id,'shelf')} onClick={e=>click(e,()=>scan(p.id,true))}>
       <span className="shelf-icons" aria-hidden="true">{left>0?Array.from({length:Math.min(3,left)},(_,i)=><ProductIcon id={p.id} key={i}/>):<span className="empty-slot">空貨架</span>}</span><span className="shelf-label"><b>{p.name}</b><span><Voucher amount={trading.prices[p.id]??0}/>｜{left} 件</span></span>
     </button>;
-  })}</div>
+  })}{Array.from({length:emptySlots},(_,i)=><div className="shelf-item shelf-vacant empty" data-testid="vacant-shelf" aria-label="空貨架" key={'vacant-'+i}><span className="shelf-icons"><span className="empty-slot">空貨架</span></span></div>)}</div>
   <div className="stock-footer"><span>{category==='全部'?'全部貨架':category+'貨架'}｜剩餘庫存 {run.inventory.items.reduce((n,i)=>n+i.quantity,0)-trading.cart.filter(id=>id!=='hot-noodles'&&id!==paperBagId).length} 件</span><span data-testid="warehouse-capacity">{run.inventory.items.length} / {inventoryCapacity(run.inventory)} 種</span></div>
   {ghost&&createPortal(<div className="checkout-ghost" data-testid="checkout-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}>{ghost.items.map(item=><span key={item.index} style={{position:'absolute',left:item.left,top:item.top,width:item.width,height:item.height}}><ProductIcon id={item.id}/><small>{checkoutName(item.id)}</small></span>)}</div>,document.body)}
  </section>;

@@ -56,3 +56,8 @@
 .register-display>[data-testid=cart-total]{font-size:clamp(.58rem,2.4vw,.8rem);white-space:nowrap;min-width:0;letter-spacing:-.035em;background:#b8c9a6;color:#304b37}.register-display>[data-over-budget=true]{background:#d1998b;color:#6b2c25}.tip-float{left:auto;right:0;transform:none;animation-name:income-rise}@keyframes income-rise{0%{opacity:0;transform:translateY(5px)}12%,45%{opacity:1;transform:translateY(-3px)}100%{opacity:0;transform:translateY(-22px)}}.income-detail{color:#b9dda7;white-space:nowrap}.speech [data-testid=negotiation-question]{color:#527058}.dialogue-stack{min-height:0}.speech{max-height:100%;overflow-y:auto;scrollbar-width:none}
 
 .day-screen .register-display>[data-testid=cart-total]{font-size:clamp(.55rem,2.3vw,.75rem);flex-wrap:nowrap;letter-spacing:-.045em}.day-screen .dialogue-stack .speech:has([data-testid=negotiation-question]){max-height:165px;overflow-y:auto;scrollbar-width:none}.speech::-webkit-scrollbar{display:none}
+
+/* Three physical shelf columns, even on narrow phones; placeholders cannot be scanned. */
+.day-screen .shelf-wall{grid-template-columns:repeat(3,minmax(0,1fr));touch-action:pan-y;scrollbar-width:none;overflow-x:hidden}
+.day-screen .shelf-vacant{display:grid;align-content:center;cursor:default;pointer-events:none;opacity:.9}
+.day-screen .shelf-vacant .empty-slot{font-size:.7rem;color:#6a7463;text-align:center}
