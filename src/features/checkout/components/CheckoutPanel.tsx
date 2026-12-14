@@ -24,7 +24,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  const trading=run.trading,pending=!!run.feedbackPending,receipt=pending?trading.receipts.at(-1):undefined;
  const [leaving,setLeaving]=useState(false);
  const [incomePulse,setIncomePulse]=useState<{label:string;amount:number}|null>(null);const shownTip=useRef(receipt?.orderIndex);
- useEffect(()=>{if(!receipt||shownTip.current===receipt.orderIndex)return;shownTip.current=receipt.orderIndex;
+ useEffect(()=>{if(!receipt){setIncomePulse(null);return;}if(shownTip.current===receipt.orderIndex)return;shownTip.current=receipt.orderIndex;
   const queue=[{label:'小費',amount:receipt.tip},{label:'加工費',amount:receipt.processingFee??0}].filter(x=>x.amount>0);
   if(!queue.length)return;setIncomePulse(queue[0]!);const timers:number[]=[];
   if(queue.length===2){timers.push(window.setTimeout(()=>setIncomePulse(null),1150),window.setTimeout(()=>setIncomePulse(queue[1]!),1220));}
