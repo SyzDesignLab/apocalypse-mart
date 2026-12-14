@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
-import {changeCart,currentOrder,settle,deliverGoods,negotiationAccepted,canOfferPartial} from '../../src/domain/checkout';
+import {changeCart,currentOrder,settle,deliverGoods,negotiationAccepted,canOfferPartial,negotiate} from '../../src/domain/checkout';
 import {products} from '../../src/data/products';
 import {dragTo} from './counterHelpers';
 const key='apocalypse-mart:save';
@@ -24,7 +24,7 @@ test('batch counter drag preserves two positions, invalid drop restores cart, th
  const ga=(await ghost.locator(':scope > span').first().boundingBox())!,gb=(await ghost.locator(':scope > span').last().boundingBox())!;
  expect(Math.abs(gb.x-ga.x-(br.x-ar.x))).toBeLessThan(2);expect(Math.abs(gb.y-ga.y-(br.y-ar.y))).toBeLessThan(2);
  await page.mouse.move(1,1);await page.mouse.up();await expect(ghost).toHaveCount(0);expect(await saved(page)).toEqual(before);await expect(a).toBeVisible();await expect(b).toBeVisible();
- await dragTo(page,b,customer);const paid=await saved(page);expect(paid.run.trading.receipts.at(-1)).toMatchObject({mode:'exact',items:['water','water'],cost:20});expect(paid.run.money).toBe(before.run.money+32);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.trading.handed).toBeUndefined();
+ await dragTo(page,b,customer);const paid=await saved(page);expect(paid.run.trading.receipts.at(-1)).toMatchObject({mode:'exact',items:['water','water'],cost:20});expect(paid.run.money).toBe(before.run.money+34);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.trading.handed).toBeUndefined();
  await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();expect(await saved(page)).toEqual(paid);
 });
 test('negotiation refusal ends transaction without taking reserved items',async({page})=>{
@@ -32,19 +32,20 @@ test('negotiation refusal ends transaction without taking reserved items',async(
   const g=newGame(undefined,seed);let run=advanceRun(g.run);
   const i=run.trading.orderIds.findIndex((_,j)=>!run.trading.bagOrders?.[j]&&currentOrder({...run.trading,index:j})?.needs.length===2);if(i<0)continue;
   for(let j=0;j<i;j++)run=settle(run,'reject').run;
-  if(negotiationAccepted(run))continue;
   const need=currentOrder(run.trading)!.needs[0]!;
   const p=products.find(p=>need.kind==='product'?p.id===need.value:need.kind==='category'?p.category===need.value:p.purpose===need.value);if(!p)continue;
   run={...run,inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]}};
-  const reserved=changeCart(run,p.id,true);if(!canOfferPartial(reserved.trading))continue;
+  const reserved=changeCart(run,p.id,true);if(!canOfferPartial(reserved.trading)||negotiationAccepted(reserved))continue;
   await load(page,{...g,run:reserved});await page.getByTestId('partial-reply').click();const after=await saved(page);expect(after.run.trading.receipts.at(-1).mode).toBe('reject');expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(run.inventory);expect(after.run.money).toBe(run.money);await expect(page.getByTestId('angry-dialogue')).toBeVisible();return;
  }throw Error('refusal fixture missing');
 });
-test('missing paper bag and substitution can negotiate one mixed partial transaction',()=>{
+test('missing paper bag and partial quantity require one mixed negotiation, no substitutions',()=>{
  const g=newGame(undefined,42),base=advanceRun(g.run);
- const run={...base,trading:{...base.trading,orderIds:['water'],bagOrders:['with' as const],cart:[]},inventory:{level:1,items:[{productId:'tea',quantity:1,totalCost:10}]}};
- const selected=changeCart(run,'tea',true);expect(canOfferPartial(selected.trading)).toBe(true);expect(deliverGoods(selected,'counter','tea').run).toBe(selected);
- const paid=deliverGoods(selected,'counter','tea','partial');expect(paid.receipt?.mode).toBe('partial');expect(paid.receipt?.items).toEqual(['tea']);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.money).toBe(run.money+selected.trading.prices.tea!);
+ const run={...base,trading:{...base.trading,orderIds:['water-pair'],bagOrders:['with' as const],cart:[]},inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10},{productId:'tea',quantity:1,totalCost:10}]}};
+ const wrong=changeCart(run,'tea',true);expect(negotiate(wrong).run).toBe(wrong);expect(deliverGoods(wrong,'counter','tea').receipt?.mode).toBe('reject');
+ let selected=changeCart(run,'water',true);for(let seed=0;!negotiationAccepted(selected);seed++)selected={...selected,seed};
+ const agreed=negotiate(selected).run;expect(agreed.trading.negotiation?.mode).toBe('mixed');expect(agreed.money).toBe(selected.money);
+ const paid=deliverGoods(agreed,'counter','water');expect(paid.receipt?.mode).toBe('mixed');expect(paid.receipt?.items).toEqual(['water']);expect(paid.run.inventory.items).toEqual([run.inventory.items[1]]);expect(paid.run.money).toBe(run.money+selected.trading.prices.water!);
 });
 
 test('batch delivery from a phone touch gesture keeps separate goods together',async({browser,baseURL,browserName})=>{
@@ -58,6 +59,6 @@ test('batch delivery from a phone touch gesture keeps separate goods together',a
   const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
   for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
   await expect(page.getByTestId('checkout-ghost').locator(':scope > span')).toHaveCount(2);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  const paid=await saved(page);expect(paid.run.trading.receipts.at(-1).items).toEqual(['water','water']);expect(paid.run.money).toBe(before.run.money+32);expect(paid.run.inventory.items).toEqual([]);
+  const paid=await saved(page);expect(paid.run.trading.receipts.at(-1).items).toEqual(['water','water']);expect(paid.run.money).toBe(before.run.money+34);expect(paid.run.inventory.items).toEqual([]);
  }finally{await context.close();}
 });

@@ -33,12 +33,12 @@ test('equipment purchase is atomic, morning only and no same-day order replaceme
 });
 test('brewing consumes one raw ingredient, sending and checkout do not charge it twice',()=>{
  const run=ready();const cost=run.inventory.items.find(i=>i.productId==='noodles')!.totalCost;
- const raw=changeCart(run,'noodles',true);expect(directMode(raw.trading)).toBe('penalty');
+ const raw=changeCart(run,'noodles',true);expect(directMode(raw.trading)).toBe('reject');
  const brewed=brew(run).run;expect(brewed.processing?.preparedCost).toBe(cost);expect(brewed.inventory.items.find(i=>i.productId==='noodles')).toBeUndefined();
  expect(brewed.money).toBe(run.money);expect(brewed.trading.index).toBe(run.trading.index);expect(brew(brewed).run).toBe(brewed);
  const scanned=sendPrepared(brewed).run;expect(sendPrepared(scanned).run).toBe(scanned);expect(directMode(scanned.trading)).toBe('exact');
- const sold=settle(scanned,'exact');expect(sold.receipt).toMatchObject({items:[c.outputId],subtotal:checkoutPrice(run.trading,c.outputId),cost,tip:0});expect(sold.run.processing?.preparedCost).toBe(0);expect(sold.run.inventory).toEqual(brewed.inventory);
- expect(dailyStatement(sold.run).profit).toBe(checkoutPrice(run.trading,c.outputId)-cost);
+ const sold=settle(scanned,'exact');expect(sold.receipt).toMatchObject({items:[c.outputId],subtotal:checkoutPrice(run.trading,c.outputId),cost,tip:2});expect(sold.run.processing?.preparedCost).toBe(0);expect(sold.run.inventory).toEqual(brewed.inventory);
+ expect(dailyStatement(sold.run).profit).toBe(checkoutPrice(run.trading,c.outputId)+2-cost);
 });
 test('unsold prepared output is discarded at settlement without a second cash charge',()=>{
  const brewed=brew(ready()).run;const cost=brewed.processing!.preparedCost;
@@ -85,7 +85,7 @@ test('two prepared cups consume separate costs and are settled as one cart',()=>
  const two=brewAndSend(one).run;expect(two.trading.cart).toEqual([c.outputId,c.outputId]);
  expect(two.processing?.preparedCosts).toHaveLength(2);expect(two.processing?.preparedCost).toBe(original);expect(brewAndSend(two).run).toBe(two);
  const paid=settle(two,'exact');expect(paid.receipt).toMatchObject({items:[c.outputId,c.outputId],cost:original,subtotal:checkoutPrice(two.trading,c.outputId)*2});
- expect(paid.run.processing?.preparedCosts).toEqual([]);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.money).toBe(run.money+paid.receipt!.subtotal);
+ expect(paid.run.processing?.preparedCosts).toEqual([]);expect(paid.run.inventory.items).toEqual([]);expect(paid.run.money).toBe(run.money+paid.receipt!.subtotal+2);
 });
 async function makeCup(page:Page){
  await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();
@@ -99,5 +99,5 @@ test('pair order keeps workbench open after first cup and auto closes after seco
  expect((await save(page)).run.trading.cart).toEqual([c.outputId]);
  await expect(bench.getByRole('button',{name:/泡麵 ×/})).toBeEnabled();await makeCup(page);await expect(bench).toHaveCount(0);
  const two=await save(page);expect(two.run.trading.cart).toEqual([c.outputId,c.outputId]);await resume(page);expect(await save(page)).toEqual(two);
- await deliver(page);const paid=await save(page);expect(paid.run.trading.receipts.at(-1).items).toEqual([c.outputId,c.outputId]);expect(paid.run.money).toBe(two.run.money+checkoutPrice(game.run.trading,c.outputId)*2);
+ await deliver(page);const paid=await save(page);expect(paid.run.trading.receipts.at(-1).items).toEqual([c.outputId,c.outputId]);expect(paid.run.money).toBe(two.run.money+checkoutPrice(game.run.trading,c.outputId)*2+2);
 });

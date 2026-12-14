@@ -8,7 +8,7 @@ export default defineConfig({
   projects: [
     { name: 'dev', use: { baseURL: 'http://127.0.0.1:4174' } },
     { name: 'preview', use: { baseURL: 'http://127.0.0.1:4173' } },
-    { name: 'webkit-mobile', testMatch: ['**/fourth-revision.spec.ts','**/ui-polish.spec.ts','**/processing.spec.ts','**/batch-delivery.spec.ts'], grep: /long three-column terminal|radio group centered|bag popup keeps|receipt voucher safety|pair order keeps workbench|batch counter drag/, use: { ...devices['iPhone 13'], browserName:'webkit', baseURL: 'http://127.0.0.1:4173' } },
+    { name: 'webkit-mobile', testMatch: ['**/fourth-revision.spec.ts','**/ui-polish.spec.ts','**/processing.spec.ts','**/batch-delivery.spec.ts','**/satisfaction.spec.ts'], grep: /long three-column terminal|radio group centered|bag popup keeps|receipt voucher safety|pair order keeps workbench|batch counter drag|tip jar sits|package agreement survives/, use: { ...devices['iPhone 13'], browserName:'webkit', baseURL: 'http://127.0.0.1:4173' } },
   ],
   webServer: [
     { command: 'npm run dev -- --port 4174 --strictPort', url: 'http://127.0.0.1:4174', reuseExistingServer: false },

@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
 import {editPurchaseCart,previewPurchase} from '../../src/domain/purchaseCart';
-import {currentOrder,deliverGoods,canFulfillOrder,changeCart,withBagOrders} from '../../src/domain/checkout';
+import {currentOrder,deliverGoods,canFulfillOrder,changeCart,withBagOrders,negotiate,negotiationAccepted} from '../../src/domain/checkout';
 import {products} from '../../src/data/products';
 import {dailyStatement} from '../../src/domain/economy';
 import {selectSupply} from './terminalHelpers';
@@ -22,7 +22,7 @@ test('counter reserves entire basket, delivers once and shortage permits negotia
  const run={...base,trading,inventory:inv};
  expect(deliverGoods(run,'shelf','water').run).toBe(run);const first=changeCart(run,'water',true);expect(first.money).toBe(run.money);expect(first.trading.handed).toBeUndefined();expect(canFulfillOrder(first)).toBe(true);
  const both=changeCart(first,'crackers',true);const paid=deliverGoods(both,'counter','water');expect(paid.receipt?.mode).toBe('exact');expect(paid.receipt?.items).toEqual(['water','crackers']);expect(paid.run.trading.receipts.length).toBe(1);expect(paid.run.inventory.items).toHaveLength(0);
- const missing={...run,inventory:{...inv,items:inv.items.slice(0,1)}};const reserved=changeCart(missing,'water',true);expect(canFulfillOrder(reserved)).toBe(false);expect(deliverGoods(reserved,'counter','water').run).toBe(reserved);const partial=deliverGoods(reserved,'counter','water','partial');expect(partial.receipt?.mode).toBe('partial');expect(partial.run.money).toBe(missing.money+16);
+ const missing={...run,inventory:{...inv,items:inv.items.slice(0,1)}};let reserved=changeCart(missing,'water',true);expect(canFulfillOrder(reserved)).toBe(false);const unagreed=deliverGoods(reserved,'counter','water');expect(unagreed.receipt?.mode).toBe('reject');expect(unagreed.run.inventory).toEqual(missing.inventory);for(let seed=0;!negotiationAccepted(reserved);seed++)reserved={...reserved,seed};const partial=deliverGoods(negotiate(reserved).run,'counter','water');expect(partial.receipt?.mode).toBe('partial');expect(partial.run.money).toBe(missing.money+16);
 });
 test('new bag model raises demand while legacy generation stays intact',()=>{
  let old=0,modern=0;for(let seed=0;seed<100;seed++){const t=advanceRun(newGame(undefined,seed).run).trading;const base={...t,day:3,bagOrders:undefined,bagModel:undefined};old+=withBagOrders(base,seed).bagOrders?.filter(Boolean).length??0;modern+=withBagOrders(base,seed,2).bagOrders?.filter(Boolean).length??0;}expect(modern).toBeGreaterThan(old);
@@ -35,5 +35,5 @@ test('terminal mixed receipt shows red expense and sold equipment persists',asyn
 test('direct shelf drag to customer cannot complete without a click and counter drag',async({page})=>{
  const g=newGame(undefined,42);const run={...advanceRun(g.run),inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10}]}};
  await page.goto('/');await page.evaluate(({key,g,run})=>localStorage.setItem(key,JSON.stringify({...g,run})),{key,g,run});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();
- await dragTo(page,page.getByTestId('shelf-water'),page.getByTestId('customer-scene').locator('.customer-portrait'));expect((await save(page)).run).toEqual(run);await page.getByTestId('shelf-water').click();await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('customer-scene').locator('.customer-portrait'));const paid=await save(page);expect(paid.run.trading.receipts[0]?.mode).toBe('exact');expect(paid.run.money).toBe(run.money+16);
+ await dragTo(page,page.getByTestId('shelf-water'),page.getByTestId('customer-scene').locator('.customer-portrait'));expect((await save(page)).run).toEqual(run);await page.getByTestId('shelf-water').click();await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('customer-scene').locator('.customer-portrait'));const paid=await save(page);expect(paid.run.trading.receipts[0]?.mode).toBe('exact');expect(paid.run.money).toBe(run.money+18);
 });

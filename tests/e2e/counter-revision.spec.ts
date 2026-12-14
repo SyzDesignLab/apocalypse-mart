@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
-import {canFulfillOrder,canOfferSubstitute,changeCart} from '../../src/domain/checkout';
+import {canFulfillOrder,negotiationMode,changeCart} from '../../src/domain/checkout';
 import {deliver,waitCustomer,settings} from './counterHelpers';
 const key='apocalypse-mart:save';
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
@@ -13,9 +13,9 @@ test('fulfillment checks stock including counter, not filtered shelf or selected
  const run=advanceRun(newGame(undefined,42).run);
  const exact={...run,inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10},{productId:'tea',quantity:1,totalCost:10}]}};
  expect(canFulfillOrder(exact)).toBe(true);expect(canFulfillOrder(changeCart(exact,'water',true))).toBe(true);
- expect(canOfferSubstitute(changeCart(exact,'tea',true))).toBe(false);
+ expect(negotiationMode(changeCart(exact,'tea',true).trading)).toBeNull();
  const missing={...run,inventory:{level:1,items:[{productId:'tea',quantity:1,totalCost:10}]}};
- expect(canFulfillOrder(missing)).toBe(false);expect(canOfferSubstitute(changeCart(missing,'tea',true))).toBe(true);
+ expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true).trading)).toBeNull();
 });
 test('correct stock hides every reply even when the wrong product is selected',async({page})=>{
  await fixture(page,['water','tea']);await expect(page.locator('.dialogue-replies')).toHaveCount(0);

@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {activeEvent,scheduledNoticesFor,tomorrowNotice} from '../../src/domain/market';
 import {generateSupplier} from '../../src/domain/procurement';
-import {deliverGoods,cashPenalty,currentOrder,changeCart,settle} from '../../src/domain/checkout';
+import {deliverGoods,cashPenalty,currentOrder,changeCart} from '../../src/domain/checkout';
 import {paperBagId,buyPaperBags} from '../../src/domain/bags';
 import {products,productById} from '../../src/data/products';
 import {dailyStatement} from '../../src/domain/economy';
@@ -50,24 +50,24 @@ test('morning is only the 9:16 terminal and debt appears in persistent summaries
  await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('heading',{name:'今日營業總結'})).toBeVisible();await button(page,'開始戰鬥部署').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('debt-status')).toHaveCount(0);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
  await expect(page.getByRole('heading',{name:'夜間戰鬥總結'})).toBeVisible();await expect(page.getByTestId('debt-status')).toBeVisible();await button(page,'開啟新的一天').click();await finishRadio(page);const next=await saved(page);expect(next.run.day).toBe(2);expect(next.run.economy.history.length).toBe(1);
 });
-test('empty bag compensates every required unit at actual weighted stock cost, with no negative stock',()=>{
+test('empty bag without agreed changes does not remove any weighted stock or charge a fine',()=>{
  const g=newGame(undefined,42);const run=advanceRun(buyPaperBags(g.run).run);
  const t={...run.trading,orderIds:['travel'],bagOrders:['with' as const],cart:[]};
  const water=productById('water')!,cracker=productById('crackers')!;
  const stock={...run,trading:t,inventory:{level:1,items:[{productId:water.id,quantity:2,totalCost:34},{productId:cracker.id,quantity:1,totalCost:21}]}};
  expect(currentOrder(t)?.needs.length).toBe(3);
- const bad=deliverGoods(changeCart(stock,paperBagId,true),'counter',paperBagId);expect(bad.receipt?.mode).toBe('bagPenalty');expect(cashPenalty(bad.receipt!)).toBe(38);expect(bad.run.money).toBe(stock.money-38);expect(bad.run.inventory.items).toEqual([{productId:'water',quantity:1,totalCost:17}]);expect(bad.run.bagStock?.quantity).toBe(199);expect(dailyStatement(bad.run).penalty).toBe(38);expect(bad.receipt?.compensated).toEqual(expect.arrayContaining(['water','crackers']));
- const empty={...stock,inventory:{level:1,items:[]}};const emptyCart=changeCart(empty,paperBagId,true);expect(deliverGoods(emptyCart,'counter',paperBagId).run).toBe(emptyCart);const missing=settle(emptyCart,'bagPenalty');expect(cashPenalty(missing.receipt!)).toBe(water.baseCost+cracker.baseCost);expect(missing.run.inventory.items).toEqual([]);expect(missing.receipt?.compensated).toEqual([]);
+ const bad=deliverGoods(changeCart(stock,paperBagId,true),'counter',paperBagId);expect(bad.receipt?.mode).toBe('reject');expect(cashPenalty(bad.receipt!)).toBe(0);expect(bad.run.money).toBe(stock.money);expect(bad.run.inventory).toEqual(stock.inventory);expect(bad.run.bagStock).toEqual(stock.bagStock);expect(dailyStatement(bad.run).penalty).toBe(0);expect(bad.receipt?.compensated).toBeUndefined();
+ const empty={...stock,inventory:{level:1,items:[]}};const emptyCart=changeCart(empty,paperBagId,true);const missing=deliverGoods(emptyCart,'counter',paperBagId);expect(missing.receipt?.mode).toBe('reject');expect(cashPenalty(missing.receipt!)).toBe(0);expect(missing.run.inventory).toEqual(empty.inventory);expect(missing.run.bagStock).toEqual(empty.bagStock);expect(missing.run.money).toBe(empty.money);
 });
-test('actual empty-bag compensation persists after feedback and reload',async({page})=>{
+test('actual empty-bag refusal and restored stock persist after feedback and reload',async({page})=>{
  let chosen:{game:ReturnType<typeof newGame>;id:string;cost:number}|undefined;
  for(let seed=0;seed<500;seed++){
   const game=newGame(undefined,seed);const run=close(buyPaperBags(game.run).run);
   const o=currentOrder(run.trading);const p=products.find(p=>o?.needs[0]?.kind==='product'&&p.id===o.needs[0].value);
   if(run.trading.bagOrders?.[0]==='with'&&p&&o?.needs.length===2){chosen={game:{...game,run:{...advanceRun(run),inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost+5}]}}},id:p.id,cost:p.baseCost+5};break;}
  }
- expect(chosen).toBeDefined();const {game,id,cost}=chosen!;
+ expect(chosen).toBeDefined();const {game}=chosen!;
  await load(page,game);await button(page,'放置紙袋').click();await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));
- const after=await saved(page);expect(after.run.money).toBe(game.run.money-cost);expect(after.run.trading.receipts[0].compensated).toEqual([id]);expect(after.run.inventory.items).toEqual([]);expect(after.run.bagStock.quantity).toBe(199);
+ const after=await saved(page);expect(after.run.money).toBe(game.run.money);expect(after.run.trading.receipts[0].compensated).toBeUndefined();expect(after.run.inventory).toEqual(game.run.inventory);expect(after.run.bagStock).toEqual(game.run.bagStock);
  await page.reload();await button(page,'繼續遊戲').click();expect((await saved(page)).run.money).toBe(after.run.money);expect((await saved(page)).run.trading.receipts).toEqual(after.run.trading.receipts);
 });

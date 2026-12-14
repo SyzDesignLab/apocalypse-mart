@@ -64,7 +64,7 @@ test('paper bag order packs on drag and reload, then delivers and charges once',
  await expect(page.getByTestId('bag-contents')).toHaveCount(0);
  await dragTo(page,page.getByTestId('counter-item-0'),page.getByTestId('bag-drop'));await expect(page.getByTestId('bag-drop')).toContainText('1 件');await expect(page.getByTestId('bag-contents')).toHaveCount(0);await page.getByTestId('bag-drop').click();await expect(page.getByTestId('bag-contents')).toBeVisible();await page.getByTestId('bag-drop').click();const packed=await save(page);expect(packed.run.trading.packed).toEqual([0]);await resume(page);expect(await save(page)).toEqual(packed);
  await dragTo(page,page.getByTestId('bag-drop'),page.getByTestId('customer-scene').locator('.customer-portrait'));const paid=await save(page);
- expect(paid.run.bagStock.quantity).toBe(199);expect(paid.run.money).toBe(before.run.money+f.game.run.trading.prices[f.product!.id]!+1);expect(paid.run.trading.receipts[0].mode).toBe('exact');expect(paid.run.trading.packed).toBeUndefined();await resume(page);expect(await save(page)).toEqual(paid);
+ expect(paid.run.bagStock.quantity).toBe(199);expect(paid.run.money).toBe(before.run.money+f.game.run.trading.prices[f.product!.id]!+3);expect(paid.run.trading.receipts[0].mode).toBe('exact');expect(paid.run.trading.packed).toBeUndefined();await resume(page);expect(await save(page)).toEqual(paid);
 });
 test('bag-only customer receives empty bag, touch delivery and portrait ratio',async({browser,baseURL})=>{
  const f=bagFixture('only');const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844},baseURL});
@@ -79,7 +79,7 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
  await expect(page.getByTestId('checkout-ghost')).toBeVisible();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- await expect(page.getByTestId('customer-response')).toBeVisible();const after=await save(page);expect(after.run.money).toBe(f.game.run.money+1);expect(after.run.bagStock.quantity).toBe(199);expect(after.run.trading.receipts[0].items).toEqual([paperBagId]);await resume(page);expect(await save(page)).toEqual(after);
+ await expect(page.getByTestId('customer-response')).toBeVisible();const after=await save(page);expect(after.run.money).toBe(f.game.run.money+3);expect(after.run.bagStock.quantity).toBe(199);expect(after.run.trading.receipts[0].items).toEqual([paperBagId]);await resume(page);expect(await save(page)).toEqual(after);
  }finally{await context.close();}
 });
 test('partial dialogue appears before delivery; acceptance is not checkout',async({page})=>{
@@ -95,7 +95,7 @@ test('partial dialogue appears before delivery; acceptance is not checkout',asyn
  }
  if(!found)throw Error('no partial fixture');
  await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toBeEnabled();
- await deliver(page);expect(await save(page)).toEqual(before);await page.getByTestId('partial-reply').click();expect(await save(page)).toEqual(before);await deliver(page);expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
+ await page.getByTestId('partial-reply').click();const agreed=await save(page);expect(agreed.run.money).toBe(before.run.money);expect(agreed.run.inventory).toEqual(before.run.inventory);expect(agreed.run.trading.negotiation.mode).toBe('partial');await resume(page);expect(await save(page)).toEqual(agreed);await expect(page.getByTestId('partial-reply')).toHaveCount(0);await deliver(page);expect((await save(page)).run.trading.receipts.at(-1).mode).toBe('partial');
 });
 test('invalid packed indices and paper bag count are rejected without overwrite',async({page})=>{
  const f=bagFixture('with');const run=changeCart(changeCart(f.game.run,f.product!.id,true),paperBagId,true);
