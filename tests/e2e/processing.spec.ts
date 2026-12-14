@@ -58,7 +58,7 @@ async function prepDay(page:Page){
 }
 test('workbench browser auto-sends a single prepared output, closes and persists across refresh',async({page})=>{
  await prepDay(page);await expect(page.getByTestId('order-dialogue')).toContainText('沖泡');const before=await save(page);
- await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');const b=(await seam.boundingBox())!;await page.mouse.click(b.x+3,b.y+b.height/2);await expect(seam).toBeVisible();await page.mouse.move(b.x+3,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2,{steps:4});await page.mouse.up();await expect(seam).toBeVisible();const left=b.x+3,right=b.x+b.width-3,y=b.y+b.height/2;await page.mouse.move(n==='醬包'?left:right,y);await page.mouse.down();await page.mouse.move((left+right)/2,y,{steps:6});await expect(seam.locator('..')).toHaveAttribute('data-direction',n==='醬包'?'right':'left');const progress=seam.getByTestId('tear-progress');const r=(await seam.boundingBox())!,pr=(await progress.boundingBox())!;expect(Math.abs(n==='醬包'?pr.x-r.x:pr.x+pr.width-r.x-r.width)).toBeLessThan(2);await expect(seam.locator('..').locator('.tear-flap')).toBeVisible();await page.mouse.move(n==='醬包'?right:left,y,{steps:6});await page.mouse.up();await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toBeVisible();await expect(page.getByTestId('auto-pour')).toHaveCount(0);}await button(page,'熱水機出水').click();await finishWithSticks(page);const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
+ await button(page,'加工台 1').click();await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');const b=(await seam.boundingBox())!;await page.mouse.click(b.x+3,b.y+b.height/2);await expect(seam).toBeVisible();await page.mouse.move(b.x+3,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2,{steps:4});await page.mouse.up();await expect(seam).toBeVisible();const left=b.x+3,right=b.x+b.width-3,y=b.y+b.height/2;await page.mouse.move(n==='醬包'?left:right,y);await page.mouse.down();await page.mouse.move((left+right)/2,y,{steps:6});await expect(seam.locator('..')).toHaveAttribute('data-direction',n==='醬包'?'right':'left');const progress=seam.getByTestId('tear-progress');const r=(await seam.boundingBox())!,pr=(await progress.boundingBox())!;expect(Math.abs(n==='醬包'?pr.x-r.x:pr.x+pr.width-r.x-r.width)).toBeLessThan(2);await expect(seam.locator('..').locator('.tear-flap')).toBeVisible();await page.mouse.move(n==='醬包'?right:left,y,{steps:6});await page.mouse.up();await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toBeVisible();await expect(page.getByTestId('auto-pour')).toHaveCount(0);}await pourWater(page);await finishWithSticks(page);const brewed=await save(page);expect(brewed.run.money).toBe(before.run.money);expect(brewed.run.processing.preparedCost).toBeGreaterThan(0);
  expect(brewed.run.trading.cart).toEqual([c.outputId]);await expect(page.getByRole('dialog',{name:'加工台 1 熱水機'})).toHaveCount(0);
  await resume(page);expect(await save(page)).toEqual(brewed);await deliver(page);
  const after=await save(page);expect(after.run.processing.preparedCost).toBe(0);expect(after.run.trading.receipts.at(-1).mode).toBe('exact');await resume(page);expect(await save(page)).toEqual(after);
@@ -107,11 +107,45 @@ async function assertFinish(page:Page,before:unknown){
  for(const frame of frames??[])expect(JSON.parse(frame.before)).toEqual(before);
 }
 async function finishWithSticks(page:Page){const source=page.getByTestId('chopsticks-source'),target=page.getByTestId('chopsticks-target');await expect(source).toBeEnabled();await expect(target).toBeVisible();await expect(button(page,'蓋回紙蓋')).toHaveCount(0);await source.click();await expect(target).toBeVisible();const before=await save(page);await dragTo(page,source,page.getByRole('dialog',{name:'加工台 1 熱水機'}).locator('h2'));expect(await save(page)).toEqual(before);await expect(source).toBeEnabled();await observeFinish(page);await dragTo(page,source,target);await assertFinish(page,before);}
-async function fillCup(page:Page){
+async function seasonCup(page:Page){
  await page.getByRole('button',{name:/泡麵 ×/}).click();await button(page,'撕開紙蓋').click();
  for(const n of ['醬包','粉包']){await button(page,n).click();const seam=page.getByTestId('tear-seam');await seam.focus();for(let i=0;i<10;i++)await seam.press('ArrowRight');await expect(seam).toHaveCount(0);await expect(page.getByTestId('auto-pour')).toHaveCount(0);}
- await button(page,'熱水機出水').click();await expect(page.getByTestId('chopsticks-source')).toBeEnabled();
 }
+// Observe before clicking, so even a busy CI worker cannot miss the one-second stream.
+type WaterFrame={start:number[];end:number[];hit:boolean;stroke:string;opacity:number;dash:string;highlight:string;ripple:string;surface:boolean;locked:boolean;before:string;time:number};
+type WaterRecord={flow?:WaterFrame;filled?:{time:number;before:string;steam:boolean;surface:boolean;unlocked:boolean;animation:string}};
+async function pourWater(page:Page,reduced=false){
+ const before=await save(page);
+ await expect(page.getByTestId('water-flow')).toHaveCount(0);await expect(page.getByTestId('water-steam')).toHaveCount(0);
+ await page.evaluate(key=>{
+  const bench=document.querySelector('dialog.interactive-bench')!;
+  const record:WaterRecord={};
+  const observe=()=>{
+   const stream=bench.querySelector<SVGPathElement>('[data-testid="water-stream"]'),sticks=bench.querySelector<HTMLButtonElement>('[data-testid="chopsticks-source"]')!;
+   if(stream&&!record.flow){
+    const start=stream.getPointAtLength(0),end=stream.getPointAtLength(stream.getTotalLength()),mid=stream.getPointAtLength(stream.getTotalLength()/2).matrixTransform(stream.getScreenCTM()!);
+    const style=getComputedStyle(stream),highlight=bench.querySelector('.water-highlight')!,ripple=bench.querySelector('.water-ripple')!;
+    record.flow={start:[start.x,start.y],end:[end.x,end.y],hit:document.elementFromPoint(mid.x,mid.y)===stream,stroke:style.stroke,opacity:Number(style.strokeOpacity),dash:style.strokeDasharray,highlight:getComputedStyle(highlight).animationName,ripple:getComputedStyle(ripple).animationName,surface:!!bench.querySelector('[data-testid="water-surface"]'),locked:sticks.disabled,before:localStorage.getItem(key)!,time:performance.now()};
+   }
+   if(record.flow&&!stream&&!record.filled&&!sticks.disabled){
+    const steam=bench.querySelector('[data-testid="water-steam"]');
+    record.filled={time:performance.now(),before:localStorage.getItem(key)!,steam:!!steam,surface:!!bench.querySelector('[data-testid="water-surface"]'),unlocked:!sticks.disabled,animation:steam?getComputedStyle(steam).animationName:''};
+   }
+  };
+  const observer=new MutationObserver(observe);observer.observe(bench,{subtree:true,childList:true,attributes:true});Object.assign(document,{waterRecord:record,waterObserver:observer});
+ },key);
+ await button(page,'熱水機出水').click();
+ await expect(page.getByTestId('chopsticks-source')).toBeEnabled();
+ await expect(page.getByTestId('water-flow')).toHaveCount(0);await expect(page.getByTestId('water-steam')).toBeVisible();await expect(page.getByTestId('water-surface')).toBeVisible();
+ const result=await page.evaluate(()=>{const d=document as Document&{waterRecord:WaterRecord;waterObserver:MutationObserver};d.waterObserver.disconnect();return d.waterRecord;});
+ expect(result.flow).toBeDefined();expect(result.filled).toBeDefined();const flow=result.flow!,filled=result.filled!;
+ // Hit-test the middle of the actual stream: DOM existence alone missed the opaque lid bug.
+ expect(flow.start).toEqual([110,98]);expect(flow.end).toEqual([110,151]);expect(flow.hit).toBe(true);expect(flow.stroke).toBe('rgb(148, 220, 231)');expect(flow.opacity).toBeGreaterThan(.7);expect(flow.dash).toBe('none');
+ expect(flow.highlight).toBe(reduced?'none':'water-running');expect(flow.ripple).toBe(reduced?'none':'water-ripple');expect(flow.surface).toBe(true);expect(flow.locked).toBe(true);
+ expect(filled.steam).toBe(true);expect(filled.surface).toBe(true);expect(filled.unlocked).toBe(true);expect(filled.animation).toBe(reduced?'none':'water-steam');expect(filled.time-flow.time).toBeGreaterThanOrEqual(900);
+ expect(JSON.parse(flow.before)).toEqual(before);expect(JSON.parse(filled.before)).toEqual(before);expect(await save(page)).toEqual(before);
+}
+async function fillCup(page:Page){await seasonCup(page);await pourWater(page);}
 async function makeCup(page:Page){await fillCup(page);await finishWithSticks(page);}
 test('pair order keeps workbench open after first cup and auto closes after second',async({page})=>{
  const game=pairRun();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);
@@ -130,3 +164,11 @@ test('pair order keeps workbench open after first cup and auto closes after seco
 test('historic hot noodle sale at old premium stays readable without re-crediting or fee split',async({page})=>{const g=pairRun(),run=brewAndSend(brewAndSend(g.run).run).run;const result=settle(run,'exact');const receipts=[...result.run.trading.receipts];const {processingFee:_fee,...old}=receipts.at(-1)!;const extra=2*(c.legacyPremium-c.premium);receipts[receipts.length-1]={...old,rules:2,subtotal:old.subtotal+extra};const historical={...g,run:{...result.run,money:result.run.money+extra,trading:{...result.run.trading,receipts}}};await page.goto('/');await page.evaluate(({key,historical})=>localStorage.setItem(key,JSON.stringify(historical)),{key,historical});await resume(page);expect(await save(page)).toEqual(historical);expect(dailyStatement(historical.run).processingFees).toBeUndefined();});
 
 test('chopsticks can be dragged by a phone touch gesture; tray scrolls with no scrollbar',async({browser,baseURL})=>{const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844},baseURL});try{const page=await context.newPage(),game=pairRun();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);await button(page,'加工台 1').tap();const tray=page.getByTestId('utensil-tray');expect(await tray.evaluate(e=>e.scrollWidth>e.clientWidth)).toBe(true);await expect(tray).toHaveCSS('scrollbar-width','none');await tray.evaluate(e=>e.scrollLeft=e.scrollWidth);expect(await tray.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);await tray.evaluate(e=>e.scrollLeft=0);await fillCup(page);const from=page.getByTestId('chopsticks-source'),to=page.getByTestId('chopsticks-target');await from.scrollIntoViewIfNeeded();await to.scrollIntoViewIfNeeded();const a=(await from.boundingBox())!,b=(await to.boundingBox())!,x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;const before=await save(page),cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=10;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/10,y:y+(ty-y)*i/10}]});await expect(page.getByTestId('chopsticks-ghost')).toBeVisible();await observeFinish(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await assertFinish(page,before);const after=await save(page);expect(after.run.trading.cart).toEqual([c.outputId]);expect(after.run.money).toBe(before.run.money);expect(after.run.processing.preparedCosts).toHaveLength(1);}finally{await context.close();}});
+
+test('water flow remains visible with reduced motion and clears on close',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});const game=pairRun();
+ await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);
+ const before=await save(page);await button(page,'加工台 1').click();await seasonCup(page);await pourWater(page,true);
+ await button(page,'關閉加工台').click();await expect(page.getByRole('dialog',{name:'加工台 1 熱水機'})).toHaveCount(0);expect(await save(page)).toEqual(before);
+ await button(page,'加工台 1').click();await expect(page.getByTestId('water-flow')).toHaveCount(0);await expect(page.getByTestId('water-surface')).toHaveCount(0);await expect(page.getByTestId('water-steam')).toHaveCount(0);await expect(page.getByRole('button',{name:/泡麵 ×/})).toBeEnabled();expect(await save(page)).toEqual(before);
+});
