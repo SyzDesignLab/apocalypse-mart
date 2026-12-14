@@ -61,3 +61,10 @@
 .day-screen .shelf-wall{grid-template-columns:repeat(3,minmax(0,1fr));touch-action:pan-y;scrollbar-width:none;overflow-x:hidden}
 .day-screen .shelf-vacant{display:grid;align-content:center;cursor:default;pointer-events:none;opacity:.9}
 .day-screen .shelf-vacant .empty-slot{font-size:.7rem;color:#6a7463;text-align:center}
+
+/* Keep the register tile fixed. CheckoutPanel is keyed by the displayed customer, so its text enters on the same commit as the portrait. */
+.register-total-text{display:block;white-space:nowrap;animation:register-total-in .45s ease-out both}
+.register-total-text.register-total-leaving{animation:register-total-out .5s ease-in forwards}
+@keyframes register-total-in{from{opacity:0}to{opacity:1}}
+@keyframes register-total-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.register-total-text,.register-total-text.register-total-leaving{animation:none}.register-total-text.register-total-leaving{opacity:0}}
