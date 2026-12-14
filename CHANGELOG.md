@@ -165,3 +165,6 @@ b2a014bc Push49305994530/PR49306006291 均387/389，Chromium dev/preview已驗�
 
 ### DEV-08.6｜本地 Chromium 重現根因，分離進出場動畫節點
 84039206 Push49308932572/PR49308949132 仍387/389，離場125ms實測0px。以相同CSS關鍵影格、HTML容器及WAAPI取樣流程在本地Chromium 144.0.7559.96最小重現：進場337.5ms實測8px；同一元素切換離場後125ms實測0px，getAnimations同時列出paused的customer-bounce-out及已finished的customer-bounce-in，殘留進場transform覆蓋離場。將離場改為新的獨立節點後，同一瀏覽器、同一125ms取樣實測8px，僅存在customer-bounce-out。正式程式僅增加React key，進場及離場使用獨立容器，顧客回饋期間仍保留同一進場節點，不重播；固定對話框、人物尺寸、SVG及遮蔽、原450/500ms動畫、顧客順序/預算淡出淡入、交易均不變。測試增加離場節點確實不同、舊節點移除及動畫列表唯一性斷言，保留原8px、時點、幾何、SVG填色及overflow測試。本地為最小重現非完整專案（環境無法解析github.com），完整CI及部署仍需核對，保持Draft，不代Merge。
+
+## DEV-08.7｜熱水機出水動畫修正（使用者已批准）
+2026-12-15：基準 main d4f7d72f120f519e0d32aa496c4dfa8a74f2b884，PR #19/#20均已合併，Main CI 49334437551 389/389及Pages SHA已核對。新分支 dev/DEV-08.7-hot-water-animation，範圍僅ProcessingPanel.tsx、processing.css及processing.spec.ts、WebKit測試選擇與交接。原水流SVG畫在不透明紙蓋之前且未達杯口；本地 Chromium 144.0.7559.96 以原始SVG幾何最小重現，水流中點(110,120)命中紙蓋、像素RGB(232,227,212)；改為杯子與紙蓋之後的連續半透明水流(110,98→110,151)、流動高光、水面波紋/小水花及注水完成後熱氣，中點命中水流、RGB(162,222,228)，普通及減少動態均驗證（最小重現非完整遊戲，本地github.com DNS無法連線）。原1000ms注水、筷子解鎖、紙蓋/筷子動畫、單/雙份加工及財務/存檔規則不變；水流只在pouring、熱氣只在filled，關閉清除；減少動態保留靜態水流與熱氣、停止附加動態。現有單杯/雙杯/觸控測試加入注水前觀測，實際命中水流、起終點、動畫、注水時筷子鎖定、停止與存檔不變；新增減少動態及關閉重開測試含WebKit。保留既有測試標準、不開始DEV-09。預計392項完整回歸；新版CI及部署尚未核對，不可交人工驗收，PR保持Draft，由使用者親自Merge。
