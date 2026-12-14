@@ -32,3 +32,14 @@
 /* Align the radio body (not the protruding aerial) with the label, and center the group. */
 .terminal .shop-tools .market-button{align-items:center;justify-content:center;gap:0}.terminal .market-button>.market-button-content{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.25;padding:0;white-space:nowrap}.terminal .market-button .market-button-content svg{flex:none;margin:0;transform:translateY(-2px)}.terminal .market-button-content>span{line-height:1.25}
 .delivery-receipt .receipt-paper{min-width:0}.delivery-receipt .receipt-lines{padding-inline:0 12px;max-width:100%;min-width:0;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.delivery-receipt .receipt-lines p{min-width:0;align-items:center}.delivery-receipt .receipt-name{min-width:0;overflow-wrap:anywhere}.delivery-receipt .receipt-lines .voucher-amount,.delivery-receipt .receipt-paper>p .voucher-amount{flex:none;white-space:nowrap}.delivery-receipt .receipt-paper>p{padding-right:12px}.delivery-receipt .receipt-lines::-webkit-scrollbar{width:0;height:0;display:none}
+
+/* DEV-08.6: only the center strip scrolls; amounts and capacity never move. */
+.terminal .terminal-status{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:4px}
+.terminal-status>span{white-space:nowrap;min-width:0}
+.terminal-reminders{min-width:0;overflow:hidden;background:#394f44;border-radius:2px;white-space:nowrap;color:#f1e3b9;font-size:clamp(.58rem,2.2cqw,.73rem);line-height:1.5;container-type:inline-size}
+.reminder-track{display:flex;width:max-content;gap:2.5em;padding-left:100cqw;animation:terminal-reminder-loop 48s linear infinite;will-change:transform}
+.reminder-track>span{flex:none;white-space:nowrap}
+@keyframes terminal-reminder-loop{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.terminal-reminders:hover .reminder-track,.terminal-reminders:focus-visible .reminder-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.terminal-reminders{overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.reminder-track{animation:none;padding-left:0;will-change:auto}}
+.terminal-reminders::-webkit-scrollbar{display:none}

@@ -1,0 +1,94 @@
+import {test,expect,type Page} from '@playwright/test';
+import {newGame,advanceRun} from '../../src/domain/session';
+import {products} from '../../src/data/products';
+import {settle,currentOrder} from '../../src/domain/checkout';
+const key='apocalypse-mart:save';
+function fixture(){
+ for(let seed=0;seed<2000;seed++){
+  const g=newGame(undefined,seed);let run=advanceRun(g.run);
+  const i=run.trading.orderIds.findIndex((id,j)=>id==='water-pair'&&run.trading.bagOrders?.[j]==='separate');
+  if(i<0)continue;
+  for(let j=0;j<i;j++)run=settle(run,'reject').run;
+  if(!currentOrder(run.trading))continue;
+  return {...g,run:{...run,inventory:{level:1,shelfSlots:15,items:products.filter(p=>p.id!=='water').map(p=>({productId:p.id,quantity:1,totalCost:p.baseCost}))}}};
+ }throw Error('no generated long order fixture');
+}
+async function open(page:Page){const game=fixture();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();}
+async function geometry(page:Page){return page.evaluate(()=>{
+ const scene=document.querySelector<HTMLElement>('.customer-scene')!,portrait=scene.querySelector<SVGElement>('.customer-portrait')!,dialogue=scene.querySelector<HTMLElement>('.dialogue-stack')!,wall=document.querySelector<HTMLElement>('.shelf-wall')!,tile=wall.querySelector<HTMLElement>('.shelf-item')!,second=wall.children[3]!;
+ const s=scene.getBoundingClientRect(),p=portrait.getBoundingClientRect(),d=dialogue.getBoundingClientRect(),w=wall.getBoundingClientRect(),t=tile.getBoundingClientRect(),r=second.getBoundingClientRect(),content=dialogue.querySelector<HTMLElement>('.dialogue-content')!,frame=dialogue.querySelector<HTMLElement>('.speech')!,header=dialogue.querySelector<HTMLElement>('.customer-caption')!,replies=dialogue.querySelector<HTMLElement>('.dialogue-replies')!;
+ const box=(el:HTMLElement)=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+ return {gap:s.bottom-p.bottom,portraitTop:p.top,portraitHeight:p.height,portraitWidth:p.width,sceneHeight:s.height,dialogueBottom:d.bottom,dialogueHeight:content.clientHeight,dialogueScroll:content.scrollHeight,frame:box(frame),header:box(header),replies:box(replies),wallHeight:w.height,wallBottom:w.bottom,tileHeight:t.height,tileWidth:t.width,secondTop:r.top,secondBottom:r.bottom,columns:getComputedStyle(wall).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+ });}
+test('customer layout anchors portrait to counter and clips only shelf viewport on long dialogue',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await open(page);
+ const scene=page.getByTestId('customer-scene'),wall=page.getByTestId('shelf-wall'),dialogue=scene.locator('.dialogue-stack');
+ await expect(page.getByTestId('reject-reply')).toBeVisible();const before=await geometry(page);
+ expect(Math.abs(before.gap)).toBeLessThan(2);expect(before.portraitHeight).toBeGreaterThanOrEqual(150);expect(before.dialogueBottom).toBeLessThanOrEqual(before.portraitTop);expect(before.portraitTop-before.dialogueBottom).toBeCloseTo(8,0);expect(before.tileHeight).toBe(96);expect(before.columns).toBe(3);expect(before.wallHeight).toBeLessThan(204);expect(before.secondTop).toBeLessThan(before.wallBottom);expect(before.secondBottom).toBeGreaterThan(before.wallBottom);expect(before.overflow).toBe(false);
+ await page.getByRole('button',{name:'免費提示'}).click();await expect(scene.locator('.hint')).toBeVisible();
+ const hint=await geometry(page);expect(hint.portraitTop).toBeCloseTo(before.portraitTop,0);expect(hint.portraitHeight).toBe(before.portraitHeight);expect(hint.sceneHeight).toBe(before.sceneHeight);expect(hint.tileHeight).toBe(before.tileHeight);expect(hint.tileWidth).toBe(before.tileWidth);expect(hint.frame).toEqual(before.frame);expect(hint.header).toEqual(before.header);expect(hint.replies).toEqual(before.replies);
+ // Stress the layout beyond normal dialogue length without altering the game state.
+ await dialogue.locator('.dialogue-content').evaluate(el=>{const extra=document.createElement('p');extra.textContent='較長的顧客協商內容。'.repeat(40);el.append(extra);});
+ const long=await geometry(page);expect(long.dialogueScroll).toBeGreaterThan(long.dialogueHeight);expect(long.portraitTop).toBeCloseTo(before.portraitTop,0);expect(long.gap).toBeCloseTo(before.gap,0);expect(long.sceneHeight).toBe(before.sceneHeight);expect(long.portraitTop-long.dialogueBottom).toBeCloseTo(8,0);
+ expect(long.frame).toEqual(before.frame);expect(long.header).toEqual(before.header);expect(long.replies).toEqual(before.replies);
+ const content=page.getByTestId('dialogue-content');await expect(content).toHaveCSS('scrollbar-width','none');await expect(dialogue).toHaveCSS('overflow-y','visible');await content.evaluate(e=>e.scrollTop=e.scrollHeight);expect(await content.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await dialogue.evaluate(e=>e.scrollTop)).toBe(0);expect((await geometry(page)).frame).toEqual(before.frame);expect((await geometry(page)).header).toEqual(before.header);expect((await geometry(page)).replies).toEqual(before.replies);await expect(page.getByRole('button',{name:'免費提示'})).toBeInViewport();await expect(page.getByTestId('reject-reply')).toBeInViewport();
+ await expect(wall).toHaveCSS('scrollbar-width','none');await wall.getByTestId('vacant-shelf').last().scrollIntoViewIfNeeded();expect(await wall.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect((await geometry(page)).tileHeight).toBe(96);
+ await page.getByTestId('reject-reply').click();await expect(page.getByTestId('angry-dialogue')).toBeVisible();
+});
+test('customer layout narrow viewport keeps full portrait and scrollable shelf dimensions',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await page.emulateMedia({reducedMotion:'reduce'});await open(page);const a=await geometry(page);
+ expect(a.overflow).toBe(false);expect(Math.abs(a.gap)).toBeLessThan(2);expect(a.portraitHeight).toBe(150);expect(a.portraitWidth).toBe(130);expect(a.dialogueBottom).toBeLessThanOrEqual(a.portraitTop);expect(a.portraitTop-a.dialogueBottom).toBeCloseTo(8,0);expect(a.tileHeight).toBe(96);expect(a.columns).toBe(3);expect(a.secondTop).toBeLessThan(a.wallBottom);expect(a.secondBottom).toBeGreaterThan(a.wallBottom);
+});
+
+test('customer layout keeps torso behind counter at both bounce peaks',async({page})=>{
+ await open(page);
+ const portrait=page.locator('.customer-portrait');
+ // Install the recorder before the real rejection, and wait for animationstart
+ // rather than sampling a newly created, pending CSS animation in a mutation callback.
+ const enter=await portrait.evaluate(async svg=>{
+  async function sample(target:Element,name:string,peak:number){
+   // Flush style so the just-applied CSS animation is available.
+   const animationName=getComputedStyle(target).animationName;
+   const a=target.getAnimations().find(x=>x instanceof CSSAnimation&&x.animationName===name);
+   if(!a||!a.effect)throw Error('missing '+name+' (computed '+animationName+')');
+   a.pause();await a.ready;
+   const duration=Number(a.effect.getTiming().duration);
+   const scene=target.closest('.customer-scene')!,art=target.querySelector<SVGSVGElement>('.customer-art')!,body=target.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
+   const frames=[];
+   for(const f of [peak-.05,peak,peak+.05]){
+    a.currentTime=duration*f;
+    // Chromium may still be presenting the old composited transform in the
+    // same task as a seek. Let a rendering opportunity commit the held frame.
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(!target.isConnected||a.playState!=='paused'||Math.abs(Number(a.currentTime)-duration*f)>.1)throw Error('animation sample not held at requested time: '+name+' '+String(a.currentTime));
+    const s=scene.getBoundingClientRect(),p=target.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
+    const local=new DOMPoint(p.x+p.width/2,s.bottom-1).matrixTransform(matrix.inverse());
+    frames.push({lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(art).overflowY,wrapperOverflow:getComputedStyle(target).overflowY,time:Number(a.currentTime),transform:getComputedStyle(target).transform});
+   }
+   const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);
+   const activeAnimations=target.getAnimations().filter((x):x is CSSAnimation=>x instanceof CSSAnimation).map(x=>x.animationName);
+   // Let entry finish normally, so an artificially finished animation cannot
+   // influence the subsequent departure on the same layout box.
+   if(name==='customer-bounce-in'){a.play();await a.finished;}else a.play();
+   return {duration,frames,keyframes,activeAnimations};
+  }
+  const entry=await sample(svg,'customer-bounce-in',.75);
+  function onExit(e:AnimationEvent){
+   const outgoing=e.target;
+   if(e.animationName!=='customer-bounce-out'||!(outgoing instanceof Element)||!outgoing.matches('.customer-portrait.customer-leaving'))return;
+   document.removeEventListener('animationstart',onExit);
+   if(outgoing===svg||svg.isConnected){document.body.dataset.bounceExitError='arrival node was reused during departure';return;}
+   void sample(outgoing,'customer-bounce-out',.25).then(result=>{document.body.dataset.bounceExit=JSON.stringify(result);},error=>{document.body.dataset.bounceExitError=String(error);});
+  }
+  document.addEventListener('animationstart',onExit);
+  return entry;
+ });
+ expect(enter.activeAnimations).toEqual(['customer-bounce-in']);expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.time).toBeCloseTo(337.5,1);expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
+ for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
+ await page.getByTestId('reject-reply').click();
+ await page.waitForFunction(()=>!!(document.body.dataset.bounceExit||document.body.dataset.bounceExitError));
+ const recorded=await page.evaluate(()=>({value:document.body.dataset.bounceExit,error:document.body.dataset.bounceExitError}));
+ expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
+ const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.activeAnimations).toEqual(['customer-bounce-out']);expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
+ for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
+});

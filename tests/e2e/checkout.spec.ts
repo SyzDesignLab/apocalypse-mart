@@ -17,7 +17,7 @@ const scan=(page:Page,id:string)=>page.getByTestId('shelf-'+id).click();
 test('scan, undo, hint, persisted cart, checkout and cost',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);
  const before=await save(page);
- await expect(page.getByTestId('shelf-tea')).toBeDisabled();
+ await expect(page.getByTestId('shelf-tea')).toHaveCount(0);await expect(page.getByTestId('vacant-shelf')).toHaveCount(9);
  await page.getByRole('button',{name:'免費提示'}).click();await expect(page.getByText('瓶裝水；預算 物資券 25')).toBeVisible();
  await scan(page,'water');await expect(page.getByTestId('shelf-water')).toBeDisabled();
  await expect(page.getByTestId('cart-total')).toHaveText('預算 25｜合計 16');
@@ -96,7 +96,7 @@ function fixture(id:string,cart:string[],money=-10){
 test('domain multiple correct combinations, budget and partial',()=>{
  for(const ids of [['water','crackers'],['tea','crackers']])expect(evaluateCart(fixture('travel',ids).trading).mode).toBe('exact');
  expect(evaluateCart(fixture('travel',['juice','ration']).trading).reason).toContain('預算');
- const original=fixture('travel',['water']);let run=original;for(let seed=0;!negotiationAccepted(run);seed++)run={...original,seed};const agreed=negotiate(run);expect(agreed.run.trading.negotiation?.mode).toBe('partial');const result=settle(agreed.run,'partial');
+ const stocked=fixture('travel',['water']);const original={...stocked,inventory:{level:1,items:stocked.inventory.items.filter(i=>i.productId==='water')}};let run=original;for(let seed=0;!negotiationAccepted(run);seed++)run={...original,seed};const agreed=negotiate(run);expect(agreed.run.trading.negotiation?.mode).toBe('partial');const result=settle(agreed.run,'partial');
  expect(result.receipt).toMatchObject({rating:'普通',subtotal:16,tip:0,cost:10});expect(result.run.money).toBe(6);
  expect(result.run.phase).toBe('dusk');expect(totals(result.run.trading)).toEqual({revenue:16,tip:0,cost:10,penalty:0,transactions:1});
  expect(settle(result.run,'partial').receipt).toBeUndefined();

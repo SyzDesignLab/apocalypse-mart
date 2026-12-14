@@ -13,14 +13,14 @@ test('fulfillment checks stock including counter, not filtered shelf or selected
  const run=advanceRun(newGame(undefined,42).run);
  const exact={...run,inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10},{productId:'tea',quantity:1,totalCost:10}]}};
  expect(canFulfillOrder(exact)).toBe(true);expect(canFulfillOrder(changeCart(exact,'water',true))).toBe(true);
- expect(negotiationMode(changeCart(exact,'tea',true).trading)).toBeNull();
+ expect(negotiationMode(changeCart(exact,'tea',true))).toBeNull();
  const missing={...run,inventory:{level:1,items:[{productId:'tea',quantity:1,totalCost:10}]}};
- expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true).trading)).toBeNull();
+ expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true))).toBeNull();
 });
 test('correct stock hides every reply even when the wrong product is selected',async({page})=>{
- await fixture(page,['water','tea']);await expect(page.locator('.dialogue-replies')).toHaveCount(0);
- await page.getByTestId('shelf-tea').click();await expect(page.locator('.dialogue-replies')).toHaveCount(0);
- await button(page,'退回 罐裝茶').click();await page.getByTestId('shelf-water').click();await expect(page.locator('.dialogue-replies')).toHaveCount(0);
+ await fixture(page,['water','tea']);await expect(page.getByTestId('dialogue-replies')).toBeVisible();expect((await page.getByTestId('dialogue-replies').boundingBox())!.height).toBe(52);await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
+ await page.getByTestId('shelf-tea').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
+ await button(page,'退回 罐裝茶').click();await page.getByTestId('shelf-water').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
 });
 test('narrow viewport retains dialogue and controls, shelf cells stay fixed in sparse categories',async({page})=>{
  await fixture(page,['water','fish']);for(const width of [480,390,320,220,197]){

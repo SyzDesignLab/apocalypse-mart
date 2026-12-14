@@ -14,7 +14,7 @@ function sample(id:string,bag:'with'|'separate'|null,cart:string[]):Run{
  const base=advanceRun(buyPaperBags(newGame(undefined,42).run).run);
  return {...base,trading:{...base.trading,orderIds:[id],bagOrders:[bag],cart},inventory:{level:1,items:[{productId:'water',quantity:2,totalCost:20},{productId:'tea',quantity:1,totalCost:10}]}};
 }
-function outcome(run:Run,accepted:boolean):Run{for(let seed=0;seed<1000;seed++){const next={...run,seed};if(negotiationAccepted(next)===accepted)return next;}throw Error('no negotiation fixture');}
+function outcome(run:Run,accepted:boolean):Run{if(!negotiationMode(run))throw Error('no eligible negotiation');for(let seed=0;seed<1000;seed++){const next={...run,seed};if(negotiationAccepted(next)===accepted)return next;}throw Error('no negotiation fixture');}
 test('exact sale at full 25 budget pays two extra vouchers and no random refusal',()=>{
  const original=sample('water',null,['water']);
  const run={...original,trading:{...original.trading,prices:{...original.trading.prices,water:25}}};
@@ -28,12 +28,12 @@ test('exact sale at full 25 budget pays two extra vouchers and no random refusal
 });
 test('all three negotiated combinations use one draw, fixed satisfaction and tip, no retry',()=>{
  const cases:{run:Run;mode:NegotiationMode;rating:string;tip:number}[]=[
-  {run:sample('water','with',['water']),mode:'package',rating:'滿意',tip:1},
-  {run:sample('water-pair',null,['water']),mode:'partial',rating:'普通',tip:0},
-  {run:{...sample('water-pair','with',['water']),bagStock:{quantity:0,purchased:10}},mode:'mixed',rating:'普通',tip:0}
+  {run:{...sample('water','with',['water']),bagStock:{quantity:0,purchased:10}},mode:'package',rating:'滿意',tip:1},
+  {run:{...sample('water-pair',null,['water']),inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10}]}},mode:'partial',rating:'普通',tip:0},
+  {run:{...sample('water-pair','with',['water']),bagStock:{quantity:0,purchased:10},inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10}]}},mode:'mixed',rating:'普通',tip:0}
  ];
  for(const c of cases){
-  expect(negotiationMode(c.run.trading)).toBe(c.mode);
+  expect(negotiationMode(c.run)).toBe(c.mode);
   const yes=outcome(c.run,true),accepted=negotiate(yes);
   expect(accepted.receipt).toBeUndefined();expect(accepted.run.trading.negotiation?.mode).toBe(c.mode);
   expect(accepted.run.money).toBe(yes.money);expect(accepted.run.inventory).toEqual(yes.inventory);
@@ -51,14 +51,14 @@ test('all three negotiated combinations use one draw, fixed satisfaction and tip
  for(const mode of ['package','partial','mixed'] as const)expect(Math.abs(counts[mode]/n-gameConfig.negotiationChance[mode]/100)).toBeLessThan(.025);
 });
 test('negotiation checks strict products, packaging and budget independently',()=>{
- const wrong=sample('water','with',['tea']);expect(negotiationMode(wrong.trading)).toBeNull();expect(deliverGoods(wrong,'counter','tea').receipt?.failure).toBe('wrong');
- const loose=sample('water','with',['water',paperBagId]);expect(negotiationMode(loose.trading)).toBe('package');
+ const wrong=sample('water','with',['tea']);expect(negotiationMode(wrong)).toBeNull();expect(deliverGoods(wrong,'counter','tea').receipt?.failure).toBe('wrong');
+ const loose=sample('water','with',['water',paperBagId]);expect(negotiationMode(loose)).toBeNull();
  expect(evaluateCart(packItem(loose,0).trading).mode).toBe('exact');
- const separate=sample('water','separate',['water',paperBagId]);expect(evaluateCart(separate.trading).mode).toBe('exact');expect(negotiationMode(packItem(separate,0).trading)).toBe('package');
+ const separate=sample('water','separate',['water',paperBagId]);expect(evaluateCart(separate.trading).mode).toBe('exact');expect(negotiationMode(packItem(separate,0))).toBeNull();
  const over=sample('water-pair',null,['water','water']);over.trading.prices={...over.trading.prices,water:25};
  expect(evaluateCart(over.trading).failure).toBe('budget');expect(negotiate(over).run).toBe(over);expect(deliverGoods(over,'counter','water').run.inventory).toEqual(over.inventory);
- const reduced=changeCart(over,'water',false);expect(negotiationMode(reduced.trading)).toBe('partial');
- const accepted=negotiate(outcome(reduced,true)).run;expect(deliverGoods(accepted,'counter','water').receipt).toMatchObject({subtotal:25,tip:0});
+ const reduced=changeCart(over,'water',false);expect(negotiationMode(reduced)).toBeNull();expect(negotiate(reduced).run).toBe(reduced);
+ const shortage={...reduced,inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10}]}};expect(negotiationMode(shortage)).toBe('partial');const accepted=negotiate(outcome(shortage,true)).run;expect(deliverGoods(accepted,'counter','water').receipt).toMatchObject({subtotal:25,tip:0});
 });
 function bagFixture(kind:'only'|'with'){
  for(let seed=0;seed<1000;seed++){
@@ -69,7 +69,7 @@ function bagFixture(kind:'only'|'with'){
   if(kind==='only')return {...g,run:advanceRun(morning)};
   const p=products.find(p=>o.needs.length===2&&o.needs[0]?.kind==='product'&&p.id===o.needs[0].value);
   if(!p||morning.trading.prices[p.id]!+1>o.budget)continue;
-  const run={...advanceRun(morning),inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]}};
+  const run={...advanceRun(morning),bagStock:{quantity:0,purchased:10},inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]}};
   const selected=changeCart(run,p.id,true);
   if(!negotiationAccepted(selected,'package'))continue;
   return {...g,run};
