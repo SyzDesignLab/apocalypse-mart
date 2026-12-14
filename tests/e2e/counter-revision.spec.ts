@@ -13,9 +13,9 @@ test('fulfillment checks stock including counter, not filtered shelf or selected
  const run=advanceRun(newGame(undefined,42).run);
  const exact={...run,inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10},{productId:'tea',quantity:1,totalCost:10}]}};
  expect(canFulfillOrder(exact)).toBe(true);expect(canFulfillOrder(changeCart(exact,'water',true))).toBe(true);
- expect(negotiationMode(changeCart(exact,'tea',true).trading)).toBeNull();
+ expect(negotiationMode(changeCart(exact,'tea',true))).toBeNull();
  const missing={...run,inventory:{level:1,items:[{productId:'tea',quantity:1,totalCost:10}]}};
- expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true).trading)).toBeNull();
+ expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true))).toBeNull();
 });
 test('correct stock hides every reply even when the wrong product is selected',async({page})=>{
  await fixture(page,['water','tea']);await expect(page.locator('.dialogue-replies')).toHaveCount(0);

@@ -37,7 +37,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  useEffect(()=>{if(!pending||!leaving)return;const end=window.setTimeout(()=>acknowledge.current(),600);return()=>clearTimeout(end);},[pending,leaving]);
  const order=currentOrder(trading);
  if(!order&&!receipt)return null;
- const accepted=!!trading.negotiation,proposal=pending||accepted?null:negotiationMode(trading),missing=!pending&&!accepted&&!canFulfillOrder(run);
+ const accepted=!!trading.negotiation,proposal=pending||accepted?null:negotiationMode(run),missing=!pending&&!accepted&&!canFulfillOrder(run);
  const bag=trading.cart.includes(paperBagId),packed=trading.packed??[];
  const visible=products.filter(p=>run.inventory.items.some(item=>item.productId===p.id)&&(category==='全部'||p.category===category));
  const shelfSlots=category==='全部'?inventoryCapacity(run.inventory):Math.max(3,Math.ceil(visible.length/3)*3);

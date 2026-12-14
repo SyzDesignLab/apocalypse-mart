@@ -199,17 +199,66 @@ export function evaluateCart(t:TradingDay):{mode:Exclude<NewSaleMode,'reject'>|n
  if(packageChanged)return {mode:'package',reason:'包裝變更',failure:'packaging'};
  return {mode:'exact',reason:'符合全部需求'};
 }
-export const canOfferPartial=(t:TradingDay)=>evaluateCart(t).mode==='partial';
-export const negotiationMode=(t:TradingDay):NegotiationMode|null=>{
+// Cart classification alone is retained for historical receipts and already accepted agreements.
+export const cartNegotiationMode=(t:TradingDay):NegotiationMode|null=>{
  const mode=evaluateCart(t).mode;return mode==='package'||mode==='partial'||mode==='mixed'?mode:null;
 };
+// Stock includes reserved and packed goods: they are not removed until settlement.
+// Match each physical item at most once, including raw-to-prepared conversion.
+function maximumGoods(run:TradingRun,needs:readonly Need[],budget:number):number{
+ const stock=new Map(run.inventory.items.map(i=>[i.productId,i.quantity]));
+ if(run.processing)stock.set(processing.outputId,preparedCosts(run.processing).length);
+ function visit(i:number,remaining:number):number{
+  if(i===needs.length)return 0;
+  const need=needs[i]!;
+  let best=visit(i+1,remaining);
+  for(const [id,n] of stock){
+   const price=checkoutPrice(run.trading,id);
+   if(n<=0||price>remaining||!matches(id,need,false))continue;
+   stock.set(id,n-1);best=Math.max(best,1+visit(i+1,remaining-price));stock.set(id,n);
+  }
+  if(run.processing&&need.kind==='product'&&need.value===processing.outputId){
+   const raw=stock.get(processing.ingredientId)??0,price=checkoutPrice(run.trading,processing.outputId);
+   if(raw>0&&price<=remaining){stock.set(processing.ingredientId,raw-1);best=Math.max(best,1+visit(i+1,remaining-price));stock.set(processing.ingredientId,raw);}
+  }
+  return best;
+ }
+ return visit(0,budget);
+}
+export function negotiationMode(run:TradingRun):NegotiationMode|null{
+ const t=run.trading,order=currentOrder(t);
+ if(!activeTrading(run)||t.negotiation||!order)return null;
+ const candidate=cartNegotiationMode(t);
+ if(!candidate)return null;
+ const requirement=bagRequirement(t),needs=order.needs.filter(n=>n.value!==paperBagId);
+ const goods=t.cart.filter(id=>id!==paperBagId),bag=t.cart.includes(paperBagId),packed=t.packed??[];
+ if(!needs.length)return null; // no alternative purchase for a bag-only order
+ // A valid basket cannot reserve more stock than physically exists.
+ if(t.cart.some(id=>available(run,id)<0))return null;
+ const bagRequired=wantsBag(t),bagMissing=bagRequired&&bagsOf(run).quantity===0;
+ const goodsMissing=maximumGoods(run,needs,Infinity)<needs.length;
+ // No missing bag may be inferred from unselected or incorrectly packed goods.
+ if(bagRequired){
+  if(bagMissing){if(bag||packed.length)return null;}
+  else if(!bag||(requirement==='with'?goods.length===0||packed.length!==goods.length:packed.length!==0))return null;
+ }
+ // An actual shortage is necessary; a budget shortage alone is not permission to omit goods.
+ const expected=goodsMissing?(bagMissing?'mixed':'partial'):(bagMissing?'package':null);
+ if(!expected||candidate!==expected)return null;
+ const budget=order.budget-(bagRequired&&!bagMissing?bagSalePrice:0);
+ const affordable=maximumGoods(run,needs,budget);
+ // Do not offer fewer goods than can actually be supplied within the original budget.
+ if(goods.length!==affordable||!goods.length&&requirement!=='separate')return null;
+ return expected;
+}
+export const canOfferPartial=(run:TradingRun)=>negotiationMode(run)==='partial';
 export function negotiationReply(t:TradingDay):string{
- const mode=negotiationMode(t);
+ const mode=cartNegotiationMode(t);
  if(mode==='mixed')return '「商品只能給這些，包裝也改一下，可以嗎？」';
  if(mode==='package')return t.cart.includes(paperBagId)?'「改成這樣包裝，可以嗎？」':'「不使用紙袋，可以嗎？」';
  return '「先給你這些，可以嗎？」';
 }
-export function negotiationAccepted(run:{seed:number;day:number;trading:TradingDay},mode=negotiationMode(run.trading)):boolean{
+export function negotiationAccepted(run:TradingRun&{seed:number},mode=negotiationMode(run)):boolean{
  if(!mode)return false;
  let n=(run.seed^Math.imul(run.day,0x9e3779b1)^Math.imul(run.trading.index+1,0x85ebca6b))>>>0;
  n=Math.imul(n^(n>>>16),0x85ebca6b)>>>0;n=(n^(n>>>13))>>>0;
@@ -223,7 +272,7 @@ export const ratingFor=(mode:NewSaleMode):Rating=>mode==='exact'?ratings[0]:mode
 export const tipFor=(mode:NewSaleMode)=>gameConfig.checkoutTip[mode];
 export function negotiate<T extends TradingRun&{seed:number}>(run:T):{run:T;receipt?:Receipt;reason?:string}{
  if(!activeTrading(run)||run.trading.negotiation)return {run,reason:'每位顧客只能協商一次'};
- const mode=negotiationMode(run.trading);
+ const mode=negotiationMode(run);
  if(!mode)return {run,reason:'目前沒有可協商的需求'};
  if(!negotiationAccepted(run,mode))return settle(run,'reject','negotiation');
  const t=run.trading;

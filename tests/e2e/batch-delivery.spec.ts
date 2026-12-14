@@ -35,7 +35,7 @@ test('negotiation refusal ends transaction without taking reserved items',async(
   const need=currentOrder(run.trading)!.needs[0]!;
   const p=products.find(p=>need.kind==='product'?p.id===need.value:need.kind==='category'?p.category===need.value:p.purpose===need.value);if(!p)continue;
   run={...run,inventory:{level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]}};
-  const reserved=changeCart(run,p.id,true);if(!canOfferPartial(reserved.trading)||negotiationAccepted(reserved))continue;
+  const reserved=changeCart(run,p.id,true);if(!canOfferPartial(reserved)||negotiationAccepted(reserved))continue;
   await load(page,{...g,run:reserved});await page.getByTestId('partial-reply').click();const after=await saved(page);expect(after.run.trading.receipts.at(-1).mode).toBe('reject');expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(run.inventory);expect(after.run.money).toBe(run.money);await expect(page.getByTestId('angry-dialogue')).toBeVisible();return;
  }throw Error('refusal fixture missing');
 });
@@ -43,7 +43,7 @@ test('missing paper bag and partial quantity require one mixed negotiation, no s
  const g=newGame(undefined,42),base=advanceRun(g.run);
  const run={...base,trading:{...base.trading,orderIds:['water-pair'],bagOrders:['with' as const],cart:[]},inventory:{level:1,items:[{productId:'water',quantity:1,totalCost:10},{productId:'tea',quantity:1,totalCost:10}]}};
  const wrong=changeCart(run,'tea',true);expect(negotiate(wrong).run).toBe(wrong);expect(deliverGoods(wrong,'counter','tea').receipt?.mode).toBe('reject');
- let selected=changeCart(run,'water',true);for(let seed=0;!negotiationAccepted(selected);seed++)selected={...selected,seed};
+ let selected=changeCart(run,'water',true);expect(canOfferPartial(selected)).toBe(false);for(let seed=0;!negotiationAccepted(selected);seed++)selected={...selected,seed};
  const agreed=negotiate(selected).run;expect(agreed.trading.negotiation?.mode).toBe('mixed');expect(agreed.money).toBe(selected.money);
  const paid=deliverGoods(agreed,'counter','water');expect(paid.receipt?.mode).toBe('mixed');expect(paid.receipt?.items).toEqual(['water']);expect(paid.run.inventory.items).toEqual([run.inventory.items[1]]);expect(paid.run.money).toBe(run.money+selected.trading.prices.water!);
 });

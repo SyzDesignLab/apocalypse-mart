@@ -91,7 +91,7 @@ test('partial dialogue appears before delivery; acceptance is not checkout',asyn
  if(!p)continue;
  let run=advanceRun(g.run);for(let i=0;i<index;i++)run=settle(run,'reject').run;
  const inv={level:1,items:[{productId:p.id,quantity:1,totalCost:p.baseCost}]};const candidate=changeCart({...run,inventory:inv},p.id,true);
- if(!canOfferPartial(candidate.trading)||!negotiationAccepted(candidate))continue;found={...g,run:{...run,inventory:inv}};id=p.id;
+ if(!canOfferPartial(candidate)||!negotiationAccepted(candidate))continue;found={...g,run:{...run,inventory:inv}};id=p.id;
  }
  if(!found)throw Error('no partial fixture');
  await fixture(page,found);await page.getByTestId('shelf-'+id).click();const before=await save(page);await expect(page.getByTestId('partial-reply')).toBeEnabled();
