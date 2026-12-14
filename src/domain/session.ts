@@ -25,7 +25,7 @@ export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run 
 function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false,randomFrom=firstDay,previewFrom=firstDay){
  const notices=scheduledNoticesFor(seed,firstDay,day,randomFrom,skipDaySeven,undefined,previewFrom);const event=activeEvent(notices,day);
  const supplier=generateSupplier(seed,day,event);
- return {supplier,trading:withBagOrders(generateTradingDay(seed,day,event,hasDevice?3:2),seed,3),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{}),randomFrom,previewFrom}};
+ return {supplier,trading:withBagOrders(generateTradingDay(seed,day,event,hasDevice?4:2),seed,3),market:{firstDay,notices,initialOffers:supplier.offers.map(o=>({...o})),...(skipDaySeven?{skipDaySeven:true as const}:{}),randomFrom,previewFrom}};
 }
 export function upgradeV6(run:RunV6):Run{return upgradeV7({...run,economy:initialEconomy(run.day,true,run.finished)});}
 export type PermanentProgress = { encyclopedia:string[];blueprints:string[];story:string[];unlocks:string[] };
@@ -48,7 +48,7 @@ export function advanceRun(run:Run):Run {
   if(run.phase==='midnight'){
     const economy=settleDay(run);
     if(!economy)return run;
-    const cleared=run.processing?{processing:{...run.processing,preparedCost:0}}:{};
+    const cleared=run.processing?{processing:{...run.processing,preparedCost:0,...(run.processing.preparedCosts?{preparedCosts:[]}:{})}}:{};
     const construction=run.construction?{construction:{...run.construction,upgrades:0,repairs:0}}:{};
     const defense=run.defense?{defense:{...run.defense,purchased:0,sold:0}}:{};
     const bags=run.bagStock?{bagStock:{...run.bagStock,purchased:0}}:{};

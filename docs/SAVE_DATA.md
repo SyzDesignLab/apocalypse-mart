@@ -33,3 +33,5 @@ V11第三次修訂：purchaseCart允許shop-shelf、shop-bags、shop-heater供�
 V11第四次修訂：bagModel=3產生with/separate/only/null，原model1/2日不重抽；新收據mode=bagPenalty，實際交付商品成本按舊規則、無收入、固定罰1券；handed及packed仍沿用索引，分開交付逐件預留後原子完成。
 
 第五次修訂V11：market.previewFrom標記首個提前公告日，新生成排程預告effectiveDay=announcedDay+1，舊前綴及已承諾事件不重抽，轉換日未承諾事件不補造；bagPenalty收據可選bagFine、compensated（實際庫存賠償附於items尾端），舊無bagFine固定1券，缺貨暫以基礎進價且庫存不負；deploymentPending僅dusk，營業總結確認後清除，不額外結算。
+
+DEV-08.5 第二次修訂：V11 新增 optional processing.preparedCosts（每份正整數成本，總和等於既有 preparedCost）；缺欄位舊單份按舊成本讀取。跨日清空；新 orderModel4 按既有 seed 生成但區分一/兩份成品，不重抽舊 model3。舊 handed 經合法性驗證後移除保留標記，原 cart、packed、庫存、現金、歷史不變。

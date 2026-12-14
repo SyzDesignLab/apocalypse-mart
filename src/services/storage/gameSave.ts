@@ -51,8 +51,8 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   if(!runV2Valid(v,early,event,continuous))return false;
   const t=(v as RunV2 & {trading?:unknown}).trading;
   if(!record(t)||t.day!==v.day||!Array.isArray(t.orderIds)||!record(t.prices)||typeof t.index!=='number'||!Number.isInteger(t.index)||!Array.isArray(t.cart)||!Array.isArray(t.receipts)||typeof t.closed!=='boolean')return false;
-  if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3)return false;
-  const base=generateTradingDay(v.seed,v.day,event,t.orderModel===3?3:t.orderModel===2?2:1);
+  if(t.orderModel!==undefined&&t.orderModel!==2&&t.orderModel!==3&&t.orderModel!==4)return false;
+  const base=generateTradingDay(v.seed,v.day,event,t.orderModel===4?4:t.orderModel===3?3:t.orderModel===2?2:1);
   if(t.bagModel!==undefined&&t.bagModel!==2&&t.bagModel!==3)return false;
   const expected=t.bagOrders===undefined?base:withBagOrders(base,v.seed,t.bagModel===3?3:t.bagModel===2?2:1);
   if((t.bagModel===2||t.bagModel===3)&&t.bagOrders===undefined)return false;
@@ -66,9 +66,9 @@ function runV4Valid(v:unknown,allowPenalty=false,allowBudgetSale=false,early=fal
   const ps=(v as RunV2&{processing?:unknown}).processing;
   const bags=(v as RunV2&{bagStock?:unknown}).bagStock;
   if(t.packed!==undefined&&(!Array.isArray(t.packed)||!t.packed.length||!cart.includes(paperBagId)||v.phase!=='day'||new Set(t.packed).size!==t.packed.length||!t.packed.every(i=>typeof i==='number'&&Number.isSafeInteger(i)&&i>=0&&i<cart.length&&cart[i]!==paperBagId)))return false;
-  if(!cart.every(id=>typeof id==='string'&&(id===paperBagId?record(bags)&&typeof bags.quantity==='number'&&bags.quantity>0&&cart.filter(x=>x===id).length===1:id===pc.outputId?t.orderModel===3&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length===1:!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
+  if(!cart.every(id=>typeof id==='string'&&(id===paperBagId?record(bags)&&typeof bags.quantity==='number'&&bags.quantity>0&&cart.filter(x=>x===id).length===1:id===pc.outputId?(t.orderModel===3||t.orderModel===4)&&record(ps)&&typeof ps.preparedCost==='number'&&ps.preparedCost>0&&cart.filter(x=>x===id).length<=(Array.isArray(ps.preparedCosts)?ps.preparedCosts.length:1):!!productById(id)&&cart.filter(x=>x===id).length<=(v.inventory.items.find(i=>i.productId===id)?.quantity??0))))return false;
   return t.receipts.every((r,i)=>{
-    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&t.orderModel===3||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
+    if(!record(r)||r.orderIndex!==i||!['exact','substitute','partial','reject','wrong','overBudget',...(allowPenalty?['penalty','bagPenalty']:[]),...(allowBudgetSale?['budgetSale']:[])].includes(String(r.mode))||!Array.isArray(r.items)||r.items.length>gameConfig.checkoutCartLimit+(r.bagFine!==undefined?4:0)||!r.items.every(id=>typeof id==='string'&&(!!productById(id)||id===pc.outputId&&(t.orderModel===3||t.orderModel===4)||id===paperBagId&&record(bags)))||typeof r.subtotal!=='number'||typeof r.tip!=='number'||typeof r.cost!=='number'||!Number.isSafeInteger(r.cost)||r.cost<0)return false;
     if(r.items.filter(id=>id===paperBagId).length>1)return false;
     if(r.bagFine!==undefined&&(!continuous||r.mode!=='bagPenalty'||typeof r.bagFine!=='number'||!Number.isSafeInteger(r.bagFine)||r.bagFine<=0))return false;
     if(r.compensated!==undefined){
@@ -164,10 +164,11 @@ function runValid(v:unknown,legacy=false):v is Run {
  if(v.deploymentPending!==undefined&&(legacy||historical||v.deploymentPending!==true||v.phase!=='dusk'||v.finished))return false;
  if(v.defensePaused!==undefined&&(legacy||historical||v.defensePaused!==true||v.phase!=='night'||v.finished||v.feedbackPending))return false;
  const p=v.processing;
- if(p===undefined)return v.trading.orderModel!==3;
+ if(p===undefined)return v.trading.orderModel!==3&&v.trading.orderModel!==4;
  if(!record(p)||!Number.isSafeInteger(p.ownedSince)||p.ownedSince<1||p.ownedSince>v.day||!Number.isSafeInteger(p.preparedCost)||p.preparedCost<0)return false;
- if((p.ownedSince<v.day)!==(v.trading.orderModel===3))return false;
- if(p.preparedCost>0&&(v.finished||v.phase==='morning'||v.trading.orderModel!==3||v.trading.receipts.some(r=>r.items.includes(pc.outputId))))return false;
+ if((p.ownedSince<v.day)!==(v.trading.orderModel===3||v.trading.orderModel===4))return false;
+ if(p.preparedCosts!==undefined&&(!Array.isArray(p.preparedCosts)||p.preparedCosts.length>gameConfig.checkoutCartLimit||!p.preparedCosts.every(n=>Number.isSafeInteger(n)&&n>0)||p.preparedCosts.reduce((sum,n)=>sum+n,0)!==p.preparedCost))return false;
+ if(p.preparedCost>0&&(v.finished||v.phase==='morning'||(v.trading.orderModel!==3&&v.trading.orderModel!==4)||v.trading.orderModel===3&&v.trading.receipts.some(r=>r.items.includes(pc.outputId))))return false;
  return true;
 }
 function migratedRun(run:Run):Run{
@@ -200,6 +201,7 @@ export function readGameSave(): ReadResult {
   if((data.version===8||data.version===9)&&permanentValid(data.permanent)&&runValid(data.run,true))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(data.run)}};
   if(data.version===10&&permanentValid(data.permanent)&&runValid(data.run)&&data.run.defense===undefined&&data.run.defensePaused===undefined&&data.run.radioPending===undefined&&data.run.economy.history.every(s=>s.defensePurchased===undefined&&s.defenseSold===undefined))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
+  if(data.run.trading.handed){const {handed:_handed,...trading}=data.run.trading;return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:{...data.run,trading}}};}
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };
 }
 export function writeGameSave(save: GameSave, expectedRaw: string | null): { ok: true; raw: string } | { ok: false; reason: string } {

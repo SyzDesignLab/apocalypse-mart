@@ -41,4 +41,5 @@ export const templates:readonly OrderTemplate[]=[...legacyTemplates,
  {id:'daily-pair',dialogue:'我需要兩件生活用品。',needs:[{kind:'category',value:'生活用品'},{kind:'category',value:'生活用品'}],budget:46},
 ];
 export const processingOrder:OrderTemplate={id:c.orderId,dialogue:'請幫我沖泡一份熱泡麵。',needs:[{kind:'product',value:c.outputId}],budget:c.budget};
-export const templateById = (id: string) => id===processingOrder.id?processingOrder:templates.find(t=>t.id===id);
+export const processingPairOrder:OrderTemplate={id:c.orderId+'-pair',dialogue:'請幫我沖泡兩份熱泡麵。',needs:[{kind:'product',value:c.outputId},{kind:'product',value:c.outputId}],budget:c.budget*2};
+export const templateById = (id: string) => id===processingOrder.id?processingOrder:id===processingPairOrder.id?processingPairOrder:templates.find(t=>t.id===id);
