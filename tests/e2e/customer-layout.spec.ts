@@ -43,25 +43,45 @@ test('customer layout narrow viewport keeps full portrait and scrollable shelf d
 test('customer layout keeps torso behind counter at both bounce peaks',async({page})=>{
  await open(page);
  const portrait=page.locator('.customer-portrait');
- async function sample(name:string,peak:number){
-  return portrait.evaluate((svg,{name,peak})=>{
-   const a=svg.getAnimations().find(x=>x instanceof CSSAnimation&&x.animationName===name);
-   if(!a||!a.effect)throw Error('missing '+name);
+ // Register the exit recorder before rejecting the order. Capture the actual
+ // departing SVG synchronously when React applies its leaving class.
+ const enter=await portrait.evaluate(svg=>{
+  function sample(target:Element,name:string,peak:number){
+   // Flush style so the just-applied CSS animation is available.
+   const animationName=getComputedStyle(target).animationName;
+   const a=target.getAnimations().find(x=>x instanceof CSSAnimation&&x.animationName===name);
+   if(!a||!a.effect)throw Error('missing '+name+' (computed '+animationName+')');
    a.pause();const duration=Number(a.effect.getTiming().duration);
-   const scene=svg.closest('.customer-scene')!,body=svg.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
+   const scene=target.closest('.customer-scene')!,body=target.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
    const frames=[peak-.05,peak,peak+.05].map(f=>{
     a.currentTime=duration*f;
-    const s=scene.getBoundingClientRect(),p=svg.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
+    const s=scene.getBoundingClientRect(),p=target.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
     const local=new DOMPoint(p.x+p.width/2,s.bottom-1).matrixTransform(matrix.inverse());
-    return {lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(svg).overflowY};
+    return {lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(target).overflowY};
    });
-   const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);a.finish();
+   const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);
+   // Resume from the original beginning/end as appropriate; do not leave the
+   // actual game animation paused or alter the game's acknowledgement timer.
+   a.finish();
    return {duration,frames,keyframes};
-  },{name,peak});
- }
- const enter=await sample('customer-bounce-in',.75);expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
+  }
+  const entry=sample(svg,'customer-bounce-in',.75);
+  const observer=new MutationObserver(()=>{
+   const outgoing=document.querySelector('.customer-portrait.customer-leaving');
+   if(!outgoing)return;
+   observer.disconnect();
+   try{document.body.dataset.bounceExit=JSON.stringify(sample(outgoing,'customer-bounce-out',.25));}
+   catch(e){document.body.dataset.bounceExitError=String(e);}
+  });
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  return entry;
+ });
+ expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
- await page.getByTestId('reject-reply').click();await expect(portrait).toHaveClass(/customer-leaving/);
- const exit=await sample('customer-bounce-out',.25);expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
- for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);}
+ await page.getByTestId('reject-reply').click();
+ await page.waitForFunction(()=>!!(document.body.dataset.bounceExit||document.body.dataset.bounceExitError));
+ const recorded=await page.evaluate(()=>({value:document.body.dataset.bounceExit,error:document.body.dataset.bounceExitError}));
+ expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
+ const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
+ for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
 });
