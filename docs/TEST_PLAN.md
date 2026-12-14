@@ -84,3 +84,6 @@ c2212b2b Push 49299036564、PR 49299053854 均384/389；兩項舊counter-revisio
 
 ### DEV-08.6｜離場動畫改為HTML容器位移
 b2a014bc Push49305994530/PR49306006291 均387/389，Chromium dev/preview已驗證取樣125ms正確但位移仍0px，延後讀取未解決，不能再假定只是測試時機。改由固定尺寸/底線的HTML .customer-portrait 容器執行原本動畫，內層SVG .customer-art 保留160×185 viewBox、原圖形及延長到209的身體，兩層overflow visible由scene裁切；關鍵影格的none改等效translateY(0px)，原450/500ms、75%/25%最高點-8px、進出場距離及曲線不變。保留實際進出場取樣、幾何與SVG填色等原斷言，另外檢查內外層overflow；入場取樣後自然完成而非finish()，離場恢復播放。此為程式與測試修正，是否能解決Chromium仍須新CI證實。無交易、存檔、固定對話框、貨架或預算動畫修改。保持Draft、不代Merge。
+
+### DEV-08.6｜本地 Chromium 重現根因，分離進出場動畫節點
+84039206 Push49308932572/PR49308949132 仍387/389，離場125ms實測0px。以相同CSS關鍵影格、HTML容器及WAAPI取樣流程在本地Chromium 144.0.7559.96最小重現：進場337.5ms實測8px；同一元素切換離場後125ms實測0px，getAnimations同時列出paused的customer-bounce-out及已finished的customer-bounce-in，殘留進場transform覆蓋離場。將離場改為新的獨立節點後，同一瀏覽器、同一125ms取樣實測8px，僅存在customer-bounce-out。正式程式僅增加React key，進場及離場使用獨立容器，顧客回饋期間仍保留同一進場節點，不重播；固定對話框、人物尺寸、SVG及遮蔽、原450/500ms動畫、顧客順序/預算淡出淡入、交易均不變。測試增加離場節點確實不同、舊節點移除及動畫列表唯一性斷言，保留原8px、時點、幾何、SVG填色及overflow測試。本地為最小重現非完整專案（環境無法解析github.com），完整CI及部署仍需核對，保持Draft，不代Merge。

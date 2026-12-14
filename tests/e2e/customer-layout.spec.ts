@@ -66,27 +66,29 @@ test('customer layout keeps torso behind counter at both bounce peaks',async({pa
     frames.push({lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(art).overflowY,wrapperOverflow:getComputedStyle(target).overflowY,time:Number(a.currentTime),transform:getComputedStyle(target).transform});
    }
    const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);
+   const activeAnimations=target.getAnimations().filter((x):x is CSSAnimation=>x instanceof CSSAnimation).map(x=>x.animationName);
    // Let entry finish normally, so an artificially finished animation cannot
    // influence the subsequent departure on the same layout box.
    if(name==='customer-bounce-in'){a.play();await a.finished;}else a.play();
-   return {duration,frames,keyframes};
+   return {duration,frames,keyframes,activeAnimations};
   }
   const entry=await sample(svg,'customer-bounce-in',.75);
   function onExit(e:AnimationEvent){
    const outgoing=e.target;
    if(e.animationName!=='customer-bounce-out'||!(outgoing instanceof Element)||!outgoing.matches('.customer-portrait.customer-leaving'))return;
    document.removeEventListener('animationstart',onExit);
+   if(outgoing===svg||svg.isConnected){document.body.dataset.bounceExitError='arrival node was reused during departure';return;}
    void sample(outgoing,'customer-bounce-out',.25).then(result=>{document.body.dataset.bounceExit=JSON.stringify(result);},error=>{document.body.dataset.bounceExitError=String(error);});
   }
   document.addEventListener('animationstart',onExit);
   return entry;
  });
- expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.time).toBeCloseTo(337.5,1);expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
+ expect(enter.activeAnimations).toEqual(['customer-bounce-in']);expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.time).toBeCloseTo(337.5,1);expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
  await page.getByTestId('reject-reply').click();
  await page.waitForFunction(()=>!!(document.body.dataset.bounceExit||document.body.dataset.bounceExitError));
  const recorded=await page.evaluate(()=>({value:document.body.dataset.bounceExit,error:document.body.dataset.bounceExitError}));
  expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
- const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
+ const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.activeAnimations).toEqual(['customer-bounce-out']);expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
 });
