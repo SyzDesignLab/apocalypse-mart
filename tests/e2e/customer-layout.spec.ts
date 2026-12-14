@@ -53,7 +53,7 @@ test('customer layout keeps torso behind counter at both bounce peaks',async({pa
    if(!a||!a.effect)throw Error('missing '+name+' (computed '+animationName+')');
    a.pause();await a.ready;
    const duration=Number(a.effect.getTiming().duration);
-   const scene=target.closest('.customer-scene')!,body=target.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
+   const scene=target.closest('.customer-scene')!,art=target.querySelector<SVGSVGElement>('.customer-art')!,body=target.querySelector<SVGGeometryElement>('[data-testid=customer-body]')!;
    const frames=[];
    for(const f of [peak-.05,peak,peak+.05]){
     a.currentTime=duration*f;
@@ -63,12 +63,12 @@ test('customer layout keeps torso behind counter at both bounce peaks',async({pa
     if(!target.isConnected||a.playState!=='paused'||Math.abs(Number(a.currentTime)-duration*f)>.1)throw Error('animation sample not held at requested time: '+name+' '+String(a.currentTime));
     const s=scene.getBoundingClientRect(),p=target.getBoundingClientRect(),b=body.getBoundingClientRect(),matrix=body.getScreenCTM()!;
     const local=new DOMPoint(p.x+p.width/2,s.bottom-1).matrixTransform(matrix.inverse());
-    frames.push({lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(target).overflowY,time:Number(a.currentTime),transform:getComputedStyle(target).transform});
+    frames.push({lift:s.bottom-p.bottom,bodyBottom:b.bottom-s.bottom,covered:body.isPointInFill(local),clip:getComputedStyle(scene).overflowY,svgOverflow:getComputedStyle(art).overflowY,wrapperOverflow:getComputedStyle(target).overflowY,time:Number(a.currentTime),transform:getComputedStyle(target).transform});
    }
    const keyframes=(a.effect as KeyframeEffect).getKeyframes().map(x=>x.transform);
-   // Resume from the original beginning/end as appropriate; do not leave the
-   // actual game animation paused or alter the game's acknowledgement timer.
-   a.finish();
+   // Let entry finish normally, so an artificially finished animation cannot
+   // influence the subsequent departure on the same layout box.
+   if(name==='customer-bounce-in'){a.play();await a.finished;}else a.play();
    return {duration,frames,keyframes};
   }
   const entry=await sample(svg,'customer-bounce-in',.75);
@@ -82,11 +82,11 @@ test('customer layout keeps torso behind counter at both bounce peaks',async({pa
   return entry;
  });
  expect(enter.duration).toBe(450);expect(enter.keyframes).toContain('translateY(-8px)');expect(enter.frames[1]!.time).toBeCloseTo(337.5,1);expect(enter.frames[1]!.lift).toBeCloseTo(8,0);
- for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
+ for(const frame of enter.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
  await page.getByTestId('reject-reply').click();
  await page.waitForFunction(()=>!!(document.body.dataset.bounceExit||document.body.dataset.bounceExitError));
  const recorded=await page.evaluate(()=>({value:document.body.dataset.bounceExit,error:document.body.dataset.bounceExitError}));
  expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
  const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
- for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');}
+ for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
 });

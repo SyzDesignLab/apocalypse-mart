@@ -317,3 +317,6 @@ c2212b2b Push 49299036564、PR 49299053854 均384/389；兩項舊counter-revisio
 
 ### DEV-08.6｜Chromium 離場動畫取樣第二次修正
 143dc5b3 Push 49303989139、PR 49304002918 均387/389；舊回應區測試及WebKit完整彈跳測試已通過，剩餘Chromium dev/preview兩項離場最高點實測0px、預期8px。CSS離場25%關鍵影格仍為-8px；上輪在MutationObserver內同步pause/seek，研判可能尚未完成CSS動畫初始化或合成更新。此次只修測試：真實拒絕前註冊animationstart，匹配離場SVG與動畫名稱，pause後await ready，每次seek後跨兩個rAF再讀畫面幾何，驗證仍連接、paused及時間點準確；保留最高點8px、原動畫時長、相鄰三幀SVG實際填色覆蓋、裁切等所有斷言，新增337.5/125ms時點檢查。不改遊戲動畫或交易規則，不刪除案例。根因假說仍需CI驗證，保持Draft；完整CI及部署SHA未核對，不交人工驗收。
+
+### DEV-08.6｜離場動畫改為HTML容器位移
+b2a014bc Push49305994530/PR49306006291 均387/389，Chromium dev/preview已驗證取樣125ms正確但位移仍0px，延後讀取未解決，不能再假定只是測試時機。改由固定尺寸/底線的HTML .customer-portrait 容器執行原本動畫，內層SVG .customer-art 保留160×185 viewBox、原圖形及延長到209的身體，兩層overflow visible由scene裁切；關鍵影格的none改等效translateY(0px)，原450/500ms、75%/25%最高點-8px、進出場距離及曲線不變。保留實際進出場取樣、幾何與SVG填色等原斷言，另外檢查內外層overflow；入場取樣後自然完成而非finish()，離場恢復播放。此為程式與測試修正，是否能解決Chromium仍須新CI證實。無交易、存檔、固定對話框、貨架或預算動畫修改。保持Draft、不代Merge。
