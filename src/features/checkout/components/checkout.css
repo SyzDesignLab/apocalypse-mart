@@ -68,3 +68,14 @@
 @keyframes register-total-in{from{opacity:0}to{opacity:1}}
 @keyframes register-total-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.register-total-text,.register-total-text.register-total-leaving{animation:none}.register-total-text.register-total-leaving{opacity:0}}
+
+/* DEV-08.6: dialogue and portrait must not compete for vertical layout space.
+   Keep the existing portrait and product dimensions; shorten only the shelf viewport. */
+.day-screen .customer-scene{--portrait-height:166px;--portrait-width:144px;min-height:clamp(330px,92cqw,360px);flex:1 0 auto;position:relative}
+.day-screen .customer-portrait{position:absolute;left:0;right:0;bottom:0;margin:0 auto;height:var(--portrait-height);width:var(--portrait-width);max-width:58%;flex:none}
+.day-screen .dialogue-stack{position:absolute;top:16px;bottom:calc(var(--portrait-height) + 8px);left:5%;width:90%;margin:0;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;touch-action:pan-y;z-index:1}
+.day-screen .dialogue-stack .speech,.day-screen .dialogue-stack .speech:has([data-testid=negotiation-question]){max-height:none;overflow:visible}
+.day-screen .dialogue-stack .speech .hint{max-height:none;overflow:visible}
+.day-screen .dialogue-stack::-webkit-scrollbar,.day-screen .shelf-wall::-webkit-scrollbar{display:none}
+.day-screen .shelf-wall{height:clamp(120px,38cqw,152px);flex:0 0 auto;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:none}
+@media(max-width:360px){.day-screen .customer-scene{--portrait-height:150px;--portrait-width:130px;min-height:330px}}
