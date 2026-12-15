@@ -9,7 +9,7 @@ export function useFloatingWarnings(){
  function show(event:MouseEvent<HTMLButtonElement>,messages:string[]){
   if(!messages.length)return;
   // Native modal dialogs are above body portals. Render warnings inside the active dialog.
-  setPortalTarget(event.currentTarget.closest('dialog[open]'));
+  setPortalTarget(event.currentTarget.closest<HTMLDialogElement>('dialog[open]'));
   const rect=event.currentTarget.getBoundingClientRect();
   const x=event.detail===0?rect.left+rect.width/2:event.clientX;
   const y=event.detail===0?rect.top+rect.height/2:event.clientY;
