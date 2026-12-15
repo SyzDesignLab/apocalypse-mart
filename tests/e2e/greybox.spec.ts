@@ -1,4 +1,4 @@
-import {startDeployment} from './phaseHelpers';
+import {startDeployment,enterNight} from './phaseHelpers';
 import {settings} from './counterHelpers';
 import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
@@ -35,7 +35,7 @@ test('resume each phase and next day', async ({ page }) => {
   for (let i = 0; i < names.length; i++) {
     await resume(page); await expect.poll(()=>phaseName(page)).toBe(names[i]!);
     await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
-    if (i < actions.length) { if(i===2)await startDeployment(page); if(i===1){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: actions[i]! }).click(); }
+    if (i < actions.length) { if(i===2){await startDeployment(page);await enterNight(page);continue;} if(i===1){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: actions[i]! }).click(); }
   }
   await page.getByRole('button', { name: '開啟新的一天' }).click();await finishRadio(page);
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test('continues beyond day seven and reloads', async ({ page }) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await start(page);
   for (let day = 1; day <= 8; day++) {
-    for (const action of actions) { if(action==='測試：進入夜晚')await startDeployment(page); if(action==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: action }).click(); }
+    for (const action of actions) { if(action==='測試：進入夜晚'){await startDeployment(page);await enterNight(page);continue;} if(action==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: action }).click(); }
     await page.getByRole('button', { name: '開啟新的一天' }).click();await finishRadio(page);
   }
   await resume(page); await expect.poll(()=>phaseName(page)).toBe('清晨');
