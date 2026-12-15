@@ -1,4 +1,4 @@
-import {startDeployment} from './phaseHelpers';
+import {startDeployment,enterNight} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
@@ -15,7 +15,7 @@ const resume=async(page:Page)=>{await page.reload();await page.getByRole('button
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 async function endDay(page:Page){
  page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
- await startDeployment(page);await button(page,'測試：進入夜晚').click();await button(page,'測試：結束夜晚').click();
+ await startDeployment(page);await enterNight(page);await button(page,'測試：結束夜晚').click();
 }
 async function toMidnight(page:Page){await button(page,'開始營業').click();await endDay(page);}
 function close(run:Run,money=run.money):Run{return advanceRun({...run,money,phase:'midnight',trading:{...run.trading,closed:true,cart:[]}});}

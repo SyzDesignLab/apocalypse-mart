@@ -7,14 +7,14 @@ const merge=(s:DefenseContext,from:number,to:number)=>defenseTransaction(s,{kind
 const sell=(s:DefenseContext,slot:number)=>defenseTransaction(s,{kind:'sell',slot},catalog).state;
 test('atomic defense purchase and no overdraft',()=>{
  const s=initial(69);expect(buy(s,[1,2]).state).toBe(s);expect(buy(s,[1,2]).reason).toBe('物資券不足');
- expect(buy(s,[1,1]).state).toBe(s);expect(buy(s,[1,10]).state).toBe(s);expect(buy(s,[1],'unknown').state).toBe(s);
+ expect(buy(s,[1,1]).state).toBe(s);expect(buy(s,[1,37]).state).toBe(s);expect(buy(s,[1],'unknown').state).toBe(s);
  const exact=buy(initial(70),[1,2]).state;expect(exact.money).toBe(0);expect(exact.board.purchased).toBe(70);expect(exact.board.units).toHaveLength(2);
  expect(buy(exact,[1],'fixture-b').state).toBe(exact);expect(buy(initial(-10),[1]).state.money).toBe(-10);
 });
 test('fixed slots follow yard levels',()=>{
- const s={...initial(1000),yardLevel:2};const next=buy(s,[1,12]).state;
- expect(next.board.units.map(u=>u.slot)).toEqual([1,12]);expect(buy(s,[13]).state).toBe(s);
- expect(buy({...next,yardLevel:3},[15]).state.board.units.map(u=>u.slot)).toEqual([1,12,15]);
+ const s={...initial(1000),yardLevel:2};const next=buy(s,[1,42]).state;
+ expect(next.board.units.map(u=>u.slot)).toEqual([1,42]);expect(buy(s,[43]).state).toBe(s);
+ expect(buy({...next,yardLevel:3},[48]).state.board.units.map(u=>u.slot)).toEqual([1,42,48]);expect(buy({...next,yardLevel:3},[49]).state).toBeDefined();expect(buy({...next,yardLevel:3},[49]).reason).toBe('前院格位不足或已占用');
 });
 test('free merge preserves type, paid cost and accumulated damage even in debt',()=>{
  const bought=buy(initial(),[1,2]).state;
@@ -50,7 +50,7 @@ test('phase, pause and movement restrictions',()=>{
 test('board validation rejects corrupt slots, HP and costs',()=>{
  const s=buy(initial(),[1,2]).state;const u=s.board.units[0]!;
  expect(validDefenseBoard(s.board,1,catalog)).toBe(true);
- for(const patch of [{slot:2},{slot:10},{hp:101},{hp:-1},{paidCost:-1},{level:4},{type:'unknown'}]){
+ for(const patch of [{slot:2},{slot:37},{hp:101},{hp:-1},{paidCost:-1},{level:4},{type:'unknown'}]){
   expect(validDefenseBoard({...s.board,units:[{...u,...patch},s.board.units[1]!]},1,catalog)).toBe(false);
  }
  expect(validDefenseBoard({...s.board,sold:-1},1,catalog)).toBe(false);

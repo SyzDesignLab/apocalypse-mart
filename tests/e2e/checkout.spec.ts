@@ -1,4 +1,4 @@
-import {startDeployment} from './phaseHelpers';
+import {startDeployment,enterNight} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver,dragTo} from './counterHelpers';
@@ -57,7 +57,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
  await expect.poll(()=>phaseName(page)).toBe('黃昏');const after=await save(page);
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
- await startDeployment(page);for(const name of ['測試：進入夜晚','測試：結束夜晚','開啟新的一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
+ await startDeployment(page);await enterNight(page);for(const name of ['測試：結束夜晚','開啟新的一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
  const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,3));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });

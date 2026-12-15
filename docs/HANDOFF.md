@@ -367,3 +367,11 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 ### DEV-08.9｜人工測試回饋：明細填滿與黃昏不拉伸（使用者已授權）
 基準 16936f8a2a7545621ce864a441301f03a1b11462，Push 49510968508 與 PR 49510979277 均410/410 passed；Pages 2026-12-15 17:57:24 台灣時間公開HTML及build-info SHA一致。使用者回饋：明細展開須填滿防禦提醒至部署按鈕間的空白，黃昏空店不可拉長窗戶與整個販售框架。實作：SurvivorLog data-expanded 搭配flex分配剩餘高度，短屏保留最小可滑區、摘要可滑、確認按鈕固定；DuskSession 不再使用MorningCheckout，直接沿用CheckoutPanel 的唯讀黃昏分支、原DaySettings外觀，dusk-sequence採display:contents避免額外flex盒；打烊與最終顧客確認前暫存原販售各區實際尺寸與分類/貨架捲動，黃昏同視窗鎖定原尺寸，重載/尺寸改變回共用自然版面，不寫存檔。保留清晨版面、動畫所有時長、收據、財務、交易及存檔。新增或擴充實際版面測試後核對完整雙CI及Pages SHA；原PR #23 Draft，不代Merge。
 驗收補充：tests/e2e/survivor-log.spec.ts 量測打烊前／黃昏各15個區域相對座標及寬高（1.5px取樣容差），自然顧客結束與提前打烊皆驗證；展開明細檢查提醒下方無剩餘空白、上下間距及部署鍵固定，短屏可滑與大尺寸524×928必須突破舊148px限制。新增1個跨三專案案例，預計413項；保留原410項和所有既有斷言。尚未核對新版完整CI與部署。
+
+## DEV-09.1｜黃昏部署（已授權）
+PR #23 已合併，main af866a5c3a96d59967431fdb8eca406173dbae87，main CI 49542721653 success；上一版雙413/413與部署SHA已核對、人工驗收完成。新分支 dev/DEV-09.1-dusk-deployment。範圍：黃昏時間字幕後獨立俯視灰盒場景、五欄正方格，前院暫定10/15/20格，保留既有格號；底部機槍塔、迫擊砲塔、電擊塔、大門/前院升級；右上設定；移除獨立HUD及舊資訊面板，夜晚測試入口暫置設定，維修保留於對應彈窗。不加入實際戰鬥、敵人或正式音效。機槍塔保留原prototype-turret ID及數值；舊防護裝置停止新購但保留舊存檔原資產及出售功能，不擅自退款；新塔暫用工程測試數值（迫擊60、電擊20，屬未定案平衡），既有存檔版本不變。無新依賴；保留原交易/合成/財務規則，測試需依新操作位置調整及擴充。新版完整CI及Pages SHA未核對，不代Merge。
+實作提交 2f3b7bbe；既有流程測試更新 851d1afb。新增 deployment-scene.spec.ts 三項（dev/preview/WebKit），預計422項（原413項保留），驗證五欄正方格及五個底部道具、升級10→15→20、三塔原子付款、資產與刷新、舊防護不新增但保留原出售、窄屏；購物確認與警告採暫時浮層避免推動場景，建設警告在原生modal上方。前版功能提交的lint/typecheck已通過，新HEAD完整CI待驗；新PR Draft、不代Merge。正式戰鬥數值、迫擊範圍及緩速持續時間、舊防護退款方案均待確認，未模擬傷害。
+首輪 Push 49546481834／PR 49546496388 lint通過、typecheck同一TS2345失敗（closest推斷Element，portalTarget需要HTMLElement）。改為HTMLDialogElement泛型，維持原生modal警告層行為，不變更測試或玩法。新版完整CI與部署仍待核對。
+
+### DEV-09.1｜使用者授權改為6×6
+前版9ec476828585b22980b98a095f8980c7b5fd26b2 Push 49546685138與PR 49546696738均422/422 passed，Pages 2026-12-15 21:17:33台灣時間核對公開HTML及build-info SHA一致。使用者要求格子改6×6，並確認開工；採前次示意的36→42→48格（六欄，6/7/8排），每次擴建新增末排，保留既有格號、設備、等級、金額及存檔版本；價格、戰鬥數值、日夜流程、底部五項道具不變。修改construction config、DefensePanel及defense/deployment CSS、ConstructionPanel及construction CSS；同步黃昏/夜晚/擴建預覽格數及短屏尺寸，保留全部422測試並更新格位邊界與實際幾何斷言，增加擴建原格座標與底部道具不遮大門驗證。未新增依賴，npm ci/lint/typecheck/test/build流程不變；新版雙CI與部署SHA待核對，原PR #24 Draft、不代Merge。使用者暫無需操作。

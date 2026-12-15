@@ -1,3 +1,4 @@
+import {enterNight} from './phaseHelpers';
 import {dismissReceipt,removeLine} from './terminalHelpers';
 import {settings} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
@@ -44,7 +45,7 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   const exhausted = await save(page); await resume(page); expect(await save(page)).toEqual(exhausted);
   for (const name of ['開始營業','提前打烊','開始戰鬥部署','測試：進入夜晚','測試：結束夜晚']) {
     if(name==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());}
-    await page.getByRole('button',{name}).click();
+    if(name==='測試：進入夜晚'){await enterNight(page);}else await page.getByRole('button',{name}).click();
     await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
   }
   await page.getByRole('button',{name:'開啟新的一天'}).click();await finishRadio(page);
