@@ -132,6 +132,9 @@ test('wrong product over budget fails with no fine or stock loss',async({page})=
 });
 test('reference layout order, category tabs and cart icons',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page);await buy(page,'瓶裝水');await open(page);
+ // The new morning terminal must finish returning to its dock before the day layout exists.
+ await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);
+ for(const id of ['customer-scene','register','category-tabs','shelf-wall'])await expect(page.getByTestId(id)).toBeVisible();
  const positions=await page.evaluate(()=>['customer-scene','register','category-tabs','shelf-wall'].map(id=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect().top));
  expect(positions).toEqual([...positions].sort((a,b)=>a-b));await page.getByRole('button',{name:'飲品',exact:true}).click();
  await expect(page.getByTestId('shelf-water')).toBeVisible();await expect(page.getByTestId('shelf-fish')).toHaveCount(0);

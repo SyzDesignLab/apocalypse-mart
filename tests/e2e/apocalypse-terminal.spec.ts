@@ -24,7 +24,7 @@ test('apocalypse terminal morning auto-launch and receipt preserve phase and rev
  const after=await save(page);expect(after.run.phase).toBe('day');expect(after.run.inventory.items[0].quantity).toBe(2);expect(after.run.trading.index).toBe(0);expect(after.run.trading.receipts).toHaveLength(0);
 });
 test('apocalypse terminal manual offline app preserves reserved goods and closes to desk at mobile widths',async({page})=>{
- await page.goto('/');await btn(page,'開始新遊戲').click();await btn(page,'瓶裝水 加入1件').click();await btn(page,'確認訂購').click();await page.getByRole('button',{name:'略過動畫'}).click();await btn(page,'開始營業').click();await page.getByTestId('shelf-water').click();const before=await save(page);
+ await page.goto('/');await btn(page,'開始新遊戲').click();await btn(page,'瓶裝水 加入1件').click();await btn(page,'確認訂購').click();const receipt=page.getByRole('dialog',{name:'進貨清單'});await receipt.getByRole('button',{name:'略過動畫'}).click();await receipt.getByRole('button',{name:'開始營業',exact:true}).click();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);await expect(page.locator('.customer-portrait')).toBeVisible();await page.getByTestId('shelf-water').click();const before=await save(page);
  const dock=page.getByTestId('terminal-dock'),jar=page.getByTestId('tip-jar');
  for(const width of [390,320]){await page.setViewportSize({width,height:844});const a=(await jar.boundingBox())!,b=(await dock.boundingBox())!;expect(a.x+a.width).toBeLessThan(b.x);expect(Math.abs(a.y+a.height-(b.y+b.height))).toBeLessThan(3);
  await dock.click();await expect(page.getByTestId('terminal-overlay')).toHaveAttribute('data-stage','desktop');await expect(page.getByTestId('terminal-frame')).toBeFocused();await btn(page,'LAST MART').click();
