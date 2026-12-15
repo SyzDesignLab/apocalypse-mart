@@ -63,7 +63,7 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
  for(let i=0;i<4;i++){await page.getByTestId('reject-reply').click();await waitCustomer(page);}
- await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 物資券 0');
+ await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('今日營業總收入物資券 0');
  await resume(page);await expect.poll(()=>phaseName(page)).toBe('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
 test('write failure prevents checkout duplication',async({page})=>{
