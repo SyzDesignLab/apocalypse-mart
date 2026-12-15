@@ -12,19 +12,20 @@ import {CheckoutPanel} from '../../checkout/components/CheckoutPanel';
 import {DaySettings} from '../../checkout/components/DaySettings';
 import {ProcessingPanel} from '../../processing/components/ProcessingPanel';
 import {ProcurementPanel} from '../../procurement/components/ProcurementPanel';
+import {captureStoreLayout,type StoreLayoutSnapshot} from './storeLayout';
 import './terminal.css';
 
 type Stage='closed'|'lift'|'boot'|'desktop'|'shop'|'offline'|'return-desktop'|'dark'|'lower';
 // Greybox timings only. The game phase, money and stock never depend on animation timers.
 const timing={lift:300,boot:180,returnDesktop:150,dark:180,lower:320};
 const morningOpening={lift:400,boot:250,launch:350};
-export function MorningCheckout({run,dusk=false,lifted=true}:{run:SessionProps['run'];dusk?:boolean;lifted?:boolean}){
+function MorningCheckout({run}:{run:SessionProps['run']}){
  const stocked=products.filter(p=>run.inventory.items.some(i=>i.productId===p.id));
  const empty=Math.max(0,inventoryCapacity(run.inventory)-stocked.length);
  return <section className="checkout-panel morning-checkout" aria-hidden="true">
-  <div className="customer-scene morning-window" data-testid={dusk?"dusk-customer-scene":"morning-customer-scene"}>
-   {dusk?<svg className="dusk-landscape" data-testid="dusk-landscape" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dusk-sky" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#817e89"/><stop offset="1" stopColor="#dba17a"/></linearGradient></defs><rect width="320" height="260" fill="url(#dusk-sky)"/><circle cx="237" cy="159" r="33" fill="#f2c38b"/><path d="M0 166L49 136L96 166L156 132L220 157L270 126L320 164V260H0Z" fill="#6f7668"/><path d="M0 198L62 171L118 192L204 169L320 190V260H0Z" fill="#838573"/><path d="M160 0V260M0 130H320" stroke="#d6c5a8" strokeWidth="5"/></svg>:<svg className="dawn-landscape" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dawn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9bafad"/><stop offset="1" stopColor="#efd0a3"/></linearGradient></defs><rect width="320" height="260" fill="url(#dawn-sky)"/><circle cx="85" cy="127" r="28" fill="#f5dba4"/><path d="M0 166L49 136L96 166L156 132L220 157L270 126L320 164V260H0Z" fill="#8f9e90"/><path d="M0 198L62 171L118 192L204 169L320 190V260H0Z" fill="#a6ae94"/><path d="M160 0V260M0 130H320" stroke="#d6d7c2" strokeWidth="5"/></svg>}
-   <CounterFixtures open={lifted} disabled/>
+  <div className="customer-scene morning-window" data-testid="morning-customer-scene">
+   <svg className="dawn-landscape" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dawn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9bafad"/><stop offset="1" stopColor="#efd0a3"/></linearGradient></defs><rect width="320" height="260" fill="url(#dawn-sky)"/><circle cx="85" cy="127" r="28" fill="#f5dba4"/><path d="M0 166L49 136L96 166L156 132L220 157L270 126L320 164V260H0Z" fill="#8f9e90"/><path d="M0 198L62 171L118 192L204 169L320 190V260H0Z" fill="#a6ae94"/><path d="M160 0V260M0 130H320" stroke="#d6d7c2" strokeWidth="5"/></svg>
+   <CounterFixtures open disabled/>
   </div>
   <div className="register"><div className="scan-zone"/><div className="register-display"><strong className="morning-register-empty">　</strong><div className="checkout-button paper-bag-button"><ProductIcon id={paperBagId}/><small className="bag-stock-label"><Voucher amount={1}/>｜{bagsOf(run).quantity} 個</small></div></div></div>
   <div className="customer-feedback">　</div>
@@ -35,7 +36,7 @@ export function MorningCheckout({run,dusk=false,lifted=true}:{run:SessionProps['
 }
 export function AppIcon(){return <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9" fill="#ded3b5"/><path d="M8 12h7l5 21h18l5-15H17" stroke="#536f56" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/><circle cx="23" cy="38" r="3" fill="#536f56"/><circle cx="36" cy="38" r="3" fill="#536f56"/></svg>;}
 export function SurvivorIcon(){return <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9" fill="#ded3b5"/><rect x="12" y="7" width="27" height="34" rx="4" fill="#536f56"/><rect x="17" y="11" width="18" height="26" rx="2" fill="#c4cfb0"/><path d="M9 15h9M9 24h9M9 33h9M21 17h10M21 23h10M21 29h7" stroke="#536f56" strokeWidth="2" strokeLinecap="round"/></svg>;}
-export function StoreSession(props:SessionProps){
+export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLayoutSnapshot)=>void}){
  const {run,notice,onAdvance,onMenu,onBuy,onConfirmPurchase,onScan,onPack,onDeliver,onNegotiate,onCheckout,onAcknowledge,onProcess}=props;
  const morning=run.phase==='morning';
  const opening=morning?morningOpening:timing;
@@ -79,6 +80,9 @@ export function StoreSession(props:SessionProps){
  },[view,morning,opening]);
  useEffect(()=>{if(open){const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};}if(restoreFocus.current){restoreFocus.current=false;store.current?.querySelector<HTMLButtonElement>('[data-terminal-dock]')?.focus({preventScroll:true});}},[open]);
  useEffect(()=>{if(view==='shop'||view==='offline'||(view==='desktop'&&!preparing))frame.current?.focus({preventScroll:true});},[view,preparing]);
+ function capture(){if(!morning&&store.current){const layout=captureStoreLayout(store.current);if(layout)props.onCaptureLayout(layout);}}
+ function advance(){capture();onAdvance();}
+ function acknowledge(){capture();onAcknowledge();}
  function launch(){if(stage!=='closed'||morning||run.feedbackPending)return;restoreFocus.current=true;setStage('lift');}
  function close(){if(view==='desktop'&&!morning)setStage('dark');}
  function keys(e:KeyboardEvent<HTMLDivElement>){
@@ -96,8 +100,8 @@ export function StoreSession(props:SessionProps){
  return <>
   <div ref={store} className="day-screen" data-testid={morning?'morning-store':'day-screen'} data-preparing={preparing} inert={open||preparing}>
    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency} preparing={preparing}/></div>
-   {preparing?<div className="day-toolbar" aria-hidden="true"><span className="action gear-button morning-gear"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></span></div>:<DaySettings pending={!!run.feedbackPending} onAdvance={onAdvance} onMenu={onMenu}/>}
-   {preparing?<MorningCheckout run={run}/>:<CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onDeliver={onDeliver} onNegotiate={onNegotiate} onCheckout={onCheckout} onAcknowledge={onAcknowledge} terminalOpen={open} onOpenTerminal={launch}/>}
+   {preparing?<div className="day-toolbar" aria-hidden="true"><span className="action gear-button morning-gear"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></span></div>:<DaySettings pending={!!run.feedbackPending} onAdvance={advance} onMenu={onMenu}/>}
+   {preparing?<MorningCheckout run={run}/>:<CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onDeliver={onDeliver} onNegotiate={onNegotiate} onCheckout={onCheckout} onAcknowledge={acknowledge} terminalOpen={open} onOpenTerminal={launch}/>}
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing={preparing}/>
   </div>
   {open&&<div className="terminal-overlay" style={openingStyle} data-testid="terminal-overlay" data-stage={view}>

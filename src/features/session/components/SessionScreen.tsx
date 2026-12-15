@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useRef,useState} from 'react';
+import type {StoreLayoutSnapshot} from './storeLayout';
 import {DuskSession} from './DuskSession';
 import {DefensePanel} from '../../defense/components/DefensePanel';
 import type {DefenseAction} from '../../../domain/defense';
@@ -26,9 +27,10 @@ export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void
 export function SessionScreen(props:SessionProps) {
   const {run,onAdvance,onMenu,buildNotice,onConstruct,onDefense,onPauseDefense}=props;
   const [duskHandoff,setDuskHandoff]=useState(false);
+  const lastStoreLayout=useRef<{day:number;layout:StoreLayoutSnapshot}|null>(null);
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
-  if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props}/>;
+  if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props} onCaptureLayout={layout=>{lastStoreLayout.current={day:run.day,layout};}}/>;
   if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   const deployment = <>
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
@@ -48,6 +50,6 @@ export function SessionScreen(props:SessionProps) {
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>
   </>;
-  if(run.phase==='dusk'&&!run.finished&&(run.deploymentPending||duskHandoff))return <DuskSession key={run.day} {...props} deployment={deployment} onConfirm={()=>{setDuskHandoff(true);onAdvance();}} onComplete={()=>setDuskHandoff(false)}/>;
+  if(run.phase==='dusk'&&!run.finished&&(run.deploymentPending||duskHandoff))return <DuskSession key={run.day} {...props} layout={lastStoreLayout.current?.day===run.day?lastStoreLayout.current.layout:undefined} deployment={deployment} onConfirm={()=>{setDuskHandoff(true);onAdvance();}} onComplete={()=>setDuskHandoff(false)}/>;
   return deployment;
 }

@@ -1,5 +1,20 @@
 /* DEV-08.9: presentation only. The saved phase and transaction ledger remain authoritative. */
-.dusk-sequence{min-width:0;display:flex;flex-direction:column;gap:14px}
+.dusk-sequence{display:contents}
+/* Reuse the actual checkout layout; only the last frame's measured row heights are
+   locked while the same viewport is in use. Reload/resize falls back to normal layout. */
+.day-screen.dusk-store[data-layout-locked=true]{height:var(--dusk-screen);min-height:var(--dusk-screen);max-height:var(--dusk-screen);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.day-hud{height:var(--dusk-hud);min-height:var(--dusk-hud);max-height:var(--dusk-hud);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.day-toolbar{height:var(--dusk-toolbar);min-height:var(--dusk-toolbar);max-height:var(--dusk-toolbar);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.checkout-panel{height:var(--dusk-checkout);min-height:var(--dusk-checkout);max-height:var(--dusk-checkout);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .customer-scene{height:var(--dusk-window);min-height:var(--dusk-window);max-height:var(--dusk-window);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .register{height:var(--dusk-register);min-height:var(--dusk-register);max-height:var(--dusk-register);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .customer-feedback{height:var(--dusk-feedback);min-height:var(--dusk-feedback);max-height:var(--dusk-feedback);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .category-tabs{height:var(--dusk-tabs);min-height:var(--dusk-tabs);max-height:var(--dusk-tabs);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .shelf-wall{height:var(--dusk-shelves);min-height:var(--dusk-shelves);max-height:var(--dusk-shelves);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .stock-footer{height:var(--dusk-stock);min-height:var(--dusk-stock);max-height:var(--dusk-stock);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .workbench-row{height:var(--dusk-workbench);min-height:var(--dusk-workbench);max-height:var(--dusk-workbench);flex:none}
+.day-screen .register-display>.dusk-register-total{font-size:clamp(.55rem,2.3vw,.75rem);white-space:nowrap;min-width:0;letter-spacing:-.045em;flex-wrap:nowrap;background:#b8c9a6;color:#304b37}
+.dusk-store .customer-feedback{color:transparent}
 .dusk-store .dusk-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:1}
 .dusk-sequence[data-stage=sunset] .dusk-landscape{animation:dusk-sunset 1.5s linear both}
 @keyframes dusk-sunset{from{opacity:0}to{opacity:1}}
@@ -38,11 +53,14 @@
 @keyframes voucher-rise{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:1}100%{opacity:0;transform:translate(var(--voucher-drift),-65px) rotate(var(--voucher-rotation)) scale(.9)}}
 .survivor-reminder{background:#e4d6b8;color:#756342;padding:5px;border-radius:5px;line-height:1.3}
 .survivor-reminder p{font-size:.85em;margin-top:2px}
-.survivor-actions{flex:none;display:grid;gap:4px;padding:5px 7px 7px;border-top:1px solid #c7c4ac;background:#eee7d4}
+.survivor-actions{flex:none;display:flex;flex-direction:column;gap:4px;padding:5px 7px 7px;border-top:1px solid #c7c4ac;background:#eee7d4}
+.survivor-log[data-expanded=true] .survivor-body{flex:0 1 auto}
+.survivor-log[data-expanded=true] .survivor-actions{flex:1 0 auto;min-height:0}
+.survivor-actions>button{flex:none}
 .survivor-actions button{font:inherit;font-weight:700;min-height:32px;border-radius:4px;cursor:pointer;line-height:1.1;padding:5px}
 .survivor-details-toggle{background:transparent;color:#40543d;border:1px solid #899881}
 .survivor-confirm{background:#526d56;color:#f7eed7;border:1px solid #415e4b}
-.survivor-details{height:clamp(74px,18dvh,148px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;background:#e3dfcb;border:1px solid #b9bca3;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:4px}
+.survivor-details{flex:1 1 0;min-height:clamp(74px,18dvh,148px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;background:#e3dfcb;border:1px solid #b9bca3;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:4px}
 .survivor-details>*{flex:none}
 .survivor-receipt{background:#f3ecda;padding:4px;border-radius:4px;display:grid;gap:2px}
 .survivor-receipt p,.survivor-details>p{margin:0;font-size:.9em}

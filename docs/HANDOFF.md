@@ -363,3 +363,6 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 
 ### DEV-08.9｜第二輪 CI 精確失敗修正
 提交 3d167cbd 的 Push 49507819910（job 152414460084）及 PR 49507828298（job 152414489585）均實際完成410項回歸，406 passed / 4 failed，未部署。相同4項：dev economy.spec.ts 七日破產案例30秒超時；dev/preview/WebKit survivor-log.spec.ts 螢幕變暗180ms斷言錯量無動畫的terminal-frame（0ms），既有terminal.css 實際在terminal-desktop播放terminal-screen-off .18s。修正僅測試：七日破產全流程採既有 reduced-motion 偏好（仍逐日透過真實UI完成七次結算、歷史、破產、重載、重開與永久資料斷言；不改30秒上限），動畫專屬測試改量實際淡出元素並新增animationName斷言，保留180ms與全部其他斷言。未修改遊戲程式、動畫、財務、存檔、CI工作流程或測試數；未刪除案例、不新增重試。最新雙CI及公開部署SHA待核對；PR #23保持Draft，使用者無需操作、不代Merge。
+
+### DEV-08.9｜人工測試回饋：明細填滿與黃昏不拉伸（使用者已授權）
+基準 16936f8a2a7545621ce864a441301f03a1b11462，Push 49510968508 與 PR 49510979277 均410/410 passed；Pages 2026-12-15 17:57:24 台灣時間公開HTML及build-info SHA一致。使用者回饋：明細展開須填滿防禦提醒至部署按鈕間的空白，黃昏空店不可拉長窗戶與整個販售框架。實作：SurvivorLog data-expanded 搭配flex分配剩餘高度，短屏保留最小可滑區、摘要可滑、確認按鈕固定；DuskSession 不再使用MorningCheckout，直接沿用CheckoutPanel 的唯讀黃昏分支、原DaySettings外觀，dusk-sequence採display:contents避免額外flex盒；打烊與最終顧客確認前暫存原販售各區實際尺寸與分類/貨架捲動，黃昏同視窗鎖定原尺寸，重載/尺寸改變回共用自然版面，不寫存檔。保留清晨版面、動畫所有時長、收據、財務、交易及存檔。新增或擴充實際版面測試後核對完整雙CI及Pages SHA；原PR #23 Draft，不代Merge。

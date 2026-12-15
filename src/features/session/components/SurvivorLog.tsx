@@ -28,7 +28,7 @@ function Balance({opening,revenue,penalty,closing}:{opening:number;revenue:numbe
 export function SurvivorLog({run,onConfirm}:{run:Run;onConfirm:()=>void}){
  const [expanded,setExpanded]=useState(false),s=survivorSummary(run);
  const rows:[string,number][]=[['商品收入',s.goods],...(s.fees?[['加工費收入',s.fees] as [string,number]]:[]),['小費收入',s.tip]];
- return <section className="survivor-log" aria-label="今日營業紀錄" data-testid="survivor-log">
+ return <section className="survivor-log" data-expanded={expanded} aria-label="今日營業紀錄" data-testid="survivor-log">
   <header className="survivor-header"><small>SURVIVOR LOG</small><h2>今日營業總結</h2><span>第 {run.day} 日・黃昏</span></header>
   <div className="survivor-body" data-testid="survivor-body" tabIndex={0}>
    <div className="survivor-counts"><div><span>接待顧客</span><strong data-testid="survivor-customers">{s.customers} 位</strong></div><div><span>成功交易</span><strong data-testid="survivor-transactions">{s.transactions} 筆</strong></div></div>

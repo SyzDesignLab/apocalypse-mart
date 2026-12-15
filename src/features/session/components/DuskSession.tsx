@@ -3,7 +3,10 @@ import type {SessionProps} from './SessionScreen';
 import {GameHeader} from '../../../components/layout/GameHeader';
 import {gameConfig} from '../../../config/game';
 import {ProcessingPanel} from '../../processing/components/ProcessingPanel';
-import {AppIcon,MorningCheckout,SurvivorIcon} from './StoreSession';
+import {AppIcon,SurvivorIcon} from './StoreSession';
+import {CheckoutPanel} from '../../checkout/components/CheckoutPanel';
+import {DaySettings} from '../../checkout/components/DaySettings';
+import {lockStoreLayout,type StoreLayoutSnapshot} from './storeLayout';
 import {SurvivorLog} from './SurvivorLog';
 import './dusk.css';
 
@@ -11,7 +14,7 @@ type Stage='sunset'|'lift'|'boot'|'desktop'|'summary'|'return-desktop'|'dark'|'l
 const duration={sunset:1500,lift:400,boot:250,desktop:350,'return-desktop':150,dark:180,lower:320,docked:400,shutter:1400,'clock-in':1000,'clock-hold':2400,'clock-out':1200} as const;
 const next:Partial<Record<Stage,Stage>>={sunset:'lift',lift:'boot',boot:'desktop',desktop:'summary','return-desktop':'dark',dark:'lower',lower:'docked',docked:'shutter',shutter:'clock-in','clock-in':'clock-hold','clock-hold':'clock-out'};
 const openingStyle={'--terminal-lift-duration':duration.lift+'ms','--terminal-boot-duration':duration.boot+'ms','--terminal-launch-duration':duration.desktop+'ms'} as CSSProperties;
-export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplete}:SessionProps&{deployment:ReactNode;onConfirm:()=>void;onComplete:()=>void}){
+export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplete,layout,...props}:SessionProps&{deployment:ReactNode;onConfirm:()=>void;onComplete:()=>void;layout?:StoreLayoutSnapshot}){
  const [stage,setStage]=useState<Stage>('sunset');
  const view:Stage=stage==='summary'&&!run.deploymentPending?'return-desktop':stage;
  const store=useRef<HTMLDivElement>(null),frame=useRef<HTMLDivElement>(null);
@@ -20,6 +23,12 @@ export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplet
  const desktop=['boot','desktop','return-desktop','dark'].includes(view);
  const clock=view==='clock-in'||view==='clock-hold'||view==='clock-out';
  useLayoutEffect(()=>{window.scrollTo(0,0);const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};},[]);
+ useLayoutEffect(()=>{
+  const element=store.current;if(!element||!layout)return;
+  const sync=()=>lockStoreLayout(element,layout);
+  sync();const observer=new ResizeObserver(sync);observer.observe(element);
+  return()=>observer.disconnect();
+ },[layout]);
  useLayoutEffect(()=>{
   if(!lifted||!frame.current||!store.current)return;
   const target=frame.current,dock=store.current.querySelector<HTMLElement>('[data-terminal-dock]');if(!dock)return;
@@ -51,8 +60,8 @@ export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplet
  return <div className="dusk-sequence" data-testid="dusk-sequence" data-stage={view}>
   {view==='clock-out'?<div className="dusk-deployment-preview" inert aria-hidden="true">{deployment}</div>:<div ref={store} className="day-screen dusk-store" data-testid="dusk-store" inert>
    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
-   <div className="day-toolbar" aria-hidden="true"><span className="action gear-button morning-gear"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></span></div>
-   <MorningCheckout run={run} dusk lifted={lifted}/>
+   <DaySettings pending onAdvance={props.onAdvance} onMenu={props.onMenu}/>
+   <CheckoutPanel run={run} notice={notice} onScan={props.onScan} onPack={props.onPack} onDeliver={props.onDeliver} onNegotiate={props.onNegotiate} onCheckout={props.onCheckout} onAcknowledge={props.onAcknowledge} terminalOpen={lifted} onOpenTerminal={()=>{}} dusk initialCategory={layout?.category} initialShelfScroll={layout?.shelfScroll}/>
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing/>
   </div>}
   {lifted&&<div className="terminal-overlay dusk-terminal-overlay" style={openingStyle} data-testid="terminal-overlay" data-stage={view}>
