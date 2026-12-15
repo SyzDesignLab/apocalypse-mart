@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent,type CSSProperties} from 'react';
 import type {SessionProps} from './SessionScreen';
 import {GameHeader} from '../../../components/layout/GameHeader';
 import {Voucher} from '../../../components/layout/Voucher';
@@ -16,7 +16,8 @@ import './terminal.css';
 
 type Stage='closed'|'lift'|'boot'|'desktop'|'shop'|'offline'|'return-desktop'|'dark'|'lower';
 // Greybox timings only. The game phase, money and stock never depend on animation timers.
-const timing={lift:300,boot:180,launch:240,returnDesktop:150,dark:180,lower:320};
+const timing={lift:300,boot:180,returnDesktop:150,dark:180,lower:320};
+const morningOpening={lift:400,boot:250,launch:350};
 function MorningCheckout({run}:{run:SessionProps['run']}){
  const stocked=products.filter(p=>run.inventory.items.some(i=>i.productId===p.id));
  const empty=Math.max(0,inventoryCapacity(run.inventory)-stocked.length);
@@ -36,6 +37,9 @@ function AppIcon(){return <svg viewBox="0 0 48 48" aria-hidden="true"><rect widt
 export function StoreSession(props:SessionProps){
  const {run,notice,onAdvance,onMenu,onBuy,onConfirmPurchase,onScan,onPack,onDeliver,onNegotiate,onCheckout,onAcknowledge,onProcess}=props;
  const morning=run.phase==='morning';
+ const opening=morning?morningOpening:timing;
+ // Keep the CSS animation and the stage timer on the same duration source.
+ const openingStyle={'--terminal-lift-duration':`${opening.lift}ms`,'--terminal-boot-duration':`${opening.boot}ms`,'--terminal-launch-duration':`${morningOpening.launch}ms`} as CSSProperties;
  const [stage,setStage]=useState<Stage>(()=>morning?'lift':'closed');
  const morningJourney=useRef(morning);
  const open=stage!=='closed';
@@ -64,14 +68,14 @@ export function StoreSession(props:SessionProps){
  },[open,view]);
  useEffect(()=>{
   const transition:{next:Stage;ms:number}|undefined=
-   view==='lift'?{next:'boot',ms:timing.lift}:view==='boot'?{next:'desktop',ms:timing.boot}:
-   view==='desktop'&&morning?{next:'shop',ms:timing.launch}:view==='return-desktop'?{next:'dark',ms:timing.returnDesktop}:
+   view==='lift'?{next:'boot',ms:opening.lift}:view==='boot'?{next:'desktop',ms:opening.boot}:
+   view==='desktop'&&morning?{next:'shop',ms:morningOpening.launch}:view==='return-desktop'?{next:'dark',ms:timing.returnDesktop}:
    view==='dark'?{next:'lower',ms:timing.dark}:view==='lower'?{next:'closed',ms:timing.lower}:undefined;
   if(!transition)return;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const id=window.setTimeout(()=>{if(transition.next==='closed')morningJourney.current=false;setStage(transition.next);},reduced?0:transition.ms);
   return()=>window.clearTimeout(id);
- },[view,morning]);
+ },[view,morning,opening]);
  useEffect(()=>{if(open){const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};}if(restoreFocus.current){restoreFocus.current=false;store.current?.querySelector<HTMLButtonElement>('[data-terminal-dock]')?.focus({preventScroll:true});}},[open]);
  useEffect(()=>{if(view==='shop'||view==='offline'||(view==='desktop'&&!preparing))frame.current?.focus({preventScroll:true});},[view,preparing]);
  function launch(){if(stage!=='closed'||morning||run.feedbackPending)return;restoreFocus.current=true;setStage('lift');}
@@ -95,7 +99,7 @@ export function StoreSession(props:SessionProps){
    {preparing?<MorningCheckout run={run}/>:<CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onDeliver={onDeliver} onNegotiate={onNegotiate} onCheckout={onCheckout} onAcknowledge={onAcknowledge} terminalOpen={open} onOpenTerminal={launch}/>}
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing={preparing}/>
   </div>
-  {open&&<div className="terminal-overlay" data-testid="terminal-overlay" data-stage={view}>
+  {open&&<div className="terminal-overlay" style={openingStyle} data-testid="terminal-overlay" data-stage={view}>
    <div ref={frame} className="terminal-frame" data-testid={morning?'morning-screen':'terminal-frame'} data-stage={view} role="dialog" aria-modal="true" aria-label="末日終端" tabIndex={-1} onKeyDown={keys}>
     {view==='shop'?<div className="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu}/></div>:
      <div className="terminal-device"><div className={'terminal-device-screen'+(view==='lift'||view==='lower'?' terminal-dark-screen':'')}>

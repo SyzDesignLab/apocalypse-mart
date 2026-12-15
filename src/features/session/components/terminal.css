@@ -5,11 +5,11 @@
 .morning-register-empty{min-height:23px;background:#b8c9a6!important}
 .terminal-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;isolation:isolate;overflow:hidden}
 .terminal-overlay::before{content:'';position:absolute;inset:0;background:#1c2926;opacity:.32;pointer-events:none}
-.terminal-overlay[data-stage=lift]::before{animation:terminal-shade-in .3s both}
+.terminal-overlay[data-stage=lift]::before{animation:terminal-shade-in var(--terminal-lift-duration) both}
 .terminal-overlay[data-stage=lower]::before{animation:terminal-shade-out .32s both}
 .terminal-frame{position:relative;min-width:0;width:min(calc(100vw - 18px),460px,calc((100dvh - 20px)*9/16));aspect-ratio:9/16;transform-origin:center center;--dock-x:0px;--dock-y:0px;--dock-sx:.12;--dock-sy:.12}
 @media(min-width:600px){.terminal-frame{width:min(462px,calc((100dvh - 40px)*9/16 - 18px),calc(100vw - 18px))}}
-.terminal-frame[data-stage=lift]{animation:terminal-lift .3s ease-out both}
+.terminal-frame[data-stage=lift]{animation:terminal-lift var(--terminal-lift-duration) ease-out both}
 .terminal-frame[data-stage=lower]{animation:terminal-lower .32s ease-in both}
 .terminal-frame>.morning-screen{height:100%;aspect-ratio:9/16;min-height:0}
 .terminal-frame>.morning-screen:has(.morning-settings){height:100%;overflow:auto;aspect-ratio:9/16}
@@ -23,13 +23,13 @@
 .terminal-app{display:grid;justify-items:center;align-content:start;gap:5px;border:0;background:transparent;color:#354b40;font:inherit;font-weight:700;font-size:clamp(.7rem,2.8vw,.86rem);cursor:pointer;padding:5px;min-width:0}
 .terminal-app:disabled{opacity:1;cursor:default}
 .terminal-app svg{display:block;width:min(100%,66px);aspect-ratio:1}
-.terminal-app.auto-launch svg{animation:terminal-icon-press .24s ease-in-out both}
+.terminal-app.auto-launch svg{animation:terminal-icon-press var(--terminal-launch-duration) ease-in-out both}
 .terminal-offline{background:#e1dec8}
 .terminal-offline-message{display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;gap:8px}
 .terminal-offline-message svg{width:64px;height:64px;margin-bottom:14px}
 .terminal-offline-message p{margin:0;font-size:clamp(.82rem,3.6vw,1rem);overflow-wrap:normal}
 .terminal-offline-message p:first-of-type{font-size:clamp(1rem,4.3vw,1.2rem)}
-.terminal-frame[data-stage=boot] .terminal-desktop{animation:terminal-screen-on .18s both}
+.terminal-frame[data-stage=boot] .terminal-desktop{animation:terminal-screen-on var(--terminal-boot-duration) both}
 .terminal-frame[data-stage=dark] .terminal-desktop{animation:terminal-screen-off .18s both}
 @keyframes terminal-lift{from{transform:translate(var(--dock-x),var(--dock-y)) scale(var(--dock-sx),var(--dock-sy))}to{transform:none}}
 @keyframes terminal-lower{from{transform:none}to{transform:translate(var(--dock-x),var(--dock-y)) scale(var(--dock-sx),var(--dock-sy))}}
