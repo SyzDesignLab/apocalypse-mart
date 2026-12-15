@@ -171,3 +171,6 @@ b2a014bc Push49305994530/PR49306006291 均387/389，Chromium dev/preview已驗�
 
 ## DEV-08.8｜末日終端與清晨採購整合（使用者確認並授權）
 承接 main 7fde3f41396b36c41ceefd0e721c44825ee66367，PR #21 已合併，Main CI 49350483888 392/392、Pages 公開HTML/build-info於2026-12-15 01:47:38台灣時間核對同SHA。計畫/範圍：SessionScreen 將清晨/白天交由 StoreSession；清晨沿用販售場景樣式、窗外晨景、無顧客/預算/可交互商品，實際持有貨架同步；CounterFixtures共用小費罐及其右側可點擊暗屏終端，原飄字不改、終端不是交付目標。廣播結束自動拿起(300ms)、開機(180ms)、桌面LAST MART自動點擊(240ms)，既有 ProcurementPanel/收據/設定/分類/跑馬燈/交易域保留。繼續購物不收機；開始營業依既有確認及保存一次成功後，清單和app關閉→桌面(150ms)→暗屏(180ms)→縮回實際櫃檯位置(320ms)，動畫完才顧客/預算出現。取消或保存失敗不離開採購，刷新讀取已提交階段（不重複進貨/結帳，不新增存檔欄位）。白天手動開啟同一桌面；LAST MART 可點但只有離線文字「LAST MART 離線中」「營業時間：4:00am~7:00am」，叉叉回桌面、再關終端，既有phase判定而非現實時鐘；底層採購仍限morning。顧客交易回饋短暫轉場期間停用終端，防止最後顧客切階段打斷彈窗。其餘應用未實作。動畫時長為灰盒暫定；支援減少動態、手機及桌面。風險：原採購獨立頁改疊加背景、原角色/存檔時序，須完整回歸。無經濟/遊戲域/正式戰鬥改動、不新增依賴。變更檔案：StoreSession、terminal.css、SessionScreen、CounterFixtures、CheckoutPanel/checkout.css、Procurement CSS、ProcessingPanel、GameHeader、Playwright及相關測試、交接。基準測試392，新增終端回歸，原驗收保留；最新CI及部署未核對，不代Merge。
+
+### DEV-08.8｜首輪靜態查核補充
+初始提交35e3b9c4兩份CI Lint/Typecheck通過，完整結果尚未確認。查核舊存檔驗證器，radioPending須第2日以上且具前一日結算；測試改用既有advanceRun產生合法第二日廣播存檔，避免無效fixture，未放寬存檔驗證。補終端桌面/離線/採購焦點、Tab邊界、原生子彈窗不攔截、營業終端關閉焦點還原；清晨捲動歸位在量測實際dock之前。新增焦點斷言，維持原動畫階段、庫存/存檔斷言、全部既有回歸。CI及部署待核對、不可提前人工驗收。

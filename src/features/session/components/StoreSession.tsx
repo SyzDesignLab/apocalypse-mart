@@ -45,6 +45,7 @@ export function StoreSession(props:SessionProps){
  const preparing=morning||(morningJourney.current&&open);
  const store=useRef<HTMLDivElement>(null),frame=useRef<HTMLDivElement>(null);
  const restoreFocus=useRef(false);
+ useLayoutEffect(()=>{if(morningJourney.current)window.scrollTo(0,0);},[]);
  useLayoutEffect(()=>{
   if(!open||!frame.current||!store.current)return;
   const target=frame.current,background=store.current;
@@ -61,7 +62,6 @@ export function StoreSession(props:SessionProps){
   place();window.addEventListener('resize',place);
   return()=>window.removeEventListener('resize',place);
  },[open,view]);
- useLayoutEffect(()=>{if(morningJourney.current)window.scrollTo(0,0);},[]);
  useEffect(()=>{
   const transition:{next:Stage;ms:number}|undefined=
    view==='lift'?{next:'boot',ms:timing.lift}:view==='boot'?{next:'desktop',ms:timing.boot}:
@@ -73,10 +73,19 @@ export function StoreSession(props:SessionProps){
   return()=>window.clearTimeout(id);
  },[view,morning]);
  useEffect(()=>{if(open){const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};}if(restoreFocus.current){restoreFocus.current=false;store.current?.querySelector<HTMLButtonElement>('[data-terminal-dock]')?.focus({preventScroll:true});}},[open]);
+ useEffect(()=>{if(view==='shop'||view==='offline'||(view==='desktop'&&!preparing))frame.current?.focus({preventScroll:true});},[view,preparing]);
  function launch(){if(stage!=='closed'||morning||run.feedbackPending)return;restoreFocus.current=true;setStage('lift');}
  function close(){if(view==='desktop'&&!morning)setStage('dark');}
  function keys(e:KeyboardEvent<HTMLDivElement>){
+  if(document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'&&!morning){if(view==='offline'){e.preventDefault();setStage('desktop');}else if(view==='desktop'){e.preventDefault();close();}}
+  if(e.key==='Tab'){
+   const focusable=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),[tabindex="0"]')).filter(el=>el.getClientRects().length>0);
+   const first=focusable[0],last=focusable.at(-1);
+   if(!first||!last){e.preventDefault();return;}
+   if(e.shiftKey&&(document.activeElement===first||document.activeElement===e.currentTarget)){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
  }
  const desktop=view==='boot'||view==='desktop'||view==='return-desktop'||view==='dark';
  return <>
@@ -87,7 +96,7 @@ export function StoreSession(props:SessionProps){
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing={preparing}/>
   </div>
   {open&&<div className="terminal-overlay" data-testid="terminal-overlay" data-stage={view}>
-   <div ref={frame} className="terminal-frame" data-testid={morning?'morning-screen':'terminal-frame'} data-stage={view} role="dialog" aria-modal="true" aria-label="末日終端" onKeyDown={keys}>
+   <div ref={frame} className="terminal-frame" data-testid={morning?'morning-screen':'terminal-frame'} data-stage={view} role="dialog" aria-modal="true" aria-label="末日終端" tabIndex={-1} onKeyDown={keys}>
     {view==='shop'?<div className="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu}/></div>:
      <div className="terminal-device"><div className={'terminal-device-screen'+(view==='lift'||view==='lower'?' terminal-dark-screen':'')}>
       {desktop&&<div className="terminal-desktop" data-testid="terminal-desktop"><header className="terminal-desktop-bar"><span>第 {run.day} 日・{preparing?'清晨':'營業中'}</span>{!preparing&&<button type="button" aria-label="關閉末日終端" className="terminal-close" onClick={close} disabled={view!=='desktop'}>×</button>}</header><div className="terminal-apps"><button type="button" className={'terminal-app'+(morning&&view==='desktop'?' auto-launch':'')} aria-label="LAST MART" disabled={preparing||view!=='desktop'} onClick={()=>setStage('offline')}><AppIcon/><span>LAST MART</span></button></div></div>}
