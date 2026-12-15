@@ -20,7 +20,7 @@ async function drag(page:Page,from:number,to:number){
 }
 test('direct placement toggles previews; insufficient funds atomic and exact payment',async({page})=>{
  const s=newGame(undefined,42);s.run.money=35;await fixture(page,s);await resume(page);await enterDeployment(page);
- await expect(slot(page,10)).toBeEnabled();await expect(slot(page,11)).toHaveCount(0);const before=await save(page);
+ await expect(slot(page,36)).toBeEnabled();await expect(slot(page,37)).toHaveCount(0);const before=await save(page);
  await select(page);await slot(page,1).click();await slot(page,2).click();expect(await save(page)).toEqual(before);
  await expect(slot(page,1)).toContainText('待購買');await expect(slot(page,2)).toContainText('機槍塔');
  await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂 物資券 70 / 持有 物資券 35');

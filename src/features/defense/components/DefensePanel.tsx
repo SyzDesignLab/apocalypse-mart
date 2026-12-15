@@ -95,7 +95,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  {ghost&&ghostUnit&&!blocked&&kind===null&&createPortal(<div className="defense-drag-ghost" data-testid="defense-drag-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}><span className="defense-option-icon">{equipmentIcon(ghostUnit.type)}</span><strong>{defenseSpec(ghostUnit.type)?.name}</strong><small>Lv.{ghostUnit.level}</small></div>,document.body)}
  {run.phase==='night'&&<button className="action" onClick={onPause} disabled={context.finished}>{context.paused?'繼續夜晚':'暫停夜晚'}</button>}
  {context.paused&&<p role="status">已暫停，防禦交易及合成停止。</p>}
- <div className={deployment?"deployment-yard":"defense-yard"}><div ref={grid} className="defense-grid" aria-label="設備格位">{Array.from({length:deployment?slots:20},(_,i)=>{
+ <div className={deployment?"deployment-yard":"defense-yard"}><div ref={grid} className="defense-grid" aria-label="設備格位">{Array.from({length:deployment?slots:yardSlots(3)},(_,i)=>{
   const slot=i+1,u=board.units.find(x=>x.slot===slot),q=cart.find(x=>x.slot===slot);
   return <button key={slot} type="button" data-testid={'defense-slot-'+slot} data-defense-slot={slot}
    className={'defense-cell'+(q?' queued':'')+(u&&kind===null?' draggable':'')+(ghost?.slot===slot?' dragging':'')}

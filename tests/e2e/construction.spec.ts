@@ -49,8 +49,8 @@ test('upgrade and repair ledger once, only repairs reduce operating profit',()=>
  const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,storeHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
 });
 test('UI construction, refresh, insufficient funds and saved daily cost',async({page})=>{
- await start(page);await enterDeployment(page);await openBuild(page,'yard');await expect(page.getByTestId('yard-cell-11')).toHaveText('未解鎖');await button(page,'升級前院 物資券 150').click();
- await expect(page.getByTestId('yard-cell-11')).toHaveText('11');await expect(page.getByTestId('yard-cell-16')).toHaveText('未解鎖');
+ await start(page);await enterDeployment(page);await openBuild(page,'yard');await expect(page.getByTestId('yard-cell-37')).toHaveText('未解鎖');await button(page,'升級前院 物資券 150').click();
+ await expect(page.getByTestId('yard-cell-42')).toHaveText('42');await expect(page.getByTestId('yard-cell-43')).toHaveText('未解鎖');
  const before=await save(page);await button(page,'升級前院 物資券 250').click();expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'})).toBeVisible();
  await resume(page);expect(await save(page)).toEqual(before);await nextDay(page);

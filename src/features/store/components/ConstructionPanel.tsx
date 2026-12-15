@@ -25,8 +25,8 @@ export function ConstructionPanel({run,notice,onConstruct,only}:{run:Run;notice:
  </div>;})}
  {(!only||only==='store')&&<div className="construction-item"><h3>商店耐久維修</h3><p data-testid="store-hp">耐久 {b.storeHp} / {storeMax(run.inventory.level)}</p><progress value={b.storeHp} max={storeMax(run.inventory.level)} aria-label="商店耐久"/>
  {allowed&&b.storeHp<storeMax(run.inventory.level)&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:1})}>維修商店 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:10})}>維修商店 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'store',points:'full'})}>完整維修商店 <Voucher amount={(storeMax(run.inventory.level)-b.storeHp)}/></button></div>}</div>}
- {(!only||only==='yard')&&<div className="yard-grid" aria-label="前院建設格">{Array.from({length:20},(_,i)=><div key={i} data-testid={'yard-cell-'+(i+1)} className={i<yardSlots(b.yardLevel)?'yard-cell':'yard-cell locked'}>{i<yardSlots(b.yardLevel)?i+1:'未解鎖'}</div>)}</div>}
- {(!only||only==='yard')&&<p className="small">固定五欄，擴建保留原格編號。</p>}
+ {(!only||only==='yard')&&<div className="yard-grid" aria-label="前院建設格">{Array.from({length:yardSlots(3)},(_,i)=><div key={i} data-testid={'yard-cell-'+(i+1)} className={i<yardSlots(b.yardLevel)?'yard-cell':'yard-cell locked'}>{i<yardSlots(b.yardLevel)?i+1:'未解鎖'}</div>)}</div>}
+ {(!only||only==='yard')&&<p className="small">固定六欄，每次擴建增加一排六格，保留原格編號。</p>}
  <p aria-live="polite">{notice}</p>
  </section>;
 }
