@@ -3,7 +3,7 @@ import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
 export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number};
 export type DefenseEnhancement={id:string;name:string;description:string;bonus:Partial<DefenseStats>};
-export type DefenseSpec={type:string;price:number;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
+export type DefenseSpec={type:string;price:number;retired?:boolean;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
 export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number;enhancement?:string;enhancementLevel?:number};
 export type DefenseBoard={units:readonly DefenseUnit[];purchased:number;sold:number};
 export type DefenseContext={money:number;yardLevel:number;phase:Phase;paused:boolean;finished:boolean;board:DefenseBoard};
@@ -59,7 +59,7 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
   const occupied=new Set(board.units.map(u=>u.slot));const added:DefenseUnit[]=[];let cost=0;
   for(const o of action.orders){
    const s=specFor(catalog,o.type);
-   if(!s)return reject('設備不存在');
+   if(!s||s.retired)return reject('設備不存在');
    if(!slotValid(o.slot,yardLevel)||occupied.has(o.slot))return reject('前院格位不足或已占用');
    occupied.add(o.slot);cost+=s.price;
    if(!int(cost))return reject('物資券超出範圍');

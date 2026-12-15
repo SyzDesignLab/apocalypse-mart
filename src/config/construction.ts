@@ -5,6 +5,7 @@ export const constructionConfig={
 } as const;
 export const storeMax=(level:number)=>constructionConfig.storeHp[Math.min(3,Math.max(1,level))-1]!;
 export const gateMax=(level:number)=>constructionConfig.gateHp[level-1]!;
-export const yardSlots=(level:number)=>3*(level+2);
+export const yardColumns=5;
+export const yardSlots=(level:number)=>yardColumns*(level+1);
 export type BuildTarget='yard'|'gate';
 export const upgradePrice=(target:BuildTarget,level:number):number|undefined=>constructionConfig[target==='yard'?'yardUpgrade':'gateUpgrade'][level-1];
