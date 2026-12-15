@@ -353,3 +353,6 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 
 ## DEV-08.9｜白天營業結束、SURVIVOR LOG 與黃昏部署轉場（使用者已明確授權）
 基準 main 90259abcd006a95c047c2a691cbdd834b4b88efb，PR #22 已合併；前版401/401雙CI及Pages驗證、使用者人工驗收均完成，main CI 49492578971 success。保留既有交易、財務、V11存檔、deploymentPending及防禦部署。計畫：最後顧客離場或提前打烊後以同一販售空店景色漸暗1500ms；終端400/250/350ms拿起、開機、自動點選LAST MART旁SURVIVOR LOG。唯讀統計實際接待、成交、商品/紙袋、加工費、小費、四級滿意度、總收入、餘額、防禦提醒；明細可收展、固定高且隱藏捲動條；無叉叉、外點、返回或其他操作。餘額由現金減當日實收加歷史罰款逆推營業前餘額（現行規則白天無其他付費；不另改帳），1600ms計數與小券上飄，歷史罰款另反映，零收入無增加動效。確認後先成功保存清除deploymentPending，650ms收機，歸位停留400ms、鐵捲門1400ms、時間卡整體淡入1000ms、常亮200ms、時間數字300ms半週期閃3次、常亮400ms、全畫面淡出1200ms，DAY實際日數／細線／05:00 PM；預留三次亮起的音效事件，不播放音訊。原有黃昏部署畫面淡入，不直接進夜戰。刷新未確認回總結、已確認回部署；寫入失敗停留總結。減少動態不閃、不延長等待。範圍：SessionScreen、StoreSession、共用空店及終端CSS、獨立SurvivorLog與DuskTransition、現有測試等待及新E2E（Chromium dev/preview、WebKit mobile），交接。不新增依賴、不修改正式防禦或財務規則。風險：同一StoreSession跨phase保持、存檔失敗/重複操作、短屏明細、歷史收據、最後顧客動畫、舊測試等待；全量回歸與Pages精確SHA後才交人工驗收，使用者手動Merge。啟動命令不變。
+
+### DEV-08.9｜功能實作提交
+保留原計畫與前版401項基準。SessionScreen 使用既有 deploymentPending，新增 DuskSession、SurvivorLog、dusk.css，沿用 MorningCheckout 空店背景與雙圖示；確認先存檔，成功後才播放收機、400ms歸位停留、鐵捲門、時間字幕及淡入原部署，保存失敗不離開；已確認刷新直接進部署。收據唯讀逆推餘額，歷史罰款額外反映，不改 domain、state、存檔與深夜結算。交易明細固定高、無拉桿，保留既有負債狀態唯讀提示。新增 apocalypse:clock-chime 語意事件三次、未配正式音效。減少動態不閃且不延長等待。相關測試更新及全量CI、部署待核對，不得交人工驗收或代Merge。
