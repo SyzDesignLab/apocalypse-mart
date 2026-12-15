@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
 import {totals} from '../../src/domain/checkout';
-import {survivorSummary} from '../../src/features/session/components/SurvivorLog';
+import {survivorSummary} from '../../src/domain/survivorSummary';
 import {deliver,waitCustomer,settings} from './counterHelpers';
 import {confirmOrder} from './terminalHelpers';
 const key='apocalypse-mart:save';

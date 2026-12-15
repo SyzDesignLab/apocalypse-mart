@@ -1,15 +1,11 @@
 import {useEffect,useState} from 'react';
 import {Voucher} from '../../../components/layout/Voucher';
 import {DebtStatus} from '../../economy/components/EconomyPanel';
-import {budgetDiscount,cashPenalty,checkoutName,processingFees,ratings,reaction,totals} from '../../../domain/checkout';
+import {budgetDiscount,cashPenalty,checkoutName,ratings,reaction} from '../../../domain/checkout';
 import type {Run} from '../../../domain/session';
+import {survivorSummary} from '../../../domain/survivorSummary';
 
 const countDuration=1600;
-// Display only: all money has already been committed by the transaction action.
-export function survivorSummary(run:Run){
- const t=totals(run.trading),fees=processingFees(run.trading);
- return {...t,fees,goods:t.revenue-t.tip-fees,opening:run.money-t.revenue+t.penalty,closing:run.money,customers:run.trading.index,ratings:ratings.map(r=>run.trading.receipts.filter(receipt=>receipt.rating===r).length)};
-}
 function Balance({opening,revenue,penalty,closing}:{opening:number;revenue:number;penalty:number;closing:number}){
  const [amount,setAmount]=useState(revenue>0?opening:closing);
  const [animate,setAnimate]=useState(false);
@@ -24,7 +20,8 @@ function Balance({opening,revenue,penalty,closing}:{opening:number;revenue:numbe
    if(elapsed<duration)frame=requestAnimationFrame(tick);
   };
   frame=requestAnimationFrame(tick);
-  return()=>cancelAnimationFrame(frame);
+  const cleanup=window.setTimeout(()=>setAnimate(false),16*90+850);
+  return()=>{cancelAnimationFrame(frame);window.clearTimeout(cleanup);};
  },[opening,revenue,penalty,closing]);
  return <div className="survivor-balance"><span>目前持有物資券</span><strong className="survivor-balance-number" data-testid="survivor-balance" data-opening={opening} data-closing={closing}><Voucher amount={amount}/>{animate&&<span className="voucher-particles" aria-hidden="true">{Array.from({length:16},(_,i)=><svg key={i} className="voucher-particle" data-testid="voucher-particle" viewBox="0 0 24 16" style={{animationDelay:`${i*90}ms`,left:`${(i%5-2)*8}px`}}><path d="M2 1h20v5a2 2 0 000 4v5H2v-5a2 2 0 000-4Z" fill="#a1b88b" stroke="#526e51"/><circle cx="12" cy="8" r="3" fill="#dce7c7"/></svg>)}</span>}</strong></div>;
 }
