@@ -41,7 +41,7 @@ test('market dialog is content-sized, with both, active only, tomorrow only and 
  }
  expect(heights['11']).toBeGreaterThan(heights['10']!);expect(heights['11']).toBeGreaterThan(heights['01']!);expect(heights['10']).toBeGreaterThan(heights['00']!);expect(heights['01']).toBeGreaterThan(heights['00']!);
 });
-test('morning is only the 9:16 terminal and debt appears in persistent summaries',async({page})=>{
+test('morning procurement stays 9:16 over the store and debt appears in persistent summaries',async({page})=>{
  const g=newGame(undefined,42);await load(page,g);
  for(const width of [480,390,320]){await page.setViewportSize({width,height:900});const r=(await page.getByRole('region',{name:'清晨採購'}).boundingBox())!;expect(Math.abs(r.width/r.height-9/16)).toBeLessThan(.015);await expect(page.getByTestId('debt-status')).toHaveCount(0);await expect(page.getByRole('region',{name:'防禦設備'})).toHaveCount(0);await expect(page.getByText('商店與土地建設',{exact:true})).toHaveCount(0);}
  await button(page,'設定').click();await expect(page.getByRole('region',{name:'防禦設備'})).toHaveCount(0);await expect(page.getByText('商店與土地建設',{exact:true})).toHaveCount(0);await expect(page.getByRole('region',{name:'貨架',exact:true})).toHaveCount(0);await expect(page.getByText('歷日結算',{exact:false})).toHaveCount(0);await button(page,'返回採購').click();

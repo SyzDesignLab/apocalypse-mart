@@ -8,12 +8,13 @@ import {bagsOf,paperBagId} from '../../../domain/bags';
 import {inventoryCapacity} from '../../../domain/inventory';
 import type {Run} from '../../../domain/session';
 import {ProductIcon} from './ProductIcon';
+import {CounterFixtures} from './CounterFixtures';
 import './checkout.css';
-type Props={run:Run;notice:string;onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onCheckout:(mode:SaleMode,index:number)=>void;onAcknowledge:()=>void};
+type Props={run:Run;notice:string;onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onCheckout:(mode:SaleMode,index:number)=>void;onAcknowledge:()=>void;terminalOpen:boolean;onOpenTerminal:()=>void};
 type GhostItem={id:string;index:number;left:number;top:number;width:number;height:number};
 type Drag={pointerId:number;id:string;source:'shelf'|'counter';index?:number;x:number;y:number;moved:boolean;items:GhostItem[]};
 type Ghost={items:GhostItem[];x:number;y:number;mode:'pack'|'group';index?:number};
-export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,onCheckout,onAcknowledge}:Props){
+export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,onCheckout,onAcknowledge,terminalOpen,onOpenTerminal}:Props){
  const [showHint,setShowHint]=useState(false);
  const [category,setCategory]=useState<Category|'全部'>('全部');
  const bagScroll=useRef<{id:number;x:number;left:number;moved:boolean}|null>(null);
@@ -76,7 +77,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   if(target?.closest('[data-testid="bag-drop"]')&&d.id!==paperBagId){
    if(!accepted&&d.index!==undefined&&!packed.includes(d.index)){onPack(d.index);setPacking(d.id);}return;
   }
-  if(!target?.closest('[data-testid="customer-scene"]'))return;
+  if(target?.closest('[data-terminal-dock]')||!target?.closest('[data-testid="customer-scene"]'))return;
   setBagOpen(false);onDeliver('counter',d.id,trading.index);
 
  }
@@ -89,7 +90,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
    <div className="dialogue-replies" data-testid="dialogue-replies">{proposal&&<button type="button" className="action" data-testid={proposal==='package'?'package-reply':'partial-reply'} onClick={()=>onNegotiate(trading.index)}>{negotiationReply(trading)}</button>}{missing&&<button type="button" className="action" data-testid="reject-reply" onClick={()=>onCheckout('reject',trading.index)}>「啊，剛好沒了耶！」</button>}</div>
    </div>
    <div key={leaving?'departure':'arrival'} className={'customer-portrait'+(leaving?' customer-leaving':'')} aria-hidden="true"><svg className="customer-art" viewBox="0 0 160 185"><path data-testid="customer-body" d="M15 209V150Q18 85 80 85T145 150V209Z" fill="#77876d"/><ellipse cx="80" cy="54" rx="37" ry="43" fill="#deba97"/><path d="M44 54Q33 10 73 8Q126 4 117 52L102 27H62Z" fill="#50574c"/>{receipt?.rating==='非常滿意'?<path d="M62 54q6-7 12 0m11 0q6-7 12 0" fill="none" stroke="#4b4d43" strokeWidth="2"/>:<><circle cx="68" cy="54" r="2.5" fill="#4b4d43"/><circle cx="91" cy="54" r="2.5" fill="#4b4d43"/></>}{receipt?.rating==='不滿意'&&<path d="M61 46l13 5m11 0 13-5" stroke="#4b4d43" strokeWidth="3"/>}<path d={receipt?.rating==='不滿意'?'M71 76q9-10 18 0':receipt?.rating==='普通'?'M74 73h12':receipt?.rating==='非常滿意'?'M70 69q10 19 20 0Z':'M74 72q6 3 12 0'} stroke="#986f5a" fill={receipt?.rating==='非常滿意'?'#986f5a':'none'} strokeWidth="2"/></svg></div>
-   <div className="tip-jar" data-testid="tip-jar" aria-label="小費罐"><svg viewBox="0 0 48 54" aria-hidden="true"><rect x="10" y="13" width="28" height="37" rx="7" fill="#cfccad" fillOpacity=".65" stroke="#e3d9b7" strokeWidth="2"/><rect x="10" y="7" width="28" height="10" rx="3" fill="#78806b"/><ellipse cx="24" cy="7" rx="14" ry="4" fill="#c4c1a5"/><g fill="#d5b66d"><rect x="15" y="37" width="17" height="5" rx="2"/><rect x="19" y="31" width="15" height="5" rx="2"/><rect x="14" y="43" width="19" height="4" rx="2"/></g></svg>{incomePulse&&<span key={incomePulse.label} className="tip-float" data-testid={incomePulse.label==='小費'?'tip-float':'processing-float'} aria-live="polite">{incomePulse.label}+{incomePulse.amount}</span>}</div>
+   <CounterFixtures incomePulse={incomePulse} open={terminalOpen} disabled={pending} onOpen={onOpenTerminal}/>
   </div>
   <div className="register" data-testid="register">
    <div className="scan-zone" data-drag-mode={ghost?.mode} data-testid="scan-drop" aria-label="收銀台掃描區">

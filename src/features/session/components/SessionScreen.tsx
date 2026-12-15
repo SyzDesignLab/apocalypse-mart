@@ -2,15 +2,13 @@ import {DefensePanel} from '../../defense/components/DefensePanel';
 import type {DefenseAction} from '../../../domain/defense';
 import {ConstructionPanel} from '../../store/components/ConstructionPanel';
 import type {BuildAction} from '../../../domain/construction';
-import {ProcessingPanel,type ProcessingAction} from '../../processing/components/ProcessingPanel';
+import type {ProcessingAction} from '../../processing/components/ProcessingPanel';
+import {StoreSession} from './StoreSession';
 import {MarketRadio} from '../../market/components/MarketPanel';
 import {EconomyPanel,DebtStatus} from '../../economy/components/EconomyPanel';
 import { GameHeader } from '../../../components/layout/GameHeader';
 import { StoreGreybox } from '../../store/components/StoreGreybox';
-import { ProcurementPanel } from '../../procurement/components/ProcurementPanel';
 import { InventoryPanel } from '../../inventory/components/InventoryPanel';
-import {DaySettings} from '../../checkout/components/DaySettings';
-import { CheckoutPanel } from '../../checkout/components/CheckoutPanel';
 import { TradingSummary } from '../../checkout/components/TradingSummary';
 import type { SaleMode } from '../../../domain/checkout';
 import { gameConfig } from '../../../config/game';
@@ -22,17 +20,12 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
   midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '開啟新的一天' },
 };
-type Props = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
-export function SessionScreen({ run, onAdvance, onMenu, notice, buildNotice, onBuy, onConfirmPurchase, onScan, onPack, onDeliver, onNegotiate, onCheckout, onAcknowledge, onProcess, onConstruct,onDefense,onPauseDefense }: Props) {
+export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
+export function SessionScreen(props:SessionProps) {
+  const {run,onAdvance,onMenu,buildNotice,onConstruct,onDefense,onPauseDefense}=props;
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
-  if((run.phase==='day'||run.feedbackPending)&&!run.finished)return <div className="day-screen" data-testid="day-screen">
-    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
-    <DaySettings pending={!!run.feedbackPending} onAdvance={onAdvance} onMenu={onMenu}/>
-    <CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onDeliver={onDeliver} onNegotiate={onNegotiate} onCheckout={onCheckout} onAcknowledge={onAcknowledge}/>
-    <ProcessingPanel run={run} notice={notice} onProcess={onProcess}/>
-  </div>;
-  if(run.phase==='morning'&&!run.finished)return <div className="morning-screen" data-testid="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu}/></div>;
+  if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props}/>;
   if(run.deploymentPending&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><h2>今日營業總結</h2><TradingSummary trading={run.trading}/><EconomyPanel run={run}/><DebtStatus run={run}/><button className="action primary" onClick={onAdvance}>開始戰鬥部署</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   return <>
