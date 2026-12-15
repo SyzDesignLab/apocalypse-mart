@@ -20,8 +20,8 @@ async function geometry(page:Page,n:number){
 }
 test('deployment scene six columns and five choices, upgrades preserve existing equipment',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page);
- const scene=page.getByTestId('deployment-scene');await expect(scene).toBeVisible();await expect(page.getByTestId('money')).toHaveCount(0);await expect(page.getByRole('region',{name:'財務結算'})).toHaveCount(0);await expect(page.getByRole('region',{name:'商店與土地建設'})).toHaveCount(0);await expect(page.getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);
- const palette=scene.locator('.defense-palette button');await expect(palette).toHaveCount(5);await expect(palette).toHaveText(['機槍塔','迫擊砲塔','電擊塔','升級大門','擴建前院']);
+ const scene=page.getByTestId('deployment-scene');await expect(scene).toBeVisible();await expect(page.getByTestId('deployment-money')).toHaveText('物資券 1000');await expect(page.getByRole('region',{name:'財務結算'})).toHaveCount(0);await expect(page.getByRole('region',{name:'商店與土地建設'})).toHaveCount(0);await expect(page.getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);
+ const palette=scene.locator('.defense-palette button');await expect(palette).toHaveCount(5);await expect(palette.locator('strong')).toHaveText(['機槍塔','迫擊砲塔','電擊塔','升級大門','擴建前院']);await expect(palette.locator('.deployment-price')).toHaveText(['物資券 35','物資券 60','物資券 20','物資券 120','物資券 150']);
  const initial=await geometry(page,36);const before=await save(page);
  for(const [i,type] of ['prototype-turret','mortar-tower','shock-tower'].entries()){await page.getByTestId('defense-select-'+type).click();await page.getByTestId('defense-slot-'+(i+1)).click();}
  await button(page,'確認購買防禦設備').click();const bought=await save(page);
@@ -33,7 +33,7 @@ test('deployment scene six columns and five choices, upgrades preserve existing 
  expect(upgraded.run.defense.units).toEqual(bought.run.defense.units);expect(upgraded.run.construction).toMatchObject({yardLevel:3,gateLevel:2,upgrades:520});
  await page.reload();await button(page,'繼續遊戲').click();await geometry(page,48);expect(await save(page)).toEqual(upgraded);
  await page.setViewportSize({width:320,height:568});await geometry(page,48);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- const sceneRect=(await scene.boundingBox())!,paletteRect=(await scene.locator('.defense-palette').boundingBox())!,gateRect=(await scene.locator('.deployment-gate').boundingBox())!;expect(paletteRect.y).toBeGreaterThanOrEqual(gateRect.y+gateRect.height-1);expect(paletteRect.y+paletteRect.height).toBeLessThanOrEqual(sceneRect.y+sceneRect.height+1);
+ await scene.locator('.deployment-gate').scrollIntoViewIfNeeded();const sceneRect=(await scene.boundingBox())!,paletteRect=(await scene.locator('.defense-palette').boundingBox())!,gateRect=(await scene.locator('.deployment-gate').boundingBox())!;expect(paletteRect.y).toBeGreaterThanOrEqual(gateRect.y+gateRect.height-1);expect(paletteRect.y+paletteRect.height).toBeLessThanOrEqual(sceneRect.y+sceneRect.height+1);
 });
 test('deployment scene legacy guard remains saved but cannot be newly purchased',async({page})=>{
  await start(page,true);const before=await save(page);await expect(page.getByTestId('defense-select-prototype-guard')).toHaveCount(0);await expect(page.getByTestId('defense-slot-3')).toContainText('舊式防護裝置');expect(await save(page)).toEqual(before);
@@ -44,4 +44,25 @@ test('deployment scene retired catalog and provisional purchase costs use existi
  const g=newGame(undefined,42);const run={...g.run,phase:'dusk' as const};const retired=actDefense(run,{kind:'purchase',orders:[{type:'prototype-guard',slot:1}]});expect(retired.run).toBe(run);expect(retired.reason).toBe('設備不存在');
  const next=actDefense(run,{kind:'purchase',orders:deploymentCatalog.map((d,i)=>({type:d.type,slot:i+1}))}).run;
  expect(next.money).toBe(run.money-deploymentCatalog.reduce((s,d)=>s+d.price,0));expect(next.defense?.units).toHaveLength(3);expect(constructionOf(next)).toEqual(constructionOf(run));expect(defenseCatalog.find(d=>d.type==='prototype-guard')).toBeDefined();
+});
+
+test('deployment scene reference HUD, selected details and completion preserve unpaid cart',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await start(page);const scene=page.getByTestId('deployment-scene'),before=await save(page);
+ await expect(scene.getByTestId('deployment-hud')).toContainText('DAY 1');await expect(scene.getByTestId('deployment-hud')).toContainText('05:00 PM');
+ await expect(scene.getByTestId('deployment-store-hp')).toHaveText('商店 100/100');await expect(scene.getByTestId('deployment-gate-hp')).toHaveText('大門 100/100');await expect(scene.getByTestId('deployment-threat')).toHaveText('今晚威脅：尚未評估');
+ const original=(await scene.locator('.defense-palette').boundingBox())!;const board=(await scene.locator('.defense-grid').boundingBox())!;
+ expect(board.width/(await scene.boundingBox())!.width).toBeGreaterThan(.9);
+ for(const type of ['prototype-turret','mortar-tower','shock-tower']){
+  await scene.getByTestId('defense-select-'+type).click();const details=scene.getByTestId('deployment-details'),s=deploymentCatalog.find(x=>x.type===type)!;
+  await expect(details).toContainText(s.name+' Lv.1');await expect(details).toContainText('傷害 '+s.stats[0]!.damage);await expect(details).toContainText('射程 '+s.stats[0]!.range+' 格');await expect(details).toContainText('耐久 '+s.maxHp[0]);await expect(details).toContainText('物資券 '+s.price);await expect(details).toContainText('攻擊間隔 '+(s.stats[0]!.intervalMs/1000).toFixed(1)+' 秒');
+  expect((await details.boundingBox())!.y).toBeLessThan((await scene.getByTestId('defense-cart-total').boundingBox())!.y);
+ }
+ await expect(scene.getByTestId('deployment-details')).toContainText('緩速 20%');
+ expect(Math.abs((await scene.locator('.defense-palette').boundingBox())!.y-original.y)).toBeLessThanOrEqual(1);
+ await scene.getByTestId('defense-slot-1').click();await button(page,'部署完成').click();await expect(scene.getByTestId('defense-notice')).toContainText('請先確認購買或取消選取設備');expect(await save(page)).toEqual(before);await expect(scene.getByTestId('defense-slot-1')).toContainText('待購買');
+ await button(page,'確認購買防禦設備').click();await expect(scene.getByTestId('deployment-details')).toHaveCount(0);await expect(scene.getByTestId('deployment-money')).toHaveText('物資券 980');
+ await scene.getByTestId('defense-slot-1').click();const range=scene.getByTestId('deployment-range');await expect(range).toHaveCount(1);await expect(range.locator('circle')).toHaveAttribute('r','2');await expect(range.locator('circle')).toHaveAttribute('cx','0.5');await button(page,'取消').click();await expect(range).toHaveCount(0);
+ const bought=await save(page);await button(page,'部署完成').click();await button(page,'繼續部署').click();expect(await save(page)).toEqual(bought);
+ await button(page,'設定').click();await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);await button(page,'關閉').click();
+ await button(page,'部署完成').click();await button(page,'確認完成').click();expect((await save(page)).run.phase).toBe('night');expect((await save(page)).run.money).toBe(bought.run.money);expect((await save(page)).run.defense).toEqual(bought.run.defense);
 });
