@@ -341,3 +341,6 @@ PR #19 已先合併至 main 6d65aee691dc1c6ffbed4d56b68ca60fc87389ac，AGENTS.md
 
 ### DEV-08.8｜首輪完整回歸失敗修正
 f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項失敗，Lint/Typecheck/Build通過，部署未執行。3項（dev/preview/WebKit mobile）為新離線測試全頁定位「開始營業」時同時命中採購底部與進貨清單內按鈕；改以進貨清單dialog內確切按鈕操作，仍完整測試關閉及歸位後離線頁、保留商品、焦點與手機尺寸。2項（dev/preview）為既有reference layout測試於新增的終端收回期間立即查DOM；改先斷言終端消失、顧客場景/收銀台/分類/貨架均可見，再保留原位置排序、取貨、商品圖、總額、無橫向溢出等全部斷言。未刪除/跳過測試、未調整動畫時長或遊戲程式、未延長超時，不將401項預計數宣稱為通過。新版CI及部署待核對，仍保留原PR #22 Draft。
+
+### DEV-08.8｜完整回歸及部署驗證（2026-12-15）
+已核對原PR #22 Open/Draft、無合併衝突，工作分支 dev/DEV-08.8-apocalypse-terminal，實測版本 0f4bd11063cdee04c836e847943527a16755b67e。Push CI 49467288253 build job 152278741866 與 PR CI 49467293654 build job 152278761643 實際日誌均 401/401 passed，npm ci、lint、typecheck、Vite build 通過；PR 測試 GitHub 暫時合併提交 1690421（合入基準 main 7fde3f41396b36c41ceefd0e721c44825ee66367），PR 不部署為預期。原5項失敗已排除。Push Pages job 152282683473 於2026-12-15 13:08:13台灣時間確認公開HTML正常、build-info.json commit與實測SHA一致；本輪額外直接HTTP查核因環境無法存取/DNS失敗，未宣稱獨立重驗。測試站 https://syzdesignlab.github.io/apocalypse-mart/ 。本次僅補記 docs/HANDOFF.md，不改遊戲、測試、動畫、依賴或workflow；補記後新HEAD仍須全量CI及Pages精確SHA驗證，不可冒稱已通過。人工驗收待新HEAD驗證後：新局清晨自動拿起/開機/LAST MART、進貨清單繼續購物不收機、開始營業先完整收機再出顧客及預算、白天手動開機離線文字及雙層關閉、320/390px排版/貨架操作、跨日廣播與取消/刷新存檔；實體iPhone尚未人工驗證。保留原PR #22，不代Merge，不進DEV-09；使用者驗收後親自Merge。每次功能說明維持逐項灰盒UI圖示及繁體中文文字。
