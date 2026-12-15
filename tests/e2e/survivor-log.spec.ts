@@ -14,13 +14,13 @@ async function closeDay(page:Page){await settings(page);page.once('dialog',d=>d.
 async function observe(page:Page){
  await page.evaluate(()=>{
   const samples:{stage:string;at:number;dock:string|null;customer:boolean;budget:boolean;terminal:boolean;css:string;clock:string;day:string}[]=[];
-  const cues:number[]=[];
-  const record=()=>{const sequence=document.querySelector('[data-testid=dusk-sequence]');const stage=sequence?.getAttribute('data-stage')??'none';if(samples.at(-1)?.stage===stage)return;const selected=stage==='sunset'?document.querySelector('[data-testid=dusk-landscape]'):stage==='shutter'?document.querySelector('[data-testid=dusk-shutter]'):stage==='clock-hold'?document.querySelector('[data-testid=dusk-clock-digits]'):stage.startsWith('clock')?document.querySelector('[data-testid=dusk-clock]'):stage==='boot'?document.querySelector('.terminal-desktop'):stage==='desktop'?document.querySelector('.terminal-app.auto-launch svg'):document.querySelector('.terminal-frame');
+  const cues:number[]=[];const counts:number[]=[];let particlePeak=0;
+  const record=()=>{const amount=document.querySelector('[data-testid=survivor-balance] .voucher-amount > span:last-child');if(amount){const value=Number(amount.textContent);if(Number.isFinite(value)&&counts.at(-1)!==value)counts.push(value);}particlePeak=Math.max(particlePeak,document.querySelectorAll('[data-testid=voucher-particle]').length);const sequence=document.querySelector('[data-testid=dusk-sequence]');const stage=sequence?.getAttribute('data-stage')??'none';if(samples.at(-1)?.stage===stage)return;const selected=stage==='sunset'?document.querySelector('[data-testid=dusk-landscape]'):stage==='shutter'?document.querySelector('[data-testid=dusk-shutter]'):stage==='clock-hold'?document.querySelector('[data-testid=dusk-clock-digits]'):stage.startsWith('clock')?document.querySelector('[data-testid=dusk-clock]'):stage==='boot'?document.querySelector('.terminal-desktop'):stage==='desktop'?document.querySelector('.terminal-app.auto-launch svg'):document.querySelector('.terminal-frame');
    samples.push({stage,at:performance.now(),dock:document.querySelector('[data-terminal-dock]')?.getAttribute('data-lifted')??null,customer:!!document.querySelector('.customer-portrait'),budget:!!document.querySelector('[data-testid=cart-total]'),terminal:!!document.querySelector('[data-testid=terminal-overlay]'),css:selected?getComputedStyle(selected).animationDuration:'',clock:document.querySelector('[data-testid=dusk-clock-digits]')?.textContent??'',day:document.querySelector('[data-testid=dusk-clock-day]')?.textContent??''});
   };
-  const observer=new MutationObserver(record);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-stage']});
+  const observer=new MutationObserver(record);observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-stage']});
   window.addEventListener('apocalypse:clock-chime',event=>cues.push((event as CustomEvent<{index:number}>).detail.index));
-  Object.assign(document,{survivorSamples:samples,survivorObserver:observer,survivorCues:cues});record();
+  Object.assign(document,{survivorSamples:samples,survivorObserver:observer,survivorCues:cues,survivorCounts:counts,survivorParticlePeak:()=>particlePeak});record();
  });
 }
 test('survivor log actual revenue counts once, opens after dusk, and closes through shutter and clock',async({page})=>{
@@ -35,20 +35,20 @@ test('survivor log actual revenue counts once, opens after dusk, and closes thro
  const pending=await save(page);expect(pending.run.deploymentPending).toBe(true);expect(pending.run.money).toBe(paid.run.money);
  await expect(page.getByTestId('dusk-customer-scene')).toBeVisible();await expect(page.locator('.customer-portrait')).toHaveCount(0);await expect(page.getByTestId('cart-total')).toHaveCount(0);
  await expect(log.getByTestId('survivor-customers')).toHaveText('1 位');await expect(log.getByTestId('survivor-transactions')).toHaveText('1 筆');await expect(log.getByTestId('survivor-rating-0')).toContainText('1 位');
- const balance=log.getByTestId('survivor-balance');await expect(balance).toHaveAttribute('data-opening',String(before.run.money));await expect(balance).toHaveAttribute('data-closing',String(paid.run.money));await expect(log.getByTestId('voucher-particle')).toHaveCount(16);await expect(balance).toHaveText('物資券 '+paid.run.money);
+ const balance=log.getByTestId('survivor-balance');await expect(balance).toHaveAttribute('data-opening',String(before.run.money));await expect(balance).toHaveAttribute('data-closing',String(paid.run.money));await expect(balance).toHaveText('物資券 '+paid.run.money);
  await expect(log.getByTestId('daily-revenue')).toContainText('物資券 '+income.revenue);
  await expect(log.getByRole('button')).toHaveCount(2);await expect(page.getByRole('button',{name:'關閉末日終端'})).toHaveCount(0);
  await page.keyboard.press('Escape');await page.mouse.click(2,2);await expect(log).toBeVisible();expect(await save(page)).toEqual(pending);
  await button(page,'查看交易明細').click();const details=page.getByTestId('survivor-details');await expect(details).toBeVisible();await expect(details).toHaveCSS('scrollbar-width','none');await expect(details).toContainText('+小費2');await button(page,'收合交易明細').click();await expect(details).toHaveCount(0);expect(await save(page)).toEqual(pending);
  await button(page,'開始戰鬥部署').click();await expect.poll(async()=>!!(await save(page)).run.deploymentPending).toBe(false);
  await page.getByTestId('dusk-sequence').waitFor({state:'detached',timeout:12000});await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();
- const recorded=await page.evaluate(()=>{const d=document as Document&{survivorSamples:{stage:string;at:number;dock:string|null;customer:boolean;budget:boolean;terminal:boolean;css:string;clock:string;day:string}[];survivorObserver:MutationObserver;survivorCues:number[]};d.survivorObserver.disconnect();return {samples:d.survivorSamples,cues:d.survivorCues};});
+ const recorded=await page.evaluate(()=>{const d=document as Document&{survivorSamples:{stage:string;at:number;dock:string|null;customer:boolean;budget:boolean;terminal:boolean;css:string;clock:string;day:string}[];survivorObserver:MutationObserver;survivorCues:number[];survivorCounts:number[];survivorParticlePeak:()=>number};d.survivorObserver.disconnect();return {samples:d.survivorSamples,cues:d.survivorCues,counts:d.survivorCounts,particlePeak:d.survivorParticlePeak()};});
  expect(recorded.samples.map(s=>s.stage)).toEqual(['none','sunset','lift','boot','desktop','summary','return-desktop','dark','lower','docked','shutter','clock-in','clock-hold','clock-out','none']);
  for(const x of recorded.samples.slice(1,-1)){expect(x.customer).toBe(false);expect(x.budget).toBe(false);}
  const by=(stage:string)=>recorded.samples.find(s=>s.stage===stage)!;
  for(const [stage,ms] of [['sunset',1500],['lift',400],['boot',250],['desktop',350],['dark',180],['lower',320],['shutter',1400],['clock-in',1000],['clock-hold',2400],['clock-out',1200]] as const){expect(parseFloat(by(stage).css)*1000).toBeCloseTo(ms,2);}
  expect(by('docked')).toMatchObject({dock:'false',terminal:false});expect(by('shutter').at-by('docked').at).toBeGreaterThanOrEqual(365);
- expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2,3]);
+ expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2,3]);expect(recorded.particlePeak).toBe(16);expect(recorded.counts[0]).toBe(before.run.money);expect(recorded.counts.at(-1)).toBe(paid.run.money);expect(recorded.counts.length).toBeGreaterThan(2);expect(recorded.counts).toEqual([...recorded.counts].sort((a,b)=>a-b));
  const after=await save(page);expect(after.run.money).toBe(paid.run.money);expect(after.run.trading).toEqual(pending.run.trading);expect(after.run.economy).toEqual(pending.run.economy);
  await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('survivor-log')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });

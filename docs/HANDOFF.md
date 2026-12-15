@@ -357,3 +357,6 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 ### DEV-08.9｜功能實作提交
 保留原計畫與前版401項基準。SessionScreen 使用既有 deploymentPending，新增 DuskSession、SurvivorLog、dusk.css，沿用 MorningCheckout 空店背景與雙圖示；確認先存檔，成功後才播放收機、400ms歸位停留、鐵捲門、時間字幕及淡入原部署，保存失敗不離開；已確認刷新直接進部署。收據唯讀逆推餘額，歷史罰款額外反映，不改 domain、state、存檔與深夜結算。交易明細固定高、無拉桿，保留既有負債狀態唯讀提示。新增 apocalypse:clock-chime 語意事件三次、未配正式音效。減少動態不閃且不延長等待。相關測試更新及全量CI、部署待核對，不得交人工驗收或代Merge。
 新增 tests/e2e/survivor-log.spec.ts（實際正收入及零收入、動畫階段/CSS時長、歸位、電子鐘事件、收展、窄版、滑動、重載、存檔失敗、深夜與歷史費用／罰款純統計），加入WebKit mobile；舊案例依新UI展開明細、等待轉場，8天長局回歸使用原有減少動態偏好保留全部日數與財務斷言；不刪除測試。未完成CI與部署，待核對實際結果。
+
+### DEV-08.9｜首輪 CI 中止診斷與修正
+舊提交 d1c07f8 的 Push CI 49504569147 在 Playwright 載入 UI 模組連帶 economy.css 時 SyntaxError；已由 995da8c4 抽出純 domain selector 排除。最新 995da8c4 Push 49504642887 與 PR 49504652380 均通過 npm ci/lint/typecheck/瀏覽器安裝/Vite build，啟動410項測試；兩者均於原15分鐘 job上限取消，日誌只留下中途 T/F 符號，未產生完整失敗名稱或最終通過數，不宣稱通過。修正：既有不驗證黃昏動畫的部署測試統一使用真實按鈕、既有 reduced-motion 路徑並於完成後還原偏好，保留所有原交易/財務/存檔/防禦斷言與正常速度專屬動畫測試；券粒子以全程DOM觀測避免取樣太晚，另驗證開端、終值、單調累加及中間值。CI list reporter保留每個測試名稱，build job總上限15→25分鐘，未增加Playwright案例timeout、未增加重試、不刪除或跳過任何測試、不改遊戲動畫或規則。最新CI及部署待核對，原PR #23 Draft、使用者不需操作，不代Merge。
