@@ -360,3 +360,6 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 
 ### DEV-08.9｜首輪 CI 中止診斷與修正
 舊提交 d1c07f8 的 Push CI 49504569147 在 Playwright 載入 UI 模組連帶 economy.css 時 SyntaxError；已由 995da8c4 抽出純 domain selector 排除。最新 995da8c4 Push 49504642887 與 PR 49504652380 均通過 npm ci/lint/typecheck/瀏覽器安裝/Vite build，啟動410項測試；兩者均於原15分鐘 job上限取消，日誌只留下中途 T/F 符號，未產生完整失敗名稱或最終通過數，不宣稱通過。修正：既有不驗證黃昏動畫的部署測試統一使用真實按鈕、既有 reduced-motion 路徑並於完成後還原偏好，保留所有原交易/財務/存檔/防禦斷言與正常速度專屬動畫測試；券粒子以全程DOM觀測避免取樣太晚，另驗證開端、終值、單調累加及中間值。CI list reporter保留每個測試名稱，build job總上限15→25分鐘，未增加Playwright案例timeout、未增加重試、不刪除或跳過任何測試、不改遊戲動畫或規則。最新CI及部署待核對，原PR #23 Draft、使用者不需操作，不代Merge。
+
+### DEV-08.9｜第二輪 CI 精確失敗修正
+提交 3d167cbd 的 Push 49507819910（job 152414460084）及 PR 49507828298（job 152414489585）均實際完成410項回歸，406 passed / 4 failed，未部署。相同4項：dev economy.spec.ts 七日破產案例30秒超時；dev/preview/WebKit survivor-log.spec.ts 螢幕變暗180ms斷言錯量無動畫的terminal-frame（0ms），既有terminal.css 實際在terminal-desktop播放terminal-screen-off .18s。修正僅測試：七日破產全流程採既有 reduced-motion 偏好（仍逐日透過真實UI完成七次結算、歷史、破產、重載、重開與永久資料斷言；不改30秒上限），動畫專屬測試改量實際淡出元素並新增animationName斷言，保留180ms與全部其他斷言。未修改遊戲程式、動畫、財務、存檔、CI工作流程或測試數；未刪除案例、不新增重試。最新雙CI及公開部署SHA待核對；PR #23保持Draft，使用者無需操作、不代Merge。
