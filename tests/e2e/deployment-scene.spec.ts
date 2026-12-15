@@ -21,7 +21,12 @@ async function geometry(page:Page,n:number){
 test('deployment scene six columns and five choices, upgrades preserve existing equipment',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page);
  const scene=page.getByTestId('deployment-scene');await expect(scene).toBeVisible();await expect(page.getByTestId('deployment-money')).toHaveText('物資券 1000');await expect(page.getByRole('region',{name:'財務結算'})).toHaveCount(0);await expect(page.getByRole('region',{name:'商店與土地建設'})).toHaveCount(0);await expect(page.getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);
- const palette=scene.locator('.defense-palette button');await expect(palette).toHaveCount(5);await expect(palette.locator('strong')).toHaveText(['機槍塔','迫擊砲塔','電擊塔','升級大門','擴建前院']);await expect(palette.locator('.deployment-price')).toHaveText(['物資券 35','物資券 60','物資券 20','物資券 120','物資券 150']);await expect(palette.getByRole('button',{name:'開啟大門升級',exact:true})).toHaveAccessibleDescription('物資券 120');await expect(palette.getByRole('button',{name:'開啟前院擴建',exact:true})).toHaveAccessibleDescription('物資券 150');
+ const palette=scene.locator('.defense-palette button');await expect(palette).toHaveCount(5);await expect(palette.locator('strong')).toHaveText(['機槍塔','迫擊砲塔','電擊塔','升級大門','擴建前院']);await expect(palette.locator('.deployment-price')).toHaveText(['物資券 35','物資券 60','物資券 20','物資券 120','物資券 150']);// Search within the palette container, not within the already matched buttons.
+ const paletteContainer=scene.locator('.defense-palette');
+ const gateLauncher=paletteContainer.getByRole('button',{name:'開啟大門升級',exact:true});
+ const yardLauncher=paletteContainer.getByRole('button',{name:'開啟前院擴建',exact:true});
+ await expect(gateLauncher).toHaveCount(1);await expect(yardLauncher).toHaveCount(1);
+ await expect(gateLauncher).toHaveAccessibleDescription('物資券 120');await expect(yardLauncher).toHaveAccessibleDescription('物資券 150');
  const initial=await geometry(page,36);const before=await save(page);
  for(const [i,type] of ['prototype-turret','mortar-tower','shock-tower'].entries()){await page.getByTestId('defense-select-'+type).click();await page.getByTestId('defense-slot-'+(i+1)).click();}
  await button(page,'確認購買防禦設備').click();const bought=await save(page);

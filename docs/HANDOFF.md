@@ -381,3 +381,6 @@ PR #24已合併，main 0b643b2e646351a6d78c3bfff682d764ff5b074e，main Push 4956
 
 ### DEV-09.2｜CI 379／380 修正
 HEAD 4486ee7a267ca43d4a781973a849575578e45bd4 的 Push 49568957014 與 PR 49568975496 均418/425 passed、7 failed，deploy skipped。兩份失敗完全一致：新增底部價格後，「升級大門 物資券 120」與彈窗付款鍵同名，Playwright strict locator 同時命中2項；construction 兩案例各dev/preview共4項，deployment-scene升級案例跨三專案3項。修正底部大門/前院入口語意名稱、aria-haspopup及價格描述；測試限縮至實際建設dialog並新增入口價格無障礙描述斷言，原扣款、金額不足、存檔、幾何及425項測試全部保留。不改可見UI、費用、數值、流程或存檔格式。新版雙CI、部署SHA待核對，仍原PR #25 Draft，不代Merge。
+
+### DEV-09.2｜CI 381／382 修正
+HEAD e0ffc3817dddde42d9aef3a6f5e0c2376567d277 的 Push 49572527064 與 PR 49572548689 均422/425 passed、3 failed，deploy skipped。前輪construction兩案例跨dev/preview四項均已通過；剩餘同一deployment-scene案例跨dev/preview/webkit-mobile三項，錯誤element(s) not found，原因是新增無障礙斷言以已選中的`.defense-palette button`作為getByRole('button')搜尋根，搜尋的是按鈕的子孫而非按鈕本身。改以`.defense-palette`容器為根，分別取得大門/前院入口，保留兩個原無障礙價格描述斷言並追加各唯一性斷言，後續擴建、扣款、保存及短屏幾何斷言全部保留。此輪僅測試及交接文件，產品程式不變；425項完整CI及Pages SHA尚待新版核對，PR #25仍Draft，不代Merge。
