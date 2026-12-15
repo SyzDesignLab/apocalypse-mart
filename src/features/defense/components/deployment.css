@@ -32,3 +32,13 @@
 .deployment-dialog .muted{color:#5b6a55}
 .deployment-dialog .yard-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .dusk-deployment-preview:has(.deployment-scene){position:fixed;inset:0;max-width:480px;margin:auto}
+
+/* Selection feedback must not move the yard or the fixed bottom palette. */
+.deployment-scene .defense-cart:not(.deployment-hidden){position:absolute;z-index:3;left:10px;right:10px;bottom:84px;margin:0;box-shadow:0 2px 12px #30443855;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.deployment-scene .defense-cart>p{grid-column:1/-1;margin:0;font-size:.8rem}
+.deployment-scene .defense-cart>.action{min-width:0;white-space:normal}
+.deployment-scene .deployment-notice{position:absolute;z-index:4;left:14px;right:14px;bottom:76px;margin:0;padding:4px;background:#40543de8;color:#eee7d4;border-radius:4px;font-size:.78rem;text-align:center;pointer-events:none}
+.deployment-scene .defense-cart:not(.deployment-hidden)~.deployment-notice{bottom:176px}
+.deployment-scene .defense-cell{height:auto;min-width:0;max-width:100%;box-sizing:border-box;align-self:start}
+.deployment-dialog .yard-cell{background:#91a887;color:#304438;min-height:0;aspect-ratio:1}.deployment-dialog .yard-cell.locked{background:transparent}
+@media(min-width:600px){.deployment-scene{min-height:min(850px,calc(100dvh - 40px))}}

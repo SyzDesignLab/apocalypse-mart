@@ -28,6 +28,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  const [cart,setCart]=useState<Order[]>([]);
  const [kind,setKind]=useState<string|null>(null);
  const [notice,setNotice]=useState('');
+ useEffect(()=>{if(!deployment||!notice)return;const timer=window.setTimeout(()=>setNotice(''),2400);return()=>window.clearTimeout(timer);},[deployment,notice]);
  const [ghost,setGhost]=useState<Ghost|null>(null);
  const [dialog,setDialog]=useState<Dialog|null>(null);
  const drag=useRef<Drag|null>(null),suppressClick=useRef(false),grid=useRef<HTMLDivElement>(null);
@@ -110,14 +111,15 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  </button>)}
  {deployment&&<>{(["gate","yard"] as const).map(target=><button key={target} type="button" className="defense-option" data-testid={"deployment-"+target} onClick={()=>setMenu(target)}><span className="defense-option-icon"><EquipmentArt type={target}/></span><strong>{target==="gate"?"升級大門":"擴建前院"}</strong></button>)}</>}
  </div>
- <p className={deployment&&!kind?"deployment-hidden":"small"} data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
- {kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
+ <p className={deployment?"deployment-hidden":"small"} data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
+ {!deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className={deployment&&!kind?"defense-cart deployment-hidden":"defense-cart"}><h3>待購買設備（{cart.length} 件）</h3>
  <p className={cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂 <Voucher amount={cost}/> / 持有 <Voucher amount={run.money}/></p>
  <button type="button" className={'action primary'+(!canBuy&&cart.length?' purchase-blocked':'')} disabled={blocked||!cart.length} onClick={e=>{if(!canBuy){floating.show(e,[preview.reason]);setNotice(preview.reason);return;}if(execute({kind:'purchase',orders:cart})){setCart([]);setKind(null);}}}>確認購買防禦設備</button>
+ {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
- </div><p className={deployment&&!notice?"deployment-hidden":undefined} aria-live="polite" data-testid="defense-notice">{notice}</p>
- {menu&&deployment&&<dialog ref={menuRef} className="defense-dialog deployment-dialog" aria-label={menu==="settings"?"部署設定":menu==="gate"?"升級大門":menu==="yard"?"擴建前院":"商店耐久維修"} onCancel={e=>{e.preventDefault();setMenu(null);}}>{menu==="settings"?<><h2>設定</h2><p>持有 <Voucher amount={run.money}/></p><button className="action" onClick={()=>{setMenu(null);onAdvance?.();}}>測試：進入夜晚</button><button className="action" onClick={()=>setMenu("store")}>商店耐久維修</button><button className="action" onClick={onMenu}>返回主選單</button></>:onConstruct&&<ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct} only={menu}/>}<button className="action" onClick={()=>setMenu(null)}>關閉</button></dialog>}
+ </div><p className={deployment?(!notice?"deployment-hidden":"deployment-notice"):undefined} aria-live="polite" data-testid="defense-notice">{notice}</p>
+ {menu&&deployment&&<dialog ref={menuRef} className="defense-dialog deployment-dialog" aria-label={menu==="settings"?"部署設定":menu==="gate"?"升級大門":menu==="yard"?"擴建前院":"商店耐久維修"} onCancel={e=>{e.preventDefault();setMenu(null);}}>{menu==="settings"?<><h2>設定</h2><p>第 {run.day} 日</p><p>持有 <Voucher amount={run.money}/></p><button className="action" onClick={()=>{setMenu(null);onAdvance?.();}}>測試：進入夜晚</button><button className="action" onClick={()=>setMenu("store")}>商店耐久維修</button><button className="action" onClick={onMenu}>返回主選單</button></>:onConstruct&&<ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct} only={menu}/>}<button className="action" onClick={()=>setMenu(null)}>關閉</button></dialog>}
  {dialog&&dialogUnit&&!blocked&&<EquipmentDialog key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
  </section>;
 }
