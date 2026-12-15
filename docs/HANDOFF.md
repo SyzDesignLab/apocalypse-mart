@@ -350,3 +350,20 @@ f5e1cdf9 的 Push CI 49465751194 與 PR CI 49465757510 均396/401通過、5項�
 
 ### 2026-12-15｜永久開發流程補充（使用者已確認「開始修改」）
 本輪僅更新 AGENTS.md 與 docs/HANDOFF.md，明確記錄先逐項圖文確認需求、待使用者授權才修改、同批直至完整自動測試／既有Pages部署及精確SHA核對後才交人工驗收，使用者手動Merge；新需求需重新確認，不要求同批反覆說繼續。保留原PR #22及所有既有規範；未改遊戲、動畫、測試、依賴、工作流程或企劃。基準動畫提交 ecf2151c2517ef2eaf2ae193b1e6a307cf90658d，Push CI 49488269686、PR CI 49488277654 已確認 npm ci、lint、typecheck、瀏覽器安裝通過，npm test仍執行，完整結果與部署SHA未核對。本次文件提交也需重新驗證最新版CI與Pages，未核對前不交付人工驗收、不代Merge。使用者目前待辦：沒有。下一步仍為DEV-08.8動畫速度及既有功能驗收，不開始DEV-09；不為重複記錄而無限提交文件。
+
+## DEV-08.9｜白天營業結束、SURVIVOR LOG 與黃昏部署轉場（使用者已明確授權）
+基準 main 90259abcd006a95c047c2a691cbdd834b4b88efb，PR #22 已合併；前版401/401雙CI及Pages驗證、使用者人工驗收均完成，main CI 49492578971 success。保留既有交易、財務、V11存檔、deploymentPending及防禦部署。計畫：最後顧客離場或提前打烊後以同一販售空店景色漸暗1500ms；終端400/250/350ms拿起、開機、自動點選LAST MART旁SURVIVOR LOG。唯讀統計實際接待、成交、商品/紙袋、加工費、小費、四級滿意度、總收入、餘額、防禦提醒；明細可收展、固定高且隱藏捲動條；無叉叉、外點、返回或其他操作。餘額由現金減當日實收加歷史罰款逆推營業前餘額（現行規則白天無其他付費；不另改帳），1600ms計數與小券上飄，歷史罰款另反映，零收入無增加動效。確認後先成功保存清除deploymentPending，650ms收機，歸位停留400ms、鐵捲門1400ms、時間卡整體淡入1000ms、常亮200ms、時間數字300ms半週期閃3次、常亮400ms、全畫面淡出1200ms，DAY實際日數／細線／05:00 PM；預留三次亮起的音效事件，不播放音訊。原有黃昏部署畫面淡入，不直接進夜戰。刷新未確認回總結、已確認回部署；寫入失敗停留總結。減少動態不閃、不延長等待。範圍：SessionScreen、StoreSession、共用空店及終端CSS、獨立SurvivorLog與DuskTransition、現有測試等待及新E2E（Chromium dev/preview、WebKit mobile），交接。不新增依賴、不修改正式防禦或財務規則。風險：同一StoreSession跨phase保持、存檔失敗/重複操作、短屏明細、歷史收據、最後顧客動畫、舊測試等待；全量回歸與Pages精確SHA後才交人工驗收，使用者手動Merge。啟動命令不變。
+
+### DEV-08.9｜功能實作提交
+保留原計畫與前版401項基準。SessionScreen 使用既有 deploymentPending，新增 DuskSession、SurvivorLog、dusk.css，沿用 MorningCheckout 空店背景與雙圖示；確認先存檔，成功後才播放收機、400ms歸位停留、鐵捲門、時間字幕及淡入原部署，保存失敗不離開；已確認刷新直接進部署。收據唯讀逆推餘額，歷史罰款額外反映，不改 domain、state、存檔與深夜結算。交易明細固定高、無拉桿，保留既有負債狀態唯讀提示。新增 apocalypse:clock-chime 語意事件三次、未配正式音效。減少動態不閃且不延長等待。相關測試更新及全量CI、部署待核對，不得交人工驗收或代Merge。
+新增 tests/e2e/survivor-log.spec.ts（實際正收入及零收入、動畫階段/CSS時長、歸位、電子鐘事件、收展、窄版、滑動、重載、存檔失敗、深夜與歷史費用／罰款純統計），加入WebKit mobile；舊案例依新UI展開明細、等待轉場，8天長局回歸使用原有減少動態偏好保留全部日數與財務斷言；不刪除測試。未完成CI與部署，待核對實際結果。
+
+### DEV-08.9｜首輪 CI 中止診斷與修正
+舊提交 d1c07f8 的 Push CI 49504569147 在 Playwright 載入 UI 模組連帶 economy.css 時 SyntaxError；已由 995da8c4 抽出純 domain selector 排除。最新 995da8c4 Push 49504642887 與 PR 49504652380 均通過 npm ci/lint/typecheck/瀏覽器安裝/Vite build，啟動410項測試；兩者均於原15分鐘 job上限取消，日誌只留下中途 T/F 符號，未產生完整失敗名稱或最終通過數，不宣稱通過。修正：既有不驗證黃昏動畫的部署測試統一使用真實按鈕、既有 reduced-motion 路徑並於完成後還原偏好，保留所有原交易/財務/存檔/防禦斷言與正常速度專屬動畫測試；券粒子以全程DOM觀測避免取樣太晚，另驗證開端、終值、單調累加及中間值。CI list reporter保留每個測試名稱，build job總上限15→25分鐘，未增加Playwright案例timeout、未增加重試、不刪除或跳過任何測試、不改遊戲動畫或規則。最新CI及部署待核對，原PR #23 Draft、使用者不需操作，不代Merge。
+
+### DEV-08.9｜第二輪 CI 精確失敗修正
+提交 3d167cbd 的 Push 49507819910（job 152414460084）及 PR 49507828298（job 152414489585）均實際完成410項回歸，406 passed / 4 failed，未部署。相同4項：dev economy.spec.ts 七日破產案例30秒超時；dev/preview/WebKit survivor-log.spec.ts 螢幕變暗180ms斷言錯量無動畫的terminal-frame（0ms），既有terminal.css 實際在terminal-desktop播放terminal-screen-off .18s。修正僅測試：七日破產全流程採既有 reduced-motion 偏好（仍逐日透過真實UI完成七次結算、歷史、破產、重載、重開與永久資料斷言；不改30秒上限），動畫專屬測試改量實際淡出元素並新增animationName斷言，保留180ms與全部其他斷言。未修改遊戲程式、動畫、財務、存檔、CI工作流程或測試數；未刪除案例、不新增重試。最新雙CI及公開部署SHA待核對；PR #23保持Draft，使用者無需操作、不代Merge。
+
+### DEV-08.9｜人工測試回饋：明細填滿與黃昏不拉伸（使用者已授權）
+基準 16936f8a2a7545621ce864a441301f03a1b11462，Push 49510968508 與 PR 49510979277 均410/410 passed；Pages 2026-12-15 17:57:24 台灣時間公開HTML及build-info SHA一致。使用者回饋：明細展開須填滿防禦提醒至部署按鈕間的空白，黃昏空店不可拉長窗戶與整個販售框架。實作：SurvivorLog data-expanded 搭配flex分配剩餘高度，短屏保留最小可滑區、摘要可滑、確認按鈕固定；DuskSession 不再使用MorningCheckout，直接沿用CheckoutPanel 的唯讀黃昏分支、原DaySettings外觀，dusk-sequence採display:contents避免額外flex盒；打烊與最終顧客確認前暫存原販售各區實際尺寸與分類/貨架捲動，黃昏同視窗鎖定原尺寸，重載/尺寸改變回共用自然版面，不寫存檔。保留清晨版面、動畫所有時長、收據、財務、交易及存檔。新增或擴充實際版面測試後核對完整雙CI及Pages SHA；原PR #23 Draft，不代Merge。
+驗收補充：tests/e2e/survivor-log.spec.ts 量測打烊前／黃昏各15個區域相對座標及寬高（1.5px取樣容差），自然顧客結束與提前打烊皆驗證；展開明細檢查提醒下方無剩餘空白、上下間距及部署鍵固定，短屏可滑與大尺寸524×928必須突破舊148px限制。新增1個跨三專案案例，預計413項；保留原410項和所有既有斷言。尚未核對新版完整CI與部署。

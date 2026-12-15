@@ -60,6 +60,9 @@ test('real UI purchase and sale followed by midnight confirmation and saved hist
  await resume(page);expect(await save(page)).toEqual(after);
 });
 test('bankruptcy after seventh daily confirmation persists and restart retains permanent data',async({page})=>{
+ // Exercise the full seven-day financial lifecycle with the supported reduced-motion
+ // preference. The normal-speed dusk animations have their own cross-browser test.
+ await page.emulateMedia({reducedMotion:'reduce'});
  await start(page);await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key)!);s.run.money=-5;s.permanent.blueprints=['old-blueprint'];localStorage.setItem(key,JSON.stringify(s));},key);await resume(page);
  for(let i=1;i<=7;i++){await toMidnight(page);await expect(page.getByTestId('settlement-debt')).toContainText('連續負債 '+i+' / 7 日');await button(page,'開啟新的一天').click();await finishRadio(page);}
  await expect(page.getByRole('heading',{name:'經營失敗｜破產'})).toBeVisible();const before=await save(page);

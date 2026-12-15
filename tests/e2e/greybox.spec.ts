@@ -45,6 +45,8 @@ test('resume each phase and next day', async ({ page }) => {
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
 });
 test('continues beyond day seven and reloads', async ({ page }) => {
+  // Exercise all eight days without visual delays; full timing is covered by survivor-log.spec.ts.
+  await page.emulateMedia({reducedMotion:'reduce'});
   await start(page);
   for (let day = 1; day <= 8; day++) {
     for (const action of actions) { if(action==='測試：進入夜晚')await startDeployment(page); if(action==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: action }).click(); }

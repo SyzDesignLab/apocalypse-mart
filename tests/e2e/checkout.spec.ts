@@ -1,3 +1,4 @@
+import {startDeployment} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver,dragTo} from './counterHelpers';
@@ -56,14 +57,14 @@ test('early close confirmation preserves unsold stock; tomorrow refreshes',async
  await expect.poll(()=>phaseName(page)).toBe('黃昏');const after=await save(page);
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
- for(const name of ['開始戰鬥部署','測試：進入夜晚','測試：結束夜晚','開啟新的一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
+ await startDeployment(page);for(const name of ['測試：進入夜晚','測試：結束夜晚','開啟新的一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
  const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,3));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });
 test('last customer auto closes day and summary persists',async({page})=>{
  await start(page);await open(page);
  for(let i=0;i<4;i++){await page.getByTestId('reject-reply').click();await waitCustomer(page);}
- await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('營業收入 物資券 0');
+ await expect.poll(()=>phaseName(page)).toBe('黃昏');await expect(page.getByTestId('daily-revenue')).toHaveText('今日營業總收入物資券 0');
  await resume(page);await expect.poll(()=>phaseName(page)).toBe('黃昏');expect((await save(page)).run.trading.receipts.length).toBe(4);
 });
 test('write failure prevents checkout duplication',async({page})=>{

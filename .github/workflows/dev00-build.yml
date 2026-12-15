@@ -10,7 +10,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full 410-case regression, including real-time dusk animation coverage.
+    # This is only a job-level budget; Playwright timeouts and assertions are unchanged.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

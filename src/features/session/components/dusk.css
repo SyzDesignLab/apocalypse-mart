@@ -1,0 +1,83 @@
+/* DEV-08.9: presentation only. The saved phase and transaction ledger remain authoritative. */
+.dusk-sequence{display:contents}
+/* Reuse the actual checkout layout; only the last frame's measured row heights are
+   locked while the same viewport is in use. Reload/resize falls back to normal layout. */
+.day-screen.dusk-store[data-layout-locked=true]{height:var(--dusk-screen);min-height:var(--dusk-screen);max-height:var(--dusk-screen);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.day-hud{height:var(--dusk-hud);min-height:var(--dusk-hud);max-height:var(--dusk-hud);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.day-toolbar{height:var(--dusk-toolbar);min-height:var(--dusk-toolbar);max-height:var(--dusk-toolbar);flex:none}
+.day-screen.dusk-store[data-layout-locked=true]>.checkout-panel{height:var(--dusk-checkout);min-height:var(--dusk-checkout);max-height:var(--dusk-checkout);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .customer-scene{height:var(--dusk-window);min-height:var(--dusk-window);max-height:var(--dusk-window);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .register{height:var(--dusk-register);min-height:var(--dusk-register);max-height:var(--dusk-register);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .customer-feedback{height:var(--dusk-feedback);min-height:var(--dusk-feedback);max-height:var(--dusk-feedback);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .category-tabs{height:var(--dusk-tabs);min-height:var(--dusk-tabs);max-height:var(--dusk-tabs);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .shelf-wall{height:var(--dusk-shelves);min-height:var(--dusk-shelves);max-height:var(--dusk-shelves);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .stock-footer{height:var(--dusk-stock);min-height:var(--dusk-stock);max-height:var(--dusk-stock);flex:none}
+.day-screen.dusk-store[data-layout-locked=true] .workbench-row{height:var(--dusk-workbench);min-height:var(--dusk-workbench);max-height:var(--dusk-workbench);flex:none}
+.day-screen .register-display>.dusk-register-total{font-size:clamp(.55rem,2.3vw,.75rem);white-space:nowrap;min-width:0;letter-spacing:-.045em;flex-wrap:nowrap;background:#b8c9a6;color:#304b37}
+.dusk-store .customer-feedback{color:transparent}
+.dusk-store .dusk-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:1}
+.dusk-sequence[data-stage=sunset] .dusk-landscape{animation:dusk-sunset 1.5s linear both}
+@keyframes dusk-sunset{from{opacity:0}to{opacity:1}}
+.dusk-terminal-overlay .terminal-app span{overflow-wrap:normal;white-space:normal;text-align:center}
+.survivor-log{height:100%;display:flex;flex-direction:column;min-height:0;background:#eee7d4;color:#40543d;font-size:clamp(.66rem,2.8vw,.88rem)}
+.survivor-header{flex:none;background:#415e4b;color:#f5ebd2;text-align:center;padding:5px 7px;display:grid;gap:2px}
+.survivor-header h2{margin:0;font-size:1.15em;line-height:1.2}
+.survivor-header small{font-weight:700;letter-spacing:.07em;font-size:.78em}
+.survivor-header>span{font-size:.85em;color:#c5d0b4}
+.survivor-body{min-height:0;flex:1;overflow-y:auto;padding:7px;display:flex;flex-direction:column;gap:7px;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.survivor-body::-webkit-scrollbar,.survivor-details::-webkit-scrollbar{display:none}
+.survivor-body>*{flex:none}
+.survivor-counts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.survivor-counts>div{display:grid;justify-items:center;background:#dddcc5;border-radius:5px;padding:4px;gap:2px}
+.survivor-counts strong{font-size:1.35em}
+.survivor-note,.survivor-body p{margin:0}
+.survivor-note{font-size:.85em}
+.survivor-income{margin:0;display:grid;gap:2px}
+.survivor-income>div,.survivor-revenue,.survivor-balance,.survivor-receipt>div{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.survivor-income dd{margin:0;font-weight:600}
+.survivor-ratings{border-top:1px solid #bcbca4;padding-top:5px;display:grid;gap:3px}
+.survivor-ratings h3{font-size:1em;margin:0}
+.survivor-rating{display:grid;grid-template-columns:18px 4.5em minmax(0,1fr) auto;align-items:center;gap:4px}
+.survivor-rating svg{width:18px;height:18px}
+.survivor-rating-track{height:6px;background:#d5d0ba;border-radius:6px;overflow:hidden}
+.survivor-rating-track>span{display:block;height:100%;border-radius:6px}
+.survivor-total{background:#d0d7ba;border-radius:5px;padding:5px;display:grid;gap:5px}
+.survivor-revenue{border-bottom:1px solid #b1bca1;padding-bottom:4px}
+.survivor-total strong{font-size:1.35em;font-variant-numeric:tabular-nums}
+.survivor-balance-number{position:relative;isolation:isolate}
+.voucher-particles{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2;overflow:visible}
+.voucher-particle{position:absolute;width:17px;height:12px;opacity:0;animation:voucher-rise .85s ease-out both}
+.voucher-particle:nth-child(3n){--voucher-drift:-25px;--voucher-rotation:-28deg}
+.voucher-particle:nth-child(3n + 1){--voucher-drift:18px;--voucher-rotation:22deg}
+.voucher-particle:nth-child(3n + 2){--voucher-drift:0px;--voucher-rotation:12deg}
+@keyframes voucher-rise{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:1}100%{opacity:0;transform:translate(var(--voucher-drift),-65px) rotate(var(--voucher-rotation)) scale(.9)}}
+.survivor-reminder{background:#e4d6b8;color:#756342;padding:5px;border-radius:5px;line-height:1.3}
+.survivor-reminder p{font-size:.85em;margin-top:2px}
+.survivor-actions{flex:none;display:flex;flex-direction:column;gap:4px;padding:5px 7px 7px;border-top:1px solid #c7c4ac;background:#eee7d4}
+.survivor-log[data-expanded=true] .survivor-body{flex:0 1 auto}
+.survivor-log[data-expanded=true] .survivor-actions{flex:1 0 0;min-height:calc(85px + clamp(74px,18dvh,148px))}
+.survivor-actions>button{flex:none}
+.survivor-actions button{font:inherit;font-weight:700;min-height:32px;border-radius:4px;cursor:pointer;line-height:1.1;padding:5px}
+.survivor-details-toggle{background:transparent;color:#40543d;border:1px solid #899881}
+.survivor-confirm{background:#526d56;color:#f7eed7;border:1px solid #415e4b}
+.survivor-details{flex:1 1 0;min-height:clamp(74px,18dvh,148px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;background:#e3dfcb;border:1px solid #b9bca3;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:4px}
+.survivor-details>*{flex:none}
+.survivor-receipt{background:#f3ecda;padding:4px;border-radius:4px;display:grid;gap:2px}
+.survivor-receipt p,.survivor-details>p{margin:0;font-size:.9em}
+.dusk-curtain,.dusk-clock{position:fixed;inset:0;z-index:1100;overflow:hidden;pointer-events:auto}
+.dusk-shutter{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,#828c80 0px,#616d61 2px,#536055 21px,#303c34 23px,#303c34 25px);border-bottom:6px solid #303d35}
+.dusk-shutter[data-closing=true]{animation:shutter-down 1.4s ease-in-out both}
+@keyframes shutter-down{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+.dusk-clock{z-index:1101;background:#262923;color:#e8e4d1;display:grid;place-items:center}
+.dusk-clock-copy{width:min(66%,300px);display:grid;justify-items:center;gap:10px}
+.dusk-clock-copy strong{font-size:clamp(20px,5.4vw,26px);line-height:1.1}
+.dusk-clock-line{width:100%;height:1px;background:#939482}
+.dusk-clock-digits{font-size:clamp(13px,3.5vw,16px);font-variant-numeric:tabular-nums}
+.dusk-clock[data-clock-stage=clock-in]{animation:clock-fade-in 1s linear both}
+.dusk-clock[data-clock-stage=clock-hold] .dusk-clock-digits{animation:clock-blink 2.4s step-end both}
+.dusk-clock[data-clock-stage=clock-out]{animation:clock-fade-out 1.2s linear both}
+@keyframes clock-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes clock-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes clock-blink{0%{opacity:1}8.333%{opacity:.08}20.833%{opacity:1}33.333%{opacity:.08}45.833%{opacity:1}58.333%{opacity:.08}70.833%,100%{opacity:1}}
+.dusk-deployment-preview{display:flex;flex-direction:column;gap:14px}
+@media(prefers-reduced-motion:reduce){.dusk-landscape,.dusk-shutter,.dusk-clock,.dusk-clock-digits,.voucher-particle{animation:none!important}}

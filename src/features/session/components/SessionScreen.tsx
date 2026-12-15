@@ -1,3 +1,6 @@
+import {useRef,useState} from 'react';
+import type {StoreLayoutSnapshot} from './storeLayout';
+import {DuskSession} from './DuskSession';
 import {DefensePanel} from '../../defense/components/DefensePanel';
 import type {DefenseAction} from '../../../domain/defense';
 import {ConstructionPanel} from '../../store/components/ConstructionPanel';
@@ -23,12 +26,13 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
 export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
 export function SessionScreen(props:SessionProps) {
   const {run,onAdvance,onMenu,buildNotice,onConstruct,onDefense,onPauseDefense}=props;
+  const [duskHandoff,setDuskHandoff]=useState(false);
+  const lastStoreLayout=useRef<{day:number;layout:StoreLayoutSnapshot}|null>(null);
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
-  if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props}/>;
-  if(run.deploymentPending&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><h2>今日營業總結</h2><TradingSummary trading={run.trading}/><EconomyPanel run={run}/><DebtStatus run={run}/><button className="action primary" onClick={onAdvance}>開始戰鬥部署</button><button className="action" onClick={onMenu}>返回主選單</button></>;
+  if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props} onCaptureLayout={layout=>{lastStoreLayout.current={day:run.day,layout};}}/>;
   if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
-  return <>
+  const deployment = <>
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     
     {run.finished&&<DebtStatus run={run}/>}
@@ -46,4 +50,6 @@ export function SessionScreen(props:SessionProps) {
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>
   </>;
+  if(run.phase==='dusk'&&!run.finished&&(run.deploymentPending||duskHandoff))return <DuskSession key={run.day} {...props} layout={lastStoreLayout.current?.day===run.day?lastStoreLayout.current.layout:undefined} deployment={deployment} onConfirm={()=>{setDuskHandoff(true);onAdvance();}} onComplete={()=>setDuskHandoff(false)}/>;
+  return deployment;
 }
