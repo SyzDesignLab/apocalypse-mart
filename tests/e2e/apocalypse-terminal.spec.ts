@@ -1,0 +1,40 @@
+import {test,expect,type Page} from '@playwright/test';
+import {newGame} from '../../src/domain/session';
+const key='apocalypse-mart:save';
+const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
+const btn=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
+async function recordStages(page:Page){
+ await page.evaluate(()=>{
+  const frames:{stage:string;customer:boolean;budget:boolean;dawn:boolean;dock:boolean}[]=[];
+  const observe=()=>{const overlay=document.querySelector('[data-testid=terminal-overlay]'),stage=overlay?.getAttribute('data-stage')??'closed';if(frames.at(-1)?.stage===stage)return;frames.push({stage,customer:!!document.querySelector('.customer-portrait'),budget:!!document.querySelector('[data-testid=cart-total]'),dawn:!!document.querySelector('.dawn-landscape'),dock:!!document.querySelector('[data-terminal-dock]')});};
+  const observer=new MutationObserver(observe);observer.observe(document.body,{subtree:true,attributes:true,childList:true,attributeFilter:['data-stage']});observe();Object.assign(document,{terminalStages:frames,terminalObserver:observer});
+ });
+}
+async function stages(page:Page){return page.evaluate(()=>{const d=document as Document&{terminalStages:{stage:string;customer:boolean;budget:boolean;dawn:boolean;dock:boolean}[];terminalObserver:MutationObserver};d.terminalObserver.disconnect();return d.terminalStages;});}
+test('apocalypse terminal morning auto-launch and receipt preserve phase and reveal customer only after docking',async({page})=>{
+ await page.goto('/');await recordStages(page);await btn(page,'開始新遊戲').click();const shop=page.getByRole('region',{name:'清晨採購'});await expect(shop).toBeVisible();await expect(page.getByTestId('terminal-overlay')).toHaveAttribute('data-stage','shop');
+ await expect(page.getByTestId('morning-customer-scene')).toBeVisible();await expect(page.locator('.customer-portrait')).toHaveCount(0);await expect(page.getByTestId('cart-total')).toHaveCount(0);
+ await expect(page.getByTestId('morning-store')).toHaveAttribute('inert','');expect((await save(page)).run.phase).toBe('morning');
+ await btn(page,'瓶裝水 加入1件').click();await btn(page,'確認訂購').click();const receipt=page.getByRole('dialog',{name:'進貨清單'});await expect(receipt).toHaveClass(/unboxing/);await receipt.getByRole('button',{name:'略過動畫'}).click();const paid=await save(page);expect(paid.run.inventory.items[0].quantity).toBe(1);
+ await receipt.getByRole('button',{name:'繼續購物'}).click();await expect(shop).toBeVisible();expect(await save(page)).toEqual(paid);
+ await btn(page,'瓶裝水 加入1件').click();await btn(page,'確認訂購').click();await receipt.getByRole('button',{name:'略過動畫'}).click();await receipt.getByRole('button',{name:'開始營業'}).click();
+ await expect(page.locator('.customer-portrait')).toBeVisible();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);
+ const result=await stages(page);expect(result.map(x=>x.stage)).toEqual(['closed','lift','boot','desktop','shop','return-desktop','dark','lower','closed']);
+ for(const x of result.slice(1,-1)){expect(x.customer).toBe(false);expect(x.budget).toBe(false);expect(x.dawn).toBe(true);expect(x.dock).toBe(true);}expect(result.at(-1)).toMatchObject({customer:true,budget:true,dawn:false,dock:true});
+ const after=await save(page);expect(after.run.phase).toBe('day');expect(after.run.inventory.items[0].quantity).toBe(2);expect(after.run.trading.index).toBe(0);expect(after.run.trading.receipts).toHaveLength(0);
+});
+test('apocalypse terminal manual offline app preserves reserved goods and closes to desk at mobile widths',async({page})=>{
+ await page.goto('/');await btn(page,'開始新遊戲').click();await btn(page,'瓶裝水 加入1件').click();await btn(page,'確認訂購').click();await page.getByRole('button',{name:'略過動畫'}).click();await btn(page,'開始營業').click();await page.getByTestId('shelf-water').click();const before=await save(page);
+ const dock=page.getByTestId('terminal-dock'),jar=page.getByTestId('tip-jar');
+ for(const width of [390,320]){await page.setViewportSize({width,height:844});const a=(await jar.boundingBox())!,b=(await dock.boundingBox())!;expect(a.x+a.width).toBeLessThan(b.x);expect(Math.abs(a.y+a.height-(b.y+b.height))).toBeLessThan(3);
+ await dock.click();await expect(page.getByTestId('terminal-overlay')).toHaveAttribute('data-stage','desktop');await btn(page,'LAST MART').click();
+ const offline=page.getByTestId('terminal-offline');await expect(offline).toContainText('LAST MART 離線中');await expect(offline).toContainText('營業時間：4:00am~7:00am');await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);await expect(page.getByRole('button',{name:'確認訂購'})).toHaveCount(0);
+ await expect(page.getByTestId('day-screen')).toHaveAttribute('inert','');const box=(await page.getByTestId('terminal-frame').boundingBox())!;expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width+1);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(845);
+ await btn(page,'關閉 LAST MART').click();await expect(page.getByTestId('terminal-desktop')).toBeVisible();await btn(page,'關閉末日終端').click();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);await expect(page.getByTestId('counter-item-0')).toBeVisible();expect(await save(page)).toEqual(before);}
+});
+test('apocalypse terminal reduced motion resumes morning after radio and cancellation does not advance',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});const game=newGame(undefined,42);const fixture={...game,run:{...game.run,radioPending:true as const}};
+ await page.goto('/');await page.evaluate(({key,fixture})=>localStorage.setItem(key,JSON.stringify(fixture)),{key,fixture});await page.reload();await btn(page,'繼續遊戲').click();await expect(page.getByTestId('market-radio')).toBeVisible();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);await btn(page,'開始新的一天').click();await expect(page.getByRole('region',{name:'清晨採購'})).toBeVisible();
+ await btn(page,'瓶裝水 加入1件').click();const before=await save(page);page.once('dialog',d=>d.dismiss());await btn(page,'開始營業').click();expect(await save(page)).toEqual(before);await expect(page.getByTestId('terminal-overlay')).toHaveAttribute('data-stage','shop');
+ await page.reload();await btn(page,'繼續遊戲').click();await expect(page.getByRole('region',{name:'清晨採購'})).toBeVisible();expect(await save(page)).toEqual(before);page.once('dialog',d=>d.accept());await btn(page,'開始營業').click();await expect(page.locator('.customer-portrait')).toBeVisible();expect((await save(page)).run.phase).toBe('day');
+});

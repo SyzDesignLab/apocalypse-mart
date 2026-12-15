@@ -98,3 +98,11 @@
 
 /* Animate the HTML layout box, not the SVG viewport. Preserve the original art size, viewBox, overflow and counter baseline. */
 .day-screen .customer-portrait>.customer-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+
+/* DEV-08.8: reserve the far right of the counter for the physical tablet. */
+.customer-scene{--terminal-dock-width:clamp(32px,11%,40px)}
+.customer-scene .tip-jar{right:calc(9px + var(--terminal-dock-width))}
+.terminal-dock{position:absolute;right:6px;bottom:0;width:var(--terminal-dock-width);padding:0;border:0;background:none;z-index:2;cursor:pointer;touch-action:manipulation}
+.terminal-dock svg{display:block;width:100%;height:auto;pointer-events:none}
+.terminal-dock[data-lifted=true]{opacity:0;pointer-events:none}
+.terminal-dock:focus-visible{outline:2px solid #fff3d7;outline-offset:2px}

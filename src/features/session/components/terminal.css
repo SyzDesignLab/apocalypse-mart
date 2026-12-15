@@ -1,0 +1,42 @@
+/* A fixed tablet overlays the existing shop; the background is never a second interactive shop. */
+.morning-window .dawn-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.morning-product-label::before{content:attr(data-label)}
+.morning-gear{display:grid;place-items:center;width:40px;min-height:32px;padding:3px}
+.morning-register-empty{min-height:23px;background:#b8c9a6!important}
+.terminal-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.terminal-overlay::before{content:'';position:absolute;inset:0;background:#1c2926;opacity:.32;pointer-events:none}
+.terminal-overlay[data-stage=lift]::before{animation:terminal-shade-in .3s both}
+.terminal-overlay[data-stage=lower]::before{animation:terminal-shade-out .32s both}
+.terminal-frame{position:relative;min-width:0;width:min(calc(100vw - 18px),460px,calc((100dvh - 20px)*9/16));aspect-ratio:9/16;transform-origin:center center;--dock-x:0px;--dock-y:0px;--dock-sx:.12;--dock-sy:.12}
+@media(min-width:600px){.terminal-frame{width:min(462px,calc((100dvh - 40px)*9/16 - 18px),calc(100vw - 18px))}}
+.terminal-frame[data-stage=lift]{animation:terminal-lift .3s ease-out both}
+.terminal-frame[data-stage=lower]{animation:terminal-lower .32s ease-in both}
+.terminal-frame>.morning-screen{height:100%;aspect-ratio:9/16;min-height:0}
+.terminal-frame>.morning-screen:has(.morning-settings){height:100%;overflow:auto;aspect-ratio:9/16}
+.terminal-device{height:100%;width:100%;border:9px solid #807b6a;box-shadow:inset 0 0 0 4px #36473d;border-radius:17px;padding:9px;background:#ded8bf;overflow:hidden}
+.terminal-device-screen{height:100%;width:100%;position:relative;border-radius:5px;overflow:hidden;background:#293832;color:#354b40}
+.terminal-desktop,.terminal-offline{height:100%;display:flex;flex-direction:column;background:#9ead99}
+.terminal-desktop{background:linear-gradient(160deg,transparent 62%,#859b84 62% 76%,#718a75 76%),#9ead99}
+.terminal-desktop-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#435d4d;color:#eee5ce;min-height:34px;padding:5px 8px;font-size:.78rem}
+.terminal-close{border:0;border-radius:4px;background:#536b58;color:#eee5ce;font:inherit;font-size:1.4rem;width:32px;height:32px;cursor:pointer;line-height:1}
+.terminal-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:15px}
+.terminal-app{display:grid;justify-items:center;align-content:start;gap:5px;border:0;background:transparent;color:#354b40;font:inherit;font-weight:700;font-size:clamp(.7rem,2.8vw,.86rem);cursor:pointer;padding:5px;min-width:0}
+.terminal-app:disabled{opacity:1;cursor:default}
+.terminal-app svg{display:block;width:min(100%,66px);aspect-ratio:1}
+.terminal-app.auto-launch svg{animation:terminal-icon-press .24s ease-in-out both}
+.terminal-offline{background:#e1dec8}
+.terminal-offline-message{display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;gap:8px}
+.terminal-offline-message svg{width:64px;height:64px;margin-bottom:14px}
+.terminal-offline-message p{margin:0;font-size:clamp(.82rem,3.6vw,1rem);overflow-wrap:normal}
+.terminal-offline-message p:first-of-type{font-size:clamp(1rem,4.3vw,1.2rem)}
+.terminal-frame[data-stage=boot] .terminal-desktop{animation:terminal-screen-on .18s both}
+.terminal-frame[data-stage=dark] .terminal-desktop{animation:terminal-screen-off .18s both}
+@keyframes terminal-lift{from{transform:translate(var(--dock-x),var(--dock-y)) scale(var(--dock-sx),var(--dock-sy))}to{transform:none}}
+@keyframes terminal-lower{from{transform:none}to{transform:translate(var(--dock-x),var(--dock-y)) scale(var(--dock-sx),var(--dock-sy))}}
+@keyframes terminal-screen-on{from{opacity:0}to{opacity:1}}
+@keyframes terminal-screen-off{from{opacity:1}to{opacity:0}}
+@keyframes terminal-icon-press{0%,100%{transform:scale(1)}50%{transform:scale(.87);filter:brightness(.8)}}
+@keyframes terminal-shade-in{from{opacity:0}to{opacity:.32}}
+@keyframes terminal-shade-out{from{opacity:.32}to{opacity:0}}
+@media(max-width:320px){.terminal-device{border-width:6px;padding:4px}}
+@media(prefers-reduced-motion:reduce){.terminal-frame,.terminal-desktop,.terminal-app.auto-launch svg,.terminal-overlay::before{animation:none!important}}
