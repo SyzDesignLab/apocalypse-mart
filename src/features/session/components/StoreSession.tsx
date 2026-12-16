@@ -1,3 +1,5 @@
+import {gameAudio} from '../../../services/audio/gameAudio';
+import {dockGeometry} from '../../../components/layout/gameViewport';
 import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent,type CSSProperties} from 'react';
 import type {SessionProps} from './SessionScreen';
 import {GameHeader} from '../../../components/layout/GameHeader';
@@ -57,18 +59,12 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
   const target=frame.current,background=store.current;
   const dock=background.querySelector<HTMLElement>('[data-terminal-dock]');
   if(!dock)return;
-  const place=()=>{
-   const d=dock.getBoundingClientRect(),w=target.offsetWidth,h=target.offsetHeight;
-   if(!w||!h)return;
-   target.style.setProperty('--dock-x',d.left+d.width/2-window.innerWidth/2+'px');
-   target.style.setProperty('--dock-y',d.top+d.height/2-window.innerHeight/2+'px');
-   target.style.setProperty('--dock-sx',String(d.width/w));
-   target.style.setProperty('--dock-sy',String(d.height/h));
-  };
+  const place=()=>{const d=dockGeometry(dock,target);if(!Number.isFinite(d.sx)||!Number.isFinite(d.sy))return;target.style.setProperty('--dock-x',d.x+'px');target.style.setProperty('--dock-y',d.y+'px');target.style.setProperty('--dock-sx',String(d.sx));target.style.setProperty('--dock-sy',String(d.sy));};
   place();window.addEventListener('resize',place);
   return()=>window.removeEventListener('resize',place);
  },[open,view]);
  useEffect(()=>{
+  if(view==='boot'||view==='dark')gameAudio.cue('terminal');
   const transition:{next:Stage;ms:number}|undefined=
    view==='lift'?{next:'boot',ms:opening.lift}:view==='boot'?{next:'desktop',ms:opening.boot}:
    view==='desktop'&&morning?{next:'shop',ms:morningOpening.launch}:view==='return-desktop'?{next:'dark',ms:timing.returnDesktop}:

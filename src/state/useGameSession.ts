@@ -1,3 +1,4 @@
+import {gameAudio} from '../services/audio/gameAudio';
 import {actDefense,toggleDefensePause} from '../domain/defenseSession';
 import {finishDefense} from '../domain/battleResult';
 import type {DefenseAction} from '../domain/defense';
@@ -22,6 +23,12 @@ export function useGameSession() {
     const result = writeGameSave(save, previous.raw);
     if (!result.ok) { setError(result.reason); return false; }
     const next: ReadResult = { kind: 'valid', raw: result.raw, save };
+    if(previous.kind==='valid'){
+      const a=previous.save.run,b=save.run;
+      if(b.trading.receipts.length>a.trading.receipts.length&&b.day===a.day){gameAudio.cue('checkout');if((b.trading.receipts.at(-1)?.tip??0)>0)gameAudio.cue('coin');}
+      if(a.phase==='morning'&&b.phase==='day'||a.phase==='day'&&b.phase==='day'&&a.trading.index!==b.trading.index)gameAudio.cue('customer');
+      if(b.battleResult?.pending&&!a.battleResult)gameAudio.cue('result');
+    }
     current.current = next; setLoaded(next); setError(''); return true;
   }
   function startNew() {
@@ -62,7 +69,7 @@ export function useGameSession() {
       return warnings.length?warnings:before.money<0?['物資券不足']:[];
     }
     if(commit({...previous.save,run:result.run})){
-      setNotice('已進貨 '+result.bought+' 件，花費 物資券 '+result.spent);
+      gameAudio.cue('purchase');setNotice('已進貨 '+result.bought+' 件，花費 物資券 '+result.spent);
       return warnings;
     }
     return ['存檔失敗'];
@@ -72,7 +79,7 @@ export function useGameSession() {
     if(previous.kind!=='valid')return false;
     const result=(action==='buy'?buyHotWater:action==='brew'?brew:action==='brewSend'?brewAndSend:sendPrepared)(previous.save.run);
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return false;
-    setNotice(result.reason);
+    if(result.run!==previous.save.run)gameAudio.cue(action==='buy'?'purchase':'complete');setNotice(result.reason);
     return result.run!==previous.save.run;
   }
   function construct(action:BuildAction){
@@ -80,14 +87,14 @@ export function useGameSession() {
     if(previous.kind!=='valid')return;
     const result=build(previous.save.run,action);
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
-    setBuildNotice(result.reason);
+    if(result.run!==previous.save.run)gameAudio.cue(action.kind==='repair'?'repair':'upgrade');else gameAudio.cue('error');setBuildNotice(result.reason);
   }
   function defend(action:DefenseAction):{ok:boolean;reason:string}{
     const previous=current.current;
     if(previous.kind!=='valid')return {ok:false,reason:'無有效存檔'};
     const result=actDefense(previous.save.run,action);
     if(result.run===previous.save.run)return {ok:false,reason:result.reason};
-    return commit({...previous.save,run:result.run})?{ok:true,reason:result.reason}:{ok:false,reason:'存檔失敗，未執行'};
+    if(!commit({...previous.save,run:result.run}))return {ok:false,reason:'存檔失敗，未執行'};gameAudio.cue(action.kind==='purchase'?'purchase':action.kind==='sell'?'coin':action.kind==='enhance'?'upgrade':'place');return {ok:true,reason:result.reason};
   }
   function testBreach(){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.phase!=='night'||previous.save.run.defensePaused)return;
@@ -100,12 +107,12 @@ export function useGameSession() {
     if(run!==previous.save.run)commit({...previous.save,run});
   }
   function buyBags(){const previous=current.current;if(previous.kind!=='valid')return;const result=buyPaperBags(previous.save.run);if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;setBuildNotice(result.reason);}
-  function pack(index:number){const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;const run=packItem(previous.save.run,index);if(run!==previous.save.run)commit({...previous.save,run});}
+  function pack(index:number){const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;const run=packItem(previous.save.run,index);if(run!==previous.save.run&&commit({...previous.save,run}))gameAudio.cue('paper');}
   function scan(id:string,add:boolean,position?:number) {
     const previous=current.current;
     if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;
     const run=changeCart(previous.save.run,id,add,position);
-    if(run!==previous.save.run && commit({...previous.save,run}))setNotice('');
+    if(run!==previous.save.run && commit({...previous.save,run})){gameAudio.cue('item');setNotice('');}
   }
   function deliver(source:'shelf'|'counter',id:string,orderIndex:number){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending||previous.save.run.trading.index!==orderIndex)return;

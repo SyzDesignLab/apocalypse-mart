@@ -1,3 +1,5 @@
+import {gameScale,localPoint} from '../../../components/layout/gameViewport';
+import {gameAudio} from '../../../services/audio/gameAudio';
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import {processingConfig as c} from '../../../data/processing';
 import {available,checkoutPrice} from '../../../domain/checkout';
@@ -34,13 +36,13 @@ export function ProcessingPanel({run,notice,onProcess,preparing=false}:{run:Run;
   return()=>{clearTimeout(t);element?.removeEventListener('animationend',ended);};
  },[open,finishing,step,onProcess]);
  function utensilDown(e:PointerEvent<HTMLButtonElement>){if(step!=='filled'||ready||!e.isPrimary||e.button!==0)return;utensil.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}
- function utensilMove(e:PointerEvent<HTMLButtonElement>){if(utensil.current?.id===e.pointerId)setStickGhost({x:e.clientX,y:e.clientY});}
- function utensilUp(e:PointerEvent<HTMLButtonElement>){const start=utensil.current;utensil.current=null;setStickGhost(null);const r=cup.current?.getBoundingClientRect();if(start?.id===e.pointerId&&r&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)finishCup();}
+ function utensilMove(e:PointerEvent<HTMLButtonElement>){if(utensil.current?.id===e.pointerId)setStickGhost(localPoint(e.clientX,e.clientY,dialog.current??undefined));}
+ function utensilUp(e:PointerEvent<HTMLButtonElement>){const start=utensil.current;utensil.current=null;setStickGhost(null);const r=cup.current?.getBoundingClientRect();if(start?.id===e.pointerId&&r&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8*gameScale()&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)finishCup();}
  const gesture=useRef<{id:number;start:number;width:number;y:number;valid:boolean;direction:1|-1}|null>(null);
  useEffect(()=>{const d=dialog.current;if(!open||!d)return;d.showModal();return()=>{if(d.open)d.close();};},[open]);
- useEffect(()=>{if(step!=='pouring')return;const t=window.setTimeout(()=>setStep('filled'),1000);return()=>clearTimeout(t);},[step]);
+ useEffect(()=>{if(step!=='pouring')return;gameAudio.cue('water');const t=window.setTimeout(()=>setStep('filled'),1000);return()=>clearTimeout(t);},[step]);
  useEffect(()=>{if(step!=='sauce-open'&&step!=='powder-open')return;const t=window.setTimeout(()=>setStep(step==='sauce-open'?'sauce-in':'seasoned'),700);return()=>clearTimeout(t);},[step]);
- useEffect(()=>{if(!tearFinishing||!tear)return;const t=window.setTimeout(()=>{setStep(tear==='sauce'?'sauce-open':'powder-open');setTear(null);setTearFinishing(false);},180);return()=>clearTimeout(t);},[tearFinishing,tear]);
+ useEffect(()=>{if(!tearFinishing||!tear)return;gameAudio.cue('paper');const t=window.setTimeout(()=>{setStep(tear==='sauce'?'sauce-open':'powder-open');setTear(null);setTearFinishing(false);},180);return()=>clearTimeout(t);},[tearFinishing,tear]);
  useEffect(()=>{if(step!=='finished')return;const t=window.setTimeout(()=>setStep(made>=requested?'closing':'empty'),900);return()=>clearTimeout(t);},[step,made,requested]);
  useEffect(()=>{if(step!=='closing')return;const t=window.setTimeout(()=>{setOpen(false);setStep('empty');},300);return()=>clearTimeout(t);},[step]);
  if(!preparing&&run.phase!=='day'&&!run.feedbackPending)return null;

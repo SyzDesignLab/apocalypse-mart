@@ -1,3 +1,5 @@
+import {gameScale,gameRoot,localPoint} from '../../../components/layout/gameViewport';
+import {AudioSettingsButton} from '../../../components/layout/AudioSettings';
 import {Voucher} from '../../../components/layout/Voucher';
 import {useEffect,useRef,useState,type MouseEvent,type PointerEvent} from 'react';
 import {createPortal} from 'react-dom';
@@ -74,7 +76,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  }
  function pointerMove(e:PointerEvent<HTMLButtonElement>){
   const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;
-  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8)d.moved=true;
+  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8*gameScale())d.moved=true;
   if(d.moved){setDialog(null);setGhost({slot:d.slot,x:e.clientX,y:e.clientY});}
  }
  function clearDrag(e:PointerEvent<HTMLButtonElement>){
@@ -83,7 +85,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  }
  function pointerUp(e:PointerEvent<HTMLButtonElement>){
   const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;
-  const moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8;
+  const moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8*gameScale();
   drag.current=null;setGhost(null);setHeldSlot(null);suppressClick.current=moved;
   if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
   if(!moved||blocked||kind!==null)return;
@@ -104,7 +106,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  {!deployment&&<><h2>防禦設備｜原型</h2><p className="small muted">選取下方設備後點格放置；取消選取後可拖曳合成，點擊已購買設備可移除。</p></>}
  {deployment&&<DeploymentHeader run={run} onSettings={()=>{setDialog(null);setMenu('settings');}}/>}
  {floating.layer}
- {ghost&&ghostUnit&&!blocked&&kind===null&&createPortal(<div className="defense-drag-ghost" data-testid="defense-drag-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}><span className="defense-option-icon">{equipmentIcon(ghostUnit.type)}</span><strong>{defenseSpec(ghostUnit.type)?.name}</strong><small>Lv.{ghostUnit.level}</small></div>,document.body)}
+ {ghost&&ghostUnit&&!blocked&&kind===null&&createPortal(<div className="defense-drag-ghost" data-testid="defense-drag-ghost" aria-hidden="true" style={{left:localPoint(ghost.x,ghost.y).x,top:localPoint(ghost.x,ghost.y).y}}><span className="defense-option-icon">{equipmentIcon(ghostUnit.type)}</span><strong>{defenseSpec(ghostUnit.type)?.name}</strong><small>Lv.{ghostUnit.level}</small></div>,gameRoot())}
  {run.phase==='night'&&<button className="action" onClick={onPause} disabled={context.finished}>{context.paused?'繼續夜晚':'暫停夜晚'}</button>}
  {context.paused&&<p role="status">已暫停，防禦交易及合成停止。</p>}
  <div className={deployment?"deployment-stage":"defense-stage"}><div ref={world} className={deployment?"deployment-world":"defense-world"}>{deployment&&<div className="deployment-shop"><StoreExterior/></div>}<div className={deployment?"deployment-yard":"defense-yard"}><div className="deployment-grid-wrap"><div ref={grid} className="defense-grid" aria-label="設備格位">{Array.from({length:deployment?slots:yardSlots(yardMaxLevel)},(_,i)=>{
@@ -136,7 +138,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  </div>
  {deployment&&<button type="button" className="deployment-finish" disabled={blocked} onClick={finish}>部署完成</button>}
  <p className={deployment?(!notice?"deployment-hidden":"deployment-notice"):undefined} aria-live="polite" data-testid="defense-notice">{notice}</p>
- {menu&&deployment&&<dialog ref={menuRef} className="defense-dialog deployment-dialog" aria-label={menu==="settings"?"部署設定":menu==="finish"?"部署完成":menu==="gate"?"升級大門":menu==="yard"?"擴建前院":"大門維修"} onCancel={e=>{e.preventDefault();setMenu(null);}}>{menu==="settings"?<><h2>設定</h2><p>第 {run.day} 日</p><p>持有 <Voucher amount={run.money}/></p><button className="action" onClick={onMenu}>返回主選單</button></>:menu==="finish"?<><h2>部署完成</h2><p>確定完成防禦部署？確認後將進入夜晚階段。</p><button type="button" className="action primary" onClick={()=>{setMenu(null);onAdvance?.();}}>確認完成</button></>:onConstruct&&<ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct} only={menu}/>}<button className="action" onClick={()=>setMenu(null)}>{menu==="finish"?"繼續部署":"關閉"}</button></dialog>}
+ {menu&&deployment&&<dialog ref={menuRef} className="defense-dialog deployment-dialog" aria-label={menu==="settings"?"部署設定":menu==="finish"?"部署完成":menu==="gate"?"升級大門":menu==="yard"?"擴建前院":"大門維修"} onCancel={e=>{e.preventDefault();setMenu(null);}}>{menu==="settings"?<><h2>設定</h2><AudioSettingsButton/><p>第 {run.day} 日</p><p>持有 <Voucher amount={run.money}/></p><button className="action" onClick={onMenu}>返回主選單</button></>:menu==="finish"?<><h2>部署完成</h2><p>確定完成防禦部署？確認後將進入夜晚階段。</p><button type="button" className="action primary" onClick={()=>{setMenu(null);onAdvance?.();}}>確認完成</button></>:onConstruct&&<ConstructionPanel run={run} notice={buildNotice} onConstruct={onConstruct} only={menu}/>}<button className="action" onClick={()=>setMenu(null)}>{menu==="finish"?"繼續部署":"關閉"}</button></dialog>}
  
  </section>;
 }
