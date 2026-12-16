@@ -149,6 +149,9 @@ async function pourWater(page:Page,reduced=false){
 async function fillCup(page:Page){await seasonCup(page);await pourWater(page);}
 async function makeCup(page:Page){await fillCup(page);await finishWithSticks(page);}
 test('pair order keeps workbench open after first cup and auto closes after second',async({page})=>{
+ // Two full animated preparations, checkout, dusk summary and next-day persistence.
+ // WebKit CI reached different late stages at the default 30s total budget.
+ test.setTimeout(60_000);
  const game=pairRun();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);
  await expect(page.getByTestId('order-dialogue')).toContainText('兩份');await button(page,'加工台 1').click();const bench=page.getByRole('dialog',{name:'加工台 1 熱水機'});
  await expect(bench.getByRole('button',{name:'關閉',exact:true})).toHaveCount(0);await makeCup(page);await expect(bench).toBeVisible();await expect(bench).toContainText('1/2');
