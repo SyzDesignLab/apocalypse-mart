@@ -23,11 +23,12 @@ async function nextDay(page:Page){
 test('independent upgrades preserve damage, capacity and stable grid levels',()=>{
  let run={...newGame(undefined,42).run,money:2000};
  run={...run,construction:{...constructionOf(run),gateHp:20}};
- run=build(run,{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
- run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(11);expect(run.construction?.gateHp).toBe(20);
+ expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
+ run=build({...run,phase:'morning'},{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(11);expect(run.construction?.gateHp).toBe(20);
  run=build(run,{kind:'upgrade',target:'gate'}).run;expect(run.construction?.gateHp).toBe(80);
  run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(12);expect(run.construction?.gateHp).toBe(80);
- run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
  expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:720+2*shelfPrice,repairs:0});expect(run.money).toBe(1280-2*shelfPrice);
  expect(build(run,{kind:'upgrade',target:'gate'}).run).toBe(run);
 });
@@ -44,7 +45,8 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
 });
 test('upgrade and repair ledger once, only repairs reduce operating profit',()=>{
  const initial=newGame(undefined,42).run;let run={...initial,construction:{...constructionOf(initial),gateHp:80}};
- run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
+ expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
  const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:10,cashChange:-160,profit:-10,closingCash:140});
  const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,gateHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
 });

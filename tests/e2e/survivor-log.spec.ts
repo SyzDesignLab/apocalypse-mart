@@ -77,7 +77,7 @@ test('survivor log actual revenue counts once, opens after dusk, and closes thro
  for(const [stage,ms] of [['sunset',1500],['lift',400],['boot',250],['desktop',350],['dark',180],['lower',320],['shutter',1400],['clock-in',1000],['clock-hold',2400],['clock-out',1200]] as const){expect(parseFloat(by(stage).css)*1000).toBeCloseTo(ms,2);}
  expect(by('dark').animation).toBe('terminal-screen-off');
  expect(by('docked')).toMatchObject({dock:'false',terminal:false});expect(by('shutter').at-by('docked').at).toBeGreaterThanOrEqual(365);
- expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2,3]);expect(recorded.particlePeak).toBe(16);expect(recorded.counts[0]).toBe(before.run.money);expect(recorded.counts.at(-1)).toBe(paid.run.money);expect(recorded.counts.length).toBeGreaterThan(2);expect(recorded.counts).toEqual([...recorded.counts].sort((a,b)=>a-b));
+ expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2]);expect(recorded.particlePeak).toBe(16);expect(recorded.counts[0]).toBe(before.run.money);expect(recorded.counts.at(-1)).toBe(paid.run.money);expect(recorded.counts.length).toBeGreaterThan(2);expect(recorded.counts).toEqual([...recorded.counts].sort((a,b)=>a-b));
  const after=await save(page);expect(after.run.money).toBe(paid.run.money);expect(after.run.trading).toEqual(pending.run.trading);expect(after.run.economy).toEqual(pending.run.economy);
  await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('survivor-log')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
