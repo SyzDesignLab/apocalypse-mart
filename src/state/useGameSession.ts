@@ -1,4 +1,5 @@
 import {actDefense,toggleDefensePause} from '../domain/defenseSession';
+import {finishDefense} from '../domain/battleResult';
 import type {DefenseAction} from '../domain/defense';
 import {build,type BuildAction} from '../domain/construction';
 import {buyHotWater,brew,sendPrepared,brewAndSend} from '../domain/processing';
@@ -88,6 +89,11 @@ export function useGameSession() {
     if(result.run===previous.save.run)return {ok:false,reason:result.reason};
     return commit({...previous.save,run:result.run})?{ok:true,reason:result.reason}:{ok:false,reason:'存檔失敗，未執行'};
   }
+  function testBreach(){
+    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.phase!=='night'||previous.save.run.defensePaused)return;
+    if(!window.confirm('模擬商店遭攻陷？將扣除三分之二的非負物資券作為店面修繕費。'))return;
+    const run=finishDefense(previous.save.run,'breached');if(run!==previous.save.run)commit({...previous.save,run});
+  }
   function pauseDefense(){
     const previous=current.current;if(previous.kind!=='valid')return;
     const run=toggleDefensePause(previous.save.run);
@@ -141,5 +147,5 @@ export function useGameSession() {
     commit({...previous.save,run:previous.save.run.phase==='day'&&next.phase==='dusk'?{...next,deploymentPending:true}:next});
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,testBreach,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

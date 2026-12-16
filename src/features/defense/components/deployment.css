@@ -8,14 +8,15 @@
 .deployment-top time{white-space:nowrap}.deployment-money{margin-left:auto;white-space:nowrap;font-weight:700}
 .deployment-gear{flex:none;width:27px;height:27px;border:1px solid #d8d0b2;border-radius:4px;background:#43564a;color:#f1e5cc;padding:3px;cursor:pointer}
 .deployment-gear svg{display:block;width:100%;height:100%}
-.deployment-hp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.deployment-hp{flex:none;display:grid;grid-template-columns:1fr;gap:4px}
 .deployment-hp-track{position:relative;isolation:isolate;overflow:hidden;border:2px solid #43564a;background:#43564a;border-radius:3px;text-align:center;font-size:clamp(9px,2.5vw,11px);font-weight:600;line-height:15px;color:#fff8df}
 .deployment-hp-fill{position:absolute;z-index:-1;inset:0 auto 0 0;background:#90ab80}.deployment-hp-track:last-child .deployment-hp-fill{background:#b69c6b}
 .deployment-stage{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:2px}
 .deployment-stage::-webkit-scrollbar{display:none}
 .deployment-shop{flex:none;width:100%;height:min(13dvh,100px);position:relative;background:radial-gradient(circle at 89% 20%,#e9d0a3 0 7%,transparent 7.5%)}
 .deployment-shop svg{display:block;width:100%;height:100%}
-.deployment-yard{flex:none;width:min(100%,max(144px,calc((var(--deployment-height) - 260px)*.72 + 12px)));min-width:0;margin:0 auto;position:relative;padding:2px 3px 0;border-left:3px solid #677860;border-right:3px solid #677860;background:#a9a78e;box-shadow:inset 0 0 0 1px #7e876f}
+.deployment-stage{--yard-width:min(100%,max(144px,calc((var(--deployment-height) - 260px)*.72 + 12px)))}
+.deployment-yard{flex:none;width:var(--yard-width);min-width:0;margin:0 auto;position:relative;padding:2px 3px 0;border-left:3px solid #677860;border-right:3px solid #677860;background:#a9a78e;box-shadow:inset 0 0 0 1px #7e876f}
 .deployment-grid-wrap{position:relative;isolation:isolate;overflow:hidden}
 .deployment-scene .defense-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
 .deployment-scene .defense-cell{min-height:0;min-width:0;max-width:100%;height:auto;aspect-ratio:1;position:relative;display:flex;justify-content:center;gap:0;padding:1px;background:#bcb9a2;border:1px solid #838c76;border-radius:1px;overflow:hidden;box-sizing:border-box;align-self:start}
@@ -25,7 +26,7 @@
 .defense-grid-icon svg,.defense-option-icon svg{display:block;width:100%;height:100%}
 .deployment-scene .defense-cell small{font-size:clamp(7px,1.7vw,10px);line-height:1.05}
 .deployment-range{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.deployment-gate{margin:0 -3px;height:clamp(18px,5vw,27px);background:#9a8b70}
+.deployment-gate{position:relative;margin:0 -3px;height:clamp(26px,7vw,38px);background:#9a8b70}
 .deployment-gate svg{display:block;width:100%;height:100%}
 .deployment-threat{flex:none;padding:3px 4px;background:#526854;color:#eee7d4;border-radius:3px;text-align:center;font-size:.72rem}
 .deployment-scene .defense-palette{flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0;padding:3px;background:#43564a;border-radius:4px}
@@ -59,3 +60,13 @@
 .dusk-deployment-preview:has(.deployment-scene){position:fixed;inset:0;max-width:480px;margin:auto}
 .deployment-scene .deployment-notice{position:absolute;z-index:4;left:14px;right:14px;top:54px;margin:0;padding:4px;background:#40543de8;color:#eee7d4;border-radius:4px;font-size:.78rem;text-align:center;pointer-events:none}
 @media(min-width:600px){.deployment-scene{--deployment-height:min(850px,calc(100dvh - 40px))}.dusk-deployment-preview:has(.deployment-scene){width:min(480px,calc((100dvh - 40px)*9/16));height:min(850px,calc(100dvh - 40px));}}
+
+/* Door hit area is the physical central gate, not the health meter. */
+.deployment-gate-repair{position:absolute;top:0;bottom:0;left:31%;width:38%;border:0;background:transparent;cursor:pointer;padding:0}
+.deployment-gate-repair:focus-visible{outline:2px solid #efe0ad;outline-offset:-2px}
+.deployment-street{width:var(--yard-width);min-height:clamp(68px,24vw,138px);flex:1 0 auto;position:relative;overflow:hidden;background:linear-gradient(#8d9281,#777f72);margin-top:-2px}
+.deployment-street svg{position:absolute;inset:0;width:100%;height:100%}
+.deployment-level{font-size:.65rem;line-height:1;color:#d9e0c8}
+.deployment-scene .deployment-hp-track{line-height:18px}
+
+.battle-result-panel{display:grid;gap:8px}.battle-result-panel h2{background:#805d4f;color:#f3e4ce;text-align:center;border-radius:5px;padding:9px}.battle-result-art svg{display:block;width:100%;max-height:110px}.battle-recovered{background:#d1d9be;color:#40543d;border-radius:5px;padding:8px}.battle-recovered progress{width:100%}
