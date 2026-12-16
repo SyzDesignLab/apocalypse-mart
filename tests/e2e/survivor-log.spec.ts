@@ -27,7 +27,7 @@ async function detailsFill(page:Page,large=false){
  const result=await page.getByTestId('survivor-log').evaluate(root=>{
   const rect=(selector:string)=>root.querySelector(selector)!.getBoundingClientRect();
   const body=rect('.survivor-body'),reminder=rect('.survivor-reminder'),toggle=rect('.survivor-details-toggle'),details=rect('.survivor-details'),confirm=rect('.survivor-confirm'),screen=root.getBoundingClientRect();
-  return {blank:body.bottom-reminder.bottom,gapAbove:toggle.top-body.bottom,gapBefore:details.top-toggle.bottom,gapAfter:confirm.top-details.bottom,footer:screen.bottom-confirm.bottom,height:details.height};
+  const scale=Number(document.documentElement.style.getPropertyValue('--game-scale'))||1;return {blank:(body.bottom-reminder.bottom)/scale,gapAbove:(toggle.top-body.bottom)/scale,gapBefore:(details.top-toggle.bottom)/scale,gapAfter:(confirm.top-details.bottom)/scale,footer:(screen.bottom-confirm.bottom)/scale,height:details.height/scale};
  });
  // On a small screen the summary may scroll; it may not reserve blank space.
  expect(result.blank).toBeLessThanOrEqual(9);

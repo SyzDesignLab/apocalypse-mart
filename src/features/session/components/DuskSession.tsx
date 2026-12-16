@@ -1,3 +1,5 @@
+import {gameAudio} from '../../../services/audio/gameAudio';
+import {dockGeometry} from '../../../components/layout/gameViewport';
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type KeyboardEvent,type ReactNode} from 'react';
 import type {SessionProps} from './SessionScreen';
 import {GameHeader} from '../../../components/layout/GameHeader';
@@ -32,11 +34,11 @@ export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplet
  useLayoutEffect(()=>{
   if(!lifted||!frame.current||!store.current)return;
   const target=frame.current,dock=store.current.querySelector<HTMLElement>('[data-terminal-dock]');if(!dock)return;
-  const place=()=>{const d=dock.getBoundingClientRect(),w=target.offsetWidth,h=target.offsetHeight;if(!w||!h)return;target.style.setProperty('--dock-x',d.left+d.width/2-window.innerWidth/2+'px');target.style.setProperty('--dock-y',d.top+d.height/2-window.innerHeight/2+'px');target.style.setProperty('--dock-sx',String(d.width/w));target.style.setProperty('--dock-sy',String(d.height/h));};
+  const place=()=>{const d=dockGeometry(dock,target);if(!Number.isFinite(d.sx)||!Number.isFinite(d.sy))return;target.style.setProperty('--dock-x',d.x+'px');target.style.setProperty('--dock-y',d.y+'px');target.style.setProperty('--dock-sx',String(d.sx));target.style.setProperty('--dock-sy',String(d.sy));};
   place();window.addEventListener('resize',place);return()=>window.removeEventListener('resize',place);
  },[lifted,view]);
  useEffect(()=>{
-  if(view==='summary')return;
+  if(view==='summary')return;if(view==='shutter')gameAudio.cue('shutter');if(view==='boot'||view==='dark')gameAudio.cue('terminal');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const id=window.setTimeout(()=>{if(view==='clock-out'){complete.current();return;}const n=next[view];if(n)setStage(n);},reduced?0:duration[view]);
   return()=>window.clearTimeout(id);

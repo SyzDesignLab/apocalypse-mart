@@ -1,19 +1,19 @@
-import {useEffect,useRef} from 'react';
-import {canChooseEnhancement,defenseStats,type DefenseAction,type DefenseUnit} from '../../../domain/defense';
+import {useState} from 'react';
+import {canChooseEnhancement,defenseStats,enhancementInterval,type DefenseAction,type DefenseUnit} from '../../../domain/defense';
 import {defenseCatalog,defenseSpec} from '../../../data/defense';
+import {EquipmentArt} from './DeploymentArt';
+import {ExtraStats,rangeLabel,roles} from './DeploymentDetails';
 export function EquipmentDialog({unit,mode,onClose,onAction}:{unit:DefenseUnit;mode:'remove'|'enhance';onClose:()=>void;onAction:(a:DefenseAction)=>boolean}){
- const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const d=ref.current;if(!d)return;d.showModal();return()=>{if(d.open)d.close();};},[]);
+ const [selling,setSelling]=useState(false);
  const spec=defenseSpec(unit.type),stats=defenseStats(unit,defenseCatalog),choice=canChooseEnhancement(unit);
- return <dialog ref={ref} className="defense-dialog" aria-label={mode==='remove'?'移除設備':'選擇特殊強化'} onCancel={e=>{e.preventDefault();onClose();}}>
- <h3>{mode==='remove'?'移除設備':'選擇特殊強化'}</h3>
- <p>{spec?.name} Lv.{unit.level}｜耐久 {unit.hp} / {spec?.maxHp[unit.level-1]}</p>
- {stats&&<div className="defense-stats" aria-label="原型屬性"><span>傷害 {stats.damage}</span><span>射程 {stats.range} 格</span><span>攻擊間隔 {stats.intervalMs} ms</span><span>減傷 {stats.resistancePercent}%</span><span>緩速 {stats.slowPercent}%</span></div>}
+ const next=choice?unit.level:(Math.floor(unit.level/enhancementInterval)+1)*enhancementInterval;
+ const refund=Math.floor(unit.paidCost/2);
+ return <section role="dialog" aria-label={mode==='enhance'?'選擇特殊強化':'設備詳情'} data-testid="equipment-info" className="equipment-info" onKeyDown={e=>{if(e.key==='Escape'){if(selling)setSelling(false);else onClose();}}}>
+ <header><span className="equipment-info-art"><EquipmentArt type={unit.type}/></span><div><strong>{spec?.name} Lv.{unit.level}</strong><small>{roles[unit.type]?.role??'舊式設備'}</small></div><button type="button" aria-label="關閉設備詳情" onClick={onClose}>×</button></header>
+ {stats&&<div className="equipment-info-stats" aria-label="設備屬性"><span>傷害 <strong>{stats.damage}</strong></span><span>射程 <strong>{rangeLabel(stats)}</strong></span><span>攻擊間隔 <strong>{stats.intervalMs/1000} 秒</strong></span><span>下次特殊強化 <strong>{next>(spec?.maxHp.length??0)?'已達上限':'Lv.'+next}</strong></span><span>耐久 <strong>{unit.hp} / {spec?.maxHp[unit.level-1]}</strong></span>{stats.resistancePercent>0&&<span>減傷 {stats.resistancePercent}%</span>}<ExtraStats stats={stats}/></div>}
  {unit.enhancement&&<p data-testid="defense-enhancement">目前強化：{spec?.enhancements.find(e=>e.id===unit.enhancement)?.name}</p>}
- {choice&&<div className="defense-enhancements"><h4>每五級可免費選擇一項</h4><p className="small muted">原型規則：新選擇取代舊方向，不修復耐久。</p>
- {spec?.enhancements.map(e=><button type="button" className="action" key={e.id} onClick={()=>onAction({kind:'enhance',slot:unit.slot,enhancement:e.id})}>{e.name}｜{e.description}</button>)}
- </div>}
- {mode==='remove'&&<><p>確定要移除當前設備嗎？將返還 物資券 {Math.floor(unit.paidCost/2)}。</p><button type="button" className="action defense-remove" onClick={()=>onAction({kind:'sell',slot:unit.slot})}>確認移除</button></>}
- <button type="button" className="action" autoFocus onClick={onClose}>{mode==='remove'?'取消':'稍後選擇'}</button>
- </dialog>;
+ {choice&&<div className="defense-enhancements"><h4>每五級可免費選擇一項</h4><p>新選擇取代舊方向，不修復耐久。</p>{spec?.enhancements.map(e=><button type="button" className="action" key={e.id} onClick={()=>onAction({kind:'enhance',slot:unit.slot,enhancement:e.id})}>{e.name}｜{e.description}</button>)}</div>}
+ {mode==='remove'&&(selling?<div className="equipment-sale-confirm"><p>確定出售設備？將返還 {refund} 物資券。</p><button type="button" className="action" onClick={()=>onAction({kind:'sell',slot:unit.slot})}>確認移除</button><button type="button" className="action" onClick={()=>setSelling(false)}>取消出售</button></div>:<button type="button" className="equipment-sell" onClick={()=>setSelling(true)}>出售設備・{refund} 物資券</button>)}
+ {mode==='enhance'&&<button type="button" className="action" onClick={onClose}>稍後選擇</button>}
+ </section>;
 }

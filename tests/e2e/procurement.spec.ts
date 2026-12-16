@@ -71,7 +71,7 @@ test('v1 migration preserves old run and permanent; writes v7 before entering', 
   await page.goto('/'); const legacy={version:1,permanent:{encyclopedia:[],blueprints:['old'],story:[],unlocks:[]},run:{day:3,phase:'day',money:155,finished:false}};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
   await page.reload(); expect(await save(page)).toEqual(legacy); await page.getByRole('button',{name:'繼續遊戲'}).click();
-  const upgraded=await save(page); expect(upgraded.version).toBe(11); expect(upgraded.permanent).toEqual(legacy.permanent);
+  const upgraded=await save(page); expect(upgraded.version).toBe(12); expect(upgraded.permanent).toEqual(legacy.permanent);
   expect(upgraded.run).toMatchObject({...legacy.run,inventory:{level:1,items:[]}}); expect(upgraded.run.supplier.day).toBe(3);
   await resume(page); expect(await save(page)).toEqual(upgraded);
 });
@@ -197,8 +197,8 @@ test('red floating warning anchors at mouse click, fades and disappears without 
  await buy(page,'瓶裝水').click();await openCart(page);const button=page.getByRole('button',{name:'確認訂購',exact:true});await button.scrollIntoViewIfNeeded();const rect=await button.boundingBox();expect(rect).not.toBeNull();
  const x=rect!.x+rect!.width/2,y=rect!.y+rect!.height/2;await page.mouse.click(x,y);
  const warning=page.getByTestId('floating-warning').filter({hasText:'物資券不足'}).last();await expect(warning).toBeVisible();await expect(warning).toHaveCSS('color','rgb(255, 87, 87)');
- const anchor=await warning.evaluate(el=>({x:parseFloat((el as HTMLElement).style.left),y:parseFloat((el as HTMLElement).style.top)}));
- expect(Math.abs(anchor.x-Math.max(64,Math.min(326,x)))).toBeLessThan(2);expect(Math.abs(anchor.y-Math.max(54,y))).toBeLessThan(2);
+ const anchor=await warning.evaluate(el=>{const r=el.parentElement!.getBoundingClientRect(),s=Number(document.documentElement.style.getPropertyValue('--game-scale'))||1;return {x:parseFloat((el as HTMLElement).style.left),y:parseFloat((el as HTMLElement).style.top),left:r.left,top:r.top,width:r.width/s,scale:s};});
+ expect(Math.abs(anchor.x-Math.max(64,Math.min(anchor.width-64,(x-anchor.left)/anchor.scale)))).toBeLessThan(2);expect(Math.abs(anchor.y-Math.max(24,(y-anchor.top)/anchor.scale))).toBeLessThan(2);
  await expect(warning).toHaveCount(0,{timeout:3000});
 });
 

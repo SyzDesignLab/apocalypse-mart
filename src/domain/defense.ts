@@ -1,7 +1,7 @@
-import {yardSlots} from '../config/construction';
+import {yardSlots,yardMaxLevel} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
-export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number};
+export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number;globalRange?:boolean;targetMode?:'single'|'area'|'small-area';blastRadius?:number;attackSlowPercent?:number;controlDurationMs?:number};
 export type DefenseEnhancement={id:string;name:string;description:string;bonus:Partial<DefenseStats>};
 export type DefenseSpec={type:string;price:number;retired?:boolean;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
 export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number;enhancement?:string;enhancementLevel?:number};
@@ -18,14 +18,14 @@ export const isEnhancementLevel=(level:number)=>level>=enhancementInterval&&leve
 export const canChooseEnhancement=(unit:DefenseUnit)=>unit.hp>0&&isEnhancementLevel(unit.level)&&unit.enhancementLevel!==unit.level;
 export const emptyDefense=():DefenseBoard=>({units:[],purchased:0,sold:0});
 const int=(n:number,min=0)=>Number.isSafeInteger(n)&&n>=min;
-const slotValid=(n:number,l:number)=>int(n,1)&&int(l,1)&&l<=3&&n<=yardSlots(l);
+const slotValid=(n:number,l:number)=>int(n,1)&&int(l,1)&&l<=yardMaxLevel&&n<=yardSlots(l);
 function specFor(catalog:readonly DefenseSpec[],type:string):DefenseSpec|undefined{
  const matches=catalog.filter(s=>s.type===type);
  const s=matches[0];
  return matches.length===1&&s&&s.type.length>0&&int(s.price,1)&&s.maxHp.length>0&&s.maxHp.every(n=>int(n,1))?s:undefined;
 }
 export function validDefenseBoard(board:DefenseBoard,l:number,catalog:readonly DefenseSpec[]):boolean{
- if(!int(l,1)||l>3||!int(board.purchased)||!int(board.sold))return false;
+ if(!int(l,1)||l>yardMaxLevel||!int(board.purchased)||!int(board.sold))return false;
  const slots=new Set<number>();
  for(const u of board.units){
   const s=specFor(catalog,u.type),max=s?.maxHp[u.level-1];
@@ -41,7 +41,7 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  const s=specFor(catalog,unit.type),base=s?.stats?.[unit.level-1];
  if(!base)return undefined;
  const b=s?.enhancements?.find(e=>e.id===unit.enhancement)?.bonus;
- return {damage:base.damage+(b?.damage??0),range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(100,base.slowPercent+(b?.slowPercent??0))};
+ return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(100,base.slowPercent+(b?.slowPercent??0))};
 }
 export function defenseTransaction(state:DefenseContext,action:DefenseAction,catalog:readonly DefenseSpec[]):DefenseResult{
  const reject=(reason:string):DefenseResult=>({state,reason});

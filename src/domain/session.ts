@@ -9,7 +9,8 @@ import type {Construction} from './construction';
 import type {ProcessingState} from './processing';
 import type {BagStock} from './bags';
 import type {DefenseBoard} from './defense';
-export const SAVE_VERSION = 11;
+import type {BattleResult} from './battleResult';
+export const SAVE_VERSION = 12;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
 export type LegacyRun = { day:number;phase:Phase;money:number;finished:boolean };
@@ -19,7 +20,7 @@ export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
 export type RunV7 = RunV6 & {economy:Economy};
 export type RunV8 = RunV7 & {market?:MarketState};
-export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true;radioPending?:true;bagStock?:BagStock;deploymentPending?:true};
+export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true;radioPending?:true;bagStock?:BagStock;deploymentPending?:true;battleResult?:BattleResult};
 // Legacy runs keep their current day exactly; markets start at the next fresh day.
 export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
 function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false,randomFrom=firstDay,previewFrom=firstDay){
@@ -46,6 +47,7 @@ export function advanceRun(run:Run):Run {
   if(run.deploymentPending){const {deploymentPending:_pending,...rest}=run;return rest;}
   if(run.phase==='day')return closeTrading(run);
   if(run.phase==='midnight'){
+    if(run.battleResult?.pending){const {pending:_pending,...battleResult}=run.battleResult;return {...run,battleResult};}
     const economy=settleDay(run);
     if(!economy)return run;
     const cleared=run.processing?{processing:{...run.processing,preparedCost:0,...(run.processing.preparedCosts?{preparedCosts:[]}:{})}}:{};
@@ -55,7 +57,8 @@ export function advanceRun(run:Run):Run {
     if(economy.outcome)return {...run,...cleared,economy,finished:true};
     const day=run.day+1;
     if(!Number.isSafeInteger(day))return run;
-    return {...run,...cleared,...construction,...defense,...bags,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing,!!run.market?.skipDaySeven,run.market?.randomFrom??day,run.market?.previewFrom??day)};
+    const {battleResult:_battleResult,...rest}=run;
+    return {...rest,...cleared,...construction,...defense,...bags,economy,day,phase:'morning',purchaseCart:[],...marketDay(run.seed,day,run.market?.firstDay??day,!!run.processing,!!run.market?.skipDaySeven,run.market?.randomFrom??day,run.market?.previewFrom??day)};
   }
   const next=PHASES[PHASES.indexOf(run.phase)+1];
   if(!next)throw new Error('Invalid phase');

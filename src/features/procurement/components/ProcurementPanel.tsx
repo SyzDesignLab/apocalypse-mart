@@ -1,3 +1,4 @@
+import {AudioSettingsButton} from '../../../components/layout/AudioSettings';
 import {useState,useRef,useEffect,type PointerEvent} from 'react';
 import {categories,products,type Category} from '../../../data/products';
 import {inventoryCapacity} from '../../../domain/inventory';
@@ -32,7 +33,7 @@ export function ProcurementPanel({run,notice,onBuy,onConfirmPurchase,onAdvance,o
  const edit=(id:string,delta:number,e:React.MouseEvent<HTMLButtonElement>)=>floating.show(e,onBuy(id,delta));
  function scrollStart(e:PointerEvent<HTMLDivElement>){if(e.pointerType!=='mouse')return;scroll.current={y:e.clientY,top:e.currentTarget.scrollTop,moved:false};}
  function scrollMove(e:PointerEvent<HTMLDivElement>){const s=scroll.current;if(!s||!e.buttons)return;if(Math.abs(e.clientY-s.y)>5){s.moved=true;e.currentTarget.scrollTop=s.top+s.y-e.clientY;}}
- if(settings)return <section className="panel morning-settings" data-testid="morning-settings" aria-label="採購設定"><header><h2>設定</h2><button className="action" onClick={()=>setSettings(false)}>返回採購</button></header><p className="small muted">目前尚無其他設定。</p></section>;
+ if(settings)return <section className="panel morning-settings" data-testid="morning-settings" aria-label="採購設定"><header><h2>設定</h2><button className="action" onClick={()=>setSettings(false)}>返回採購</button></header><AudioSettingsButton/></section>;
  return <section className="panel procurement-panel terminal" aria-label="清晨採購">
  <header className="terminal-title"><div><small>擴點訂購系統</small><h2>LAST MART</h2></div><div className="shop-tools"><MarketButton run={run}/><button className="action gear-button" aria-label="設定" onClick={()=>setSettings(true)}>⚙</button></div><p><span>第 {run.day} 日</span>・供應商已連線</p></header>
  <div className="terminal-status"><span>持有 <span data-testid="money"><Voucher amount={run.money}/></span></span><div className="terminal-reminders" data-testid="defense-reminders" aria-label="LAST MART 提醒" tabIndex={0}><div className="reminder-track" data-testid="reminder-track">{reminders.map((message,i)=><span key={i} data-testid="reminder-message">{message}</span>)}</div></div><span data-testid="reserved-capacity">貨架<span className="voucher-sr">預留種類 </span>{reservedKinds(run).size} / {reservedCapacity(run)}</span></div>

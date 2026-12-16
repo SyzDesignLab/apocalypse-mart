@@ -39,7 +39,7 @@ test('receipt voucher safety margin and native scroll on short mobile viewport',
  await receipt.locator('.receipt-paper').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
  expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
  const footer=(await button(page,'繼續購物').boundingBox())!;
- expect(await list.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('.voucher-amount')].every(v=>r.right-v.getBoundingClientRect().right>=10);})).toBe(true);
+ expect(await list.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('.voucher-amount')].every(v=>(r.right-v.getBoundingClientRect().right)/(Number(document.documentElement.style.getPropertyValue('--game-scale'))||1)>=10);})).toBe(true);
  const before=await saved(page);await list.evaluate(el=>{el.scrollTop=el.scrollHeight;});expect(await list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  const end=(await button(page,'繼續購物').boundingBox())!;expect(Math.abs(end.y-footer.y)).toBeLessThan(2);expect(await saved(page)).toEqual(before);
  await button(page,'繼續購物').click();

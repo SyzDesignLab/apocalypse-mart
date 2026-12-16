@@ -1,3 +1,4 @@
+import {gameScale,gameRoot,localPoint} from '../../../components/layout/gameViewport';
 import {Voucher} from '../../../components/layout/Voucher';
 import {useEffect,useRef,useState,type PointerEvent,type MouseEvent} from 'react';
 import {createPortal} from 'react-dom';
@@ -31,7 +32,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   if(queue.length===2){timers.push(window.setTimeout(()=>setIncomePulse(null),1150),window.setTimeout(()=>setIncomePulse(queue[1]!),1220));}
   timers.push(window.setTimeout(()=>setIncomePulse(null),queue.length===2?2370:1150));
   return()=>timers.forEach(t=>clearTimeout(t));},[receipt]);
- useEffect(()=>{if(!bagOpen)return;function outside(e:globalThis.PointerEvent){if(e.target instanceof Element&&!e.target.closest('.bag-anchor'))setBagOpen(false);}function place(){const popup=bagPopup.current;if(!popup)return;popup.style.transform='';const r=popup.getBoundingClientRect();if(r.right>window.innerWidth-5)popup.style.transform='translateX(-'+(r.right-window.innerWidth+5)+'px)';}place();window.addEventListener('resize',place);document.addEventListener('pointerdown',outside);return()=>{window.removeEventListener('resize',place);document.removeEventListener('pointerdown',outside);};},[bagOpen]);
+ useEffect(()=>{if(!bagOpen)return;function outside(e:globalThis.PointerEvent){if(e.target instanceof Element&&!e.target.closest('.bag-anchor'))setBagOpen(false);}function place(){const popup=bagPopup.current;if(!popup)return;popup.style.transform='';const r=popup.getBoundingClientRect();const right=gameRoot().getBoundingClientRect().right;if(r.right>right-5*gameScale())popup.style.transform='translateX(-'+((r.right-right)/gameScale()+5)+'px)';}place();window.addEventListener('resize',place);document.addEventListener('pointerdown',outside);return()=>{window.removeEventListener('resize',place);document.removeEventListener('pointerdown',outside);};},[bagOpen]);
  const acknowledge=useRef(onAcknowledge);acknowledge.current=onAcknowledge;
  useEffect(()=>{if(!pending){setLeaving(false);return;}const start=window.setTimeout(()=>setLeaving(true),receipt?.tip&&receipt.processingFee?2420:1200);return()=>clearTimeout(start);},[pending,trading.index,receipt]);
  // Give the outgoing animation its own interval after React has rendered it, even on a busy device.
@@ -54,13 +55,13 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  function scan(id:string,add:boolean,index?:number){if(pending||accepted)return;onScan(id,add,index);}
  function down(e:PointerEvent<HTMLButtonElement>,id:string,source:Drag['source'],index?:number){
   suppress.current=false;if(pending||!e.isPrimary||e.button!==0)return;
-  const items=source==='counter'?Array.from(document.querySelectorAll<HTMLElement>('.scan-zone [data-counter-index]')).flatMap(el=>{const i=Number(el.dataset.counterIndex),r=el.getBoundingClientRect(),id=trading.cart[i];return id?[{id,index:i,left:r.left-e.clientX,top:r.top-e.clientY,width:r.width,height:r.height}]:[];}):[];
+  const items=source==='counter'?Array.from(document.querySelectorAll<HTMLElement>('.scan-zone [data-counter-index]')).flatMap(el=>{const i=Number(el.dataset.counterIndex),r=el.getBoundingClientRect(),id=trading.cart[i];return id?[{id,index:i,left:(r.left-e.clientX)/gameScale(),top:(r.top-e.clientY)/gameScale(),width:r.width/gameScale(),height:r.height/gameScale()}]:[];}):[];
   drag.current={pointerId:e.pointerId,id,source,index,x:e.clientX,y:e.clientY,moved:false,items};
   e.currentTarget.setPointerCapture(e.pointerId);
  }
  function move(e:PointerEvent<HTMLButtonElement>){
   const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;
-  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8)d.moved=true;
+  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8*gameScale())d.moved=true;
   if(!d.moved||d.source==='shelf')return;
   const target=document.elementFromPoint(e.clientX,e.clientY);
   const packing=bag&&d.id!==paperBagId&&!!target?.closest('[data-testid="scan-drop"]');
@@ -70,7 +71,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  function click(e:MouseEvent<HTMLButtonElement>,action:()=>void){if(suppress.current&&e.detail!==0){suppress.current=false;return;}action();}
  function up(e:PointerEvent<HTMLButtonElement>){
   const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;
-  const moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8;drag.current=null;setGhost(null);suppress.current=moved;
+  const moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=8*gameScale();drag.current=null;setGhost(null);suppress.current=moved;
   if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
   if(!moved)return;
   const target=document.elementFromPoint(e.clientX,e.clientY);
@@ -109,6 +110,6 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
     </button>;
   })}{Array.from({length:emptySlots},(_,i)=><div className="shelf-item shelf-vacant empty" data-testid="vacant-shelf" aria-label="空貨架" key={'vacant-'+i}><span className="shelf-icons"><span className="empty-slot">空貨架</span></span></div>)}</div>
   <div className="stock-footer"><span>{category==='全部'?'全部貨架':category+'貨架'}｜剩餘庫存 {run.inventory.items.reduce((n,i)=>n+i.quantity,0)-trading.cart.filter(id=>id!=='hot-noodles'&&id!==paperBagId).length} 件</span><span data-testid="warehouse-capacity">{run.inventory.items.length} / {inventoryCapacity(run.inventory)} 種</span></div>
-  {ghost&&createPortal(<div className="checkout-ghost" data-testid="checkout-ghost" aria-hidden="true" style={{left:ghost.x,top:ghost.y}}>{ghost.items.map(item=><span key={item.index} style={{position:'absolute',left:item.left,top:item.top,width:item.width,height:item.height}}><ProductIcon id={item.id}/><small>{checkoutName(item.id)}</small></span>)}</div>,document.body)}
+  {ghost&&createPortal(<div className="checkout-ghost" data-testid="checkout-ghost" aria-hidden="true" style={{left:localPoint(ghost.x,ghost.y).x,top:localPoint(ghost.x,ghost.y).y}}>{ghost.items.map(item=><span key={item.index} style={{position:'absolute',left:item.left,top:item.top,width:item.width,height:item.height}}><ProductIcon id={item.id}/><small>{checkoutName(item.id)}</small></span>)}</div>,gameRoot())}
  </section>;
 }

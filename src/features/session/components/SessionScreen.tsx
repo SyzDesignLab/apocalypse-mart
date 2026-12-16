@@ -2,6 +2,7 @@ import {useRef,useState} from 'react';
 import type {StoreLayoutSnapshot} from './storeLayout';
 import {DuskSession} from './DuskSession';
 import {DefensePanel} from '../../defense/components/DefensePanel';
+import {BattleResultPanel} from '../../defense/components/BattleResultPanel';
 import type {DefenseAction} from '../../../domain/defense';
 import {ConstructionPanel} from '../../store/components/ConstructionPanel';
 import type {BuildAction} from '../../../domain/construction';
@@ -23,7 +24,7 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '尚未實作塔防；本按鈕只模擬階段結束，不代表戰鬥勝利。', action: '測試：結束夜晚' },
   midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '開啟新的一天' },
 };
-export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void };
+export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void;onTestBreach:()=>void };
 export function SessionScreen(props:SessionProps) {
   const {run,onAdvance,onMenu,buildNotice,onConstruct,onDefense,onPauseDefense}=props;
   const [duskHandoff,setDuskHandoff]=useState(false);
@@ -31,7 +32,8 @@ export function SessionScreen(props:SessionProps) {
   const copy = phaseCopy[run.phase];
   if(run.radioPending)return <MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
   if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props} onCaptureLayout={layout=>{lastStoreLayout.current={day:run.day,layout};}}/>;
-  if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>戰鬥系統尚未接入；本次僅進行每日結算。</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
+  if(run.phase==='midnight'&&!run.finished&&run.battleResult?.pending)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><BattleResultPanel run={run} onContinue={onAdvance}/><button className="action" onClick={onMenu}>返回主選單</button></>;
+  if(run.phase==='midnight'&&!run.finished)return <><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/><section className="panel"><h2>夜間戰鬥總結</h2><p>{run.battleResult?run.battleResult.outcome==='breached'?'防禦失敗，修繕費已扣除。':'防禦成功。':'戰鬥系統尚未接入；本次僅進行每日結算。'}</p><DebtStatus run={run}/></section><EconomyPanel run={run}/><button className="action primary" onClick={onAdvance}>開啟新的一天</button><button className="action" onClick={onMenu}>返回主選單</button></>;
   const legacyDeployment = <>
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     
@@ -46,6 +48,7 @@ export function SessionScreen(props:SessionProps) {
       <h2>{run.finished ? run.economy.outcome==='bankrupt'?'經營失敗｜破產':run.economy.outcome==='legacyComplete'?'七日流程測試結束':'七日財務條件達標' : copy.title}</h2>
       <p>{run.finished ? run.economy.outcome==='bankrupt'?'當局已結束。'+(run.legacyTerminal?'此為舊版破產紀錄，不重新判定。':'連續七日結算負債。')+'可返回主選單重新開始，永久資料保留。':run.economy.outcome==='legacyComplete'?'舊版流程已結束，未追溯判定勝負。':'已完成財務條件測試；戰鬥尚未實作，並非正式章節通關。' : copy.description}</p>
       {!run.finished && run.phase!=='morning' && <button className="action primary" disabled={!!run.defensePaused} onClick={onAdvance}>{copy.action}</button>}
+      {run.phase==='night'&&!run.finished&&<button className="action" disabled={!!run.defensePaused} onClick={props.onTestBreach}>測試：模擬商店遭攻陷</button>}
       {run.phase!=='morning'&&<button className="action" onClick={onMenu}>返回主選單</button>}
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>

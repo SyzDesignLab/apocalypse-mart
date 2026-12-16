@@ -2,6 +2,7 @@ import type {BagStock} from './bags';
 import {processingConfig as c} from '../data/processing';
 import type {DefenseBoard} from './defense';
 import type {Construction} from './construction';
+import type {BattleResult} from './battleResult';
 import type {ProcessingState} from './processing';
 import {gameConfig} from '../config/game';
 import type {MarketState} from './market';
@@ -9,11 +10,11 @@ import {generateSupplier,type PurchasingRun} from './procurement';
 import {totals,budgetDiscount,processingFees,type TradingDay} from './checkout';
 export type DailyStatement={
  day:number;openingCash:number;procurement:number;sales:number;tips:number;cost:number;penalty:number;discount:number;
- cashChange:number;profit:number;closingCash:number;debtDays:number;equipment?:number;waste?:number;construction?:number;repairs?:number;defensePurchased?:number;defenseSold?:number;bagPurchased?:number;processingFees?:number;
+ cashChange:number;profit:number;closingCash:number;debtDays:number;equipment?:number;waste?:number;construction?:number;repairs?:number;defensePurchased?:number;defenseSold?:number;bagPurchased?:number;processingFees?:number;storeRestoration?:number;defenseResult?:0|1;
 };
 export type FinancialOutcome='bankrupt'|'financialComplete'|'legacyComplete';
 export type Economy={firstDay:number;legacyHistory:boolean;history:DailyStatement[];outcome:FinancialOutcome|null};
-type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy;market?:MarketState;processing?:ProcessingState;construction?:Construction;defense?:DefenseBoard;bagStock?:BagStock};
+type FinanceRun=PurchasingRun&{seed:number;trading:TradingDay;economy:Economy;market?:MarketState;processing?:ProcessingState;construction?:Construction;defense?:DefenseBoard;bagStock?:BagStock;battleResult?:BattleResult};
 export function initialEconomy(day:number,legacyHistory=false,finished=false):Economy{
  return {firstDay:day,legacyHistory,history:[],outcome:finished?'legacyComplete':null};
 }
@@ -30,8 +31,9 @@ export function dailyStatement(run:FinanceRun):DailyStatement{
  const construction=run.construction?.upgrades??0,repairs=run.construction?.repairs??0;
  const defensePurchased=run.defense?.purchased??0,defenseSold=run.defense?.sold??0;
  const bagPurchased=run.bagStock?.purchased??0;
- const cashChange=t.revenue-procurement-t.penalty-equipment-construction-repairs-defensePurchased+defenseSold-bagPurchased;
- return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,...(fees?{processingFees:fees}:{}),cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty-waste-repairs,...(bagPurchased?{bagPurchased}:{}),...(defensePurchased?{defensePurchased}:{}),...(defenseSold?{defenseSold}:{}),...(construction?{construction}:{}),...(repairs?{repairs}:{}),...(equipment?{equipment}:{}),...(waste?{waste}:{}),closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
+ const storeRestoration=run.battleResult?.repairCost??0;
+ const cashChange=t.revenue-procurement-t.penalty-equipment-construction-repairs-defensePurchased+defenseSold-bagPurchased-storeRestoration;
+ return {day:run.day,openingCash:run.money-cashChange,procurement,sales:t.revenue-t.tip,tips:t.tip,...(fees?{processingFees:fees}:{}),cost:t.cost,penalty:t.penalty,discount,cashChange,profit:t.revenue-t.cost-t.penalty-waste-repairs-storeRestoration,...(run.battleResult?{defenseResult:run.battleResult.outcome==='defended'?1 as const:0 as const,...(run.battleResult.outcome==='breached'?{storeRestoration}:{})}:{}),...(bagPurchased?{bagPurchased}:{}),...(defensePurchased?{defensePurchased}:{}),...(defenseSold?{defenseSold}:{}),...(construction?{construction}:{}),...(repairs?{repairs}:{}),...(equipment?{equipment}:{}),...(waste?{waste}:{}),closingCash:run.money,debtDays:run.money<0?debtStreak(run.economy.history)+1:0};
 }
 export function legacyOutcomeFor(s:DailyStatement):FinancialOutcome|null{
  if(s.closingCash<0&&(s.debtDays>=gameConfig.legacyBankruptcyDays||s.day===gameConfig.legacyChapterDays))return 'bankrupt';
@@ -42,7 +44,7 @@ export function outcomeFor(s:DailyStatement):FinancialOutcome|null{
  return s.closingCash<0&&s.debtDays>=gameConfig.bankruptcyDays?'bankrupt':null;
 }
 export function settleDay(run:FinanceRun):Economy|null{
- if(run.finished||run.phase!=='midnight'||run.economy.outcome||run.economy.history.some(s=>s.day===run.day))return null;
+ if(run.finished||run.phase!=='midnight'||run.battleResult?.pending||run.economy.outcome||run.economy.history.some(s=>s.day===run.day))return null;
  const statement=dailyStatement(run);
  if(!Object.values(statement).every(Number.isSafeInteger))return null;
  return {...run.economy,history:[...run.economy.history,statement],outcome:outcomeFor(statement)};

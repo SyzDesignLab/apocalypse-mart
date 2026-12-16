@@ -66,7 +66,7 @@ test('workbench browser auto-sends a single prepared output, closes and persists
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
  await start(page);const old=await save(page);old.version=8;old.run=legacyMarketRun(old.run);
- await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:11});
+ await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:12});
  await selectSupply(page,'加工台','熱水機');await confirmOrder(page);const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
 });
 
@@ -124,7 +124,7 @@ async function pourWater(page:Page,reduced=false){
   const observe=()=>{
    const stream=bench.querySelector<SVGPathElement>('[data-testid="water-stream"]'),sticks=bench.querySelector<HTMLButtonElement>('[data-testid="chopsticks-source"]')!;
    if(stream&&!record.flow){
-    const start=stream.getPointAtLength(0),end=stream.getPointAtLength(stream.getTotalLength()),mid=stream.getPointAtLength(stream.getTotalLength()/2).matrixTransform(stream.getScreenCTM()!);
+    const start=stream.getPointAtLength(0),end=stream.getPointAtLength(stream.getTotalLength()),bounds=stream.getBoundingClientRect(),mid={x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2}; // vertical stream: actual painted box center, including top-layer CSS scale
     const style=getComputedStyle(stream),highlight=bench.querySelector('.water-highlight')!,ripple=bench.querySelector('.water-ripple')!;
     record.flow={start:[start.x,start.y],end:[end.x,end.y],hit:document.elementFromPoint(mid.x,mid.y)===stream,stroke:style.stroke,opacity:Number(style.strokeOpacity),dash:style.strokeDasharray,highlight:getComputedStyle(highlight).animationName,ripple:getComputedStyle(ripple).animationName,surface:!!bench.querySelector('[data-testid="water-surface"]'),locked:sticks.disabled,before:localStorage.getItem(key)!,time:performance.now()};
    }
@@ -149,6 +149,9 @@ async function pourWater(page:Page,reduced=false){
 async function fillCup(page:Page){await seasonCup(page);await pourWater(page);}
 async function makeCup(page:Page){await fillCup(page);await finishWithSticks(page);}
 test('pair order keeps workbench open after first cup and auto closes after second',async({page})=>{
+ // Two full animated preparations, checkout, dusk summary and next-day persistence.
+ // WebKit CI reached different late stages at the default 30s total budget.
+ test.setTimeout(60_000);
  const game=pairRun();await page.goto('/');await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify(game)),{key,game});await resume(page);
  await expect(page.getByTestId('order-dialogue')).toContainText('兩份');await button(page,'加工台 1').click();const bench=page.getByRole('dialog',{name:'加工台 1 熱水機'});
  await expect(bench.getByRole('button',{name:'關閉',exact:true})).toHaveCount(0);await makeCup(page);await expect(bench).toBeVisible();await expect(bench).toContainText('1/2');

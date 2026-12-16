@@ -10,12 +10,12 @@ const key='apocalypse-mart:save';
 const button=(p:Page,n:string)=>p.getByRole('button',{name:n,exact:true});
 const save=(p:Page)=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
 async function fixture(p:Page,s:unknown){await p.goto('/');await p.evaluate(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});await p.reload();await button(p,'繼續遊戲').click();}
-test('shelf purchase adds one slot, preserves legacy level and durability, and spends once',()=>{
+test('shelf purchase adds one slot, preserves legacy inventory level and gate durability, and spends once',()=>{
  const initial=newGame(undefined,42).run;
- const old={...initial,money:shelfPrice,inventory:{...initial.inventory,level:2},construction:{...constructionOf(initial),storeHp:70}};
+ const old={...initial,money:shelfPrice,inventory:{...initial.inventory,level:2},construction:{...constructionOf(initial),gateHp:70}};
  const next=build(old,{kind:'buyShelf'}).run;
  expect(inventoryCapacity(old.inventory)).toBe(15);expect(inventoryCapacity(next.inventory)).toBe(16);
- expect(next.inventory.level).toBe(2);expect(next.construction?.storeHp).toBe(70);expect(next.money).toBe(0);
+ expect(next.inventory.level).toBe(2);expect(next.construction?.gateHp).toBe(70);expect(next.money).toBe(0);
  expect(dailyStatement(next)).toMatchObject({construction:shelfPrice,cashChange:-shelfPrice,profit:0});
  expect(build(next,{kind:'buyShelf'}).run).toBe(next);
  const cap={...old,inventory:{...old.inventory,shelfSlots:maxShelfSlots}};
@@ -41,7 +41,7 @@ test('store category buys individual shelf, updates capacity, persists and shows
  await button(page,'貨架 加入1件').click();await confirmOrder(page);await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 11');
  await button(page,'貨架 加入1件').click();await confirmOrder(page);await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 12');
  await expect(page.getByTestId('money')).toHaveText('物資券 228');
- const after=await save(page);expect(after.run.inventory).toEqual({level:1,items:[],shelfSlots:12});expect(after.run.construction.storeHp).toBe(100);
+ const after=await save(page);expect(after.run.inventory).toEqual({level:1,items:[],shelfSlots:12});expect(after.run.construction.gateHp).toBe(100);expect(after.run.construction).not.toHaveProperty('storeHp');
  await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(after);
  await expect(page.getByTestId('reserved-capacity')).toHaveText('貨架預留種類 0 / 12');
 });

@@ -80,7 +80,7 @@ test('V6 migration keeps known cash and no invented past debt days',async({page}
  await start(page);await toMidnight(page);await button(page,'開啟新的一天').click();await finishRadio(page);
  const fresh=await save(page);const supplier=generateSupplier(fresh.run.seed,2),trading=generateTradingDay(fresh.run.seed,2);
  await page.evaluate(({key,supplier,trading})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=6;delete s.run.economy;delete s.run.market;s.run.supplier=supplier;s.run.trading=trading;s.run.money=-9;localStorage.setItem(key,JSON.stringify(s));},{key,supplier,trading});await resume(page);
- const migrated=await save(page);expect(migrated.version).toBe(11);expect(migrated.run.money).toBe(-9);expect(migrated.run.economy).toEqual({firstDay:2,legacyHistory:true,history:[],outcome:null});
+ const migrated=await save(page);expect(migrated.version).toBe(12);expect(migrated.run.money).toBe(-9);expect(migrated.run.economy).toEqual({firstDay:2,legacyHistory:true,history:[],outcome:null});
  await toMidnight(page);await expect(page.getByTestId('settlement-debt')).toContainText('連續負債 1 / 7 日');await button(page,'開啟新的一天').click();await finishRadio(page);expect((await save(page)).run.economy.history[0].day).toBe(2);
 });
 test('invalid historical statement does not silently overwrite save',async({page})=>{
@@ -107,7 +107,7 @@ for(const version of [6,7]){
   await expect(page.getByTestId('customer-response')).not.toContainText('小費');
   const legacyIds=generateTradingDay(current.run.seed,1).orderIds;
   await page.evaluate(({key,version,legacyIds})=>{const s=JSON.parse(localStorage.getItem(key)!);s.version=version;delete s.run.market;delete s.run.trading.orderModel;s.run.trading.orderIds=legacyIds;if(version===6)delete s.run.economy;s.run.money-=1;delete s.run.trading.receipts[0].rules;s.run.trading.receipts[0].tip=1;localStorage.setItem(key,JSON.stringify(s));},{key,version,legacyIds});
-  await resume(page);const historical=await save(page);expect(historical.version).toBe(11);expect(historical.run.money).toBe(current.run.money-1);expect(historical.run.trading.receipts[0].tip).toBe(1);
+  await resume(page);const historical=await save(page);expect(historical.version).toBe(12);expect(historical.run.money).toBe(current.run.money-1);expect(historical.run.trading.receipts[0].tip).toBe(1);
   await waitCustomer(page);await endDay(page);await expect(page.getByRole('region',{name:'財務結算'}).getByText('小費收入',{exact:true})).toBeVisible();
   await button(page,'開啟新的一天').click();await finishRadio(page);const after=await save(page);expect(after.run.money).toBe(historical.run.money);expect(after.run.economy.history[0]).toMatchObject({sales:16,tips:1,closingCash:historical.run.money});
   await resume(page);expect(await save(page)).toEqual(after);
