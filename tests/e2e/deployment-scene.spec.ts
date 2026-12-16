@@ -1,5 +1,10 @@
 import {test,expect,type Page} from '@playwright/test';
-import {newGame} from '../../src/domain/session';
+import {newGame,advanceRun,type Run} from '../../src/domain/session';
+import {finishDefense,restorationCost} from '../../src/domain/battleResult';
+import {build} from '../../src/domain/construction';
+import {gateRestoredHp,yardSlots,upgradePrice} from '../../src/config/construction';
+import {dailyStatement} from '../../src/domain/economy';
+import {finishRadio} from './radioHelpers';
 import {constructionOf} from '../../src/domain/construction';
 import {defenseCatalog,deploymentCatalog} from '../../src/data/defense';
 import {actDefense} from '../../src/domain/defenseSession';
@@ -71,4 +76,65 @@ test('deployment scene reference HUD, selected details and completion preserve u
  const bought=await save(page);await button(page,'部署完成').click();await button(page,'繼續部署').click();expect(await save(page)).toEqual(bought);
  await button(page,'設定').click();await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'商店耐久維修'})).toHaveCount(0);await button(page,'關閉').click();
  await button(page,'部署完成').click();await button(page,'確認完成').click();expect((await save(page)).run.phase).toBe('night');expect((await save(page)).run.money).toBe(bought.run.money);expect((await save(page)).run.defense).toEqual(bought.run.defense);
+});
+
+test('deployment scene all seven yard levels cost increasingly more and do not remove equipment',()=>{
+ let run={...newGame(undefined,42).run,money:5000,phase:'dusk' as const};
+ run=actDefense(run,{kind:'purchase',orders:[{type:'prototype-turret',slot:12}]}).run as typeof run;
+ const board=run.defense;expect(yardSlots(constructionOf(run).yardLevel)).toBe(12);
+ const prices=[150,250,400,650,1000,1600];
+ for(let i=0;i<prices.length;i++){
+  const before=run;expect(upgradePrice('yard',i+1)).toBe(prices[i]);
+  const poor={...before,money:prices[i]!-1};expect(build(poor,{kind:'upgrade',target:'yard'}).run).toBe(poor);
+  run=build(before,{kind:'upgrade',target:'yard'}).run as typeof run;
+  expect(run.money).toBe(before.money-prices[i]!);expect(constructionOf(run).yardLevel).toBe(i+2);expect(yardSlots(i+2)).toBe((i+3)*6);expect(run.defense).toEqual(board);
+ }
+ expect(constructionOf(run).upgrades).toBe(4050);expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);expect(upgradePrice('yard',7)).toBeUndefined();
+});
+test('deployment scene breach cost rounding, no debt, 80 percent gate and outcome idempotence',()=>{
+ const initial=newGame(undefined,42).run;
+ for(const cash of [-100,0,1,2,10,100,657,1000,Number.MAX_SAFE_INTEGER]){
+  const exact=cash>0?Number(BigInt(cash)*2n/3n):0;
+  expect(restorationCost(cash)).toBe(exact);
+  for(const gateLevel of [1,2,3]){
+   const night:Run={...initial,phase:'night',money:cash,trading:{...initial.trading,closed:true},construction:{...constructionOf(initial),gateLevel,gateHp:0}};
+   const breached=finishDefense(night,'breached');
+   expect(breached.money).toBe(cash-exact);expect(breached.phase).toBe('midnight');expect(breached.finished).toBe(false);expect(constructionOf(breached).gateHp).toBe(gateRestoredHp(gateLevel));expect(constructionOf(breached).repairs).toBe(0);expect(breached.inventory).toBe(night.inventory);expect(finishDefense(breached,'breached')).toBe(breached);
+   const statement=dailyStatement(breached);expect(statement).toMatchObject({defenseResult:0,storeRestoration:exact,openingCash:cash,closingCash:cash-exact,cashChange:exact===0?0:-exact});
+   const confirmed=advanceRun(breached);expect(confirmed.money).toBe(breached.money);expect(confirmed.battleResult?.pending).toBeUndefined();
+   const next=advanceRun(confirmed);expect(next.day).toBe(2);expect(next.money).toBe(breached.money);expect(next.battleResult).toBeUndefined();expect(next.economy.history).toEqual([statement]);expect(next.finished).toBe(false);
+   const defended=finishDefense(night,'defended');expect(defended.money).toBe(cash);expect(constructionOf(defended).gateHp).toBe(0);expect(dailyStatement(defended).defenseResult).toBe(1);expect(dailyStatement(defended).storeRestoration).toBeUndefined();
+   const paused={...night,defensePaused:true as const};expect(finishDefense(paused,'breached')).toBe(paused);expect(advanceRun(night).battleResult).toBeUndefined();
+  }
+ }
+});
+test('deployment scene V11 legacy yard migration keeps all slots and never reapplies upgrade',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');
+ const game=newGame(undefined,42);
+ for(const oldLevel of [1,2,3]){
+  const slot=(oldLevel+5)*6;
+  const old={...game,version:11,run:{...game.run,phase:'dusk',money:657,trading:{...game.run.trading,closed:true},construction:{yardLevel:oldLevel,gateLevel:2,gateHp:40,storeHp:0,upgrades:150,repairs:3},defense:{purchased:35,sold:0,units:[{slot,type:'prototype-turret',level:1,hp:100,paidCost:35}]}}};
+  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await page.reload();await button(page,'繼續遊戲').click();const migrated=await save(page);
+  expect(migrated.version).toBe(12);expect(migrated.run.money).toBe(657);expect(migrated.run.inventory).toEqual(old.run.inventory);expect(migrated.run.defense).toEqual(old.run.defense);expect(migrated.run.construction).toEqual({yardLevel:oldLevel+4,gateLevel:2,gateHp:40,upgrades:150,repairs:3});
+  await geometry(page,slot);await expect(page.getByTestId('defense-slot-'+slot)).toContainText('機槍塔');
+  await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(migrated);
+  if(oldLevel===3){await expect(page.getByTestId('deployment-yard').locator('.deployment-price')).toHaveText('已滿級');await page.getByTestId('deployment-street').scrollIntoViewIfNeeded();const road=(await page.getByTestId('deployment-street').boundingBox())!,gate=(await page.locator('.deployment-gate').boundingBox())!;expect(road.y).toBeGreaterThanOrEqual(gate.y+gate.height-3);expect(road.height).toBeGreaterThanOrEqual(68);}
+ }
+ const empty={...game,version:11,run:{...game.run,phase:'dusk',trading:{...game.run.trading,closed:true}}};
+ await page.evaluate(({key,empty})=>localStorage.setItem(key,JSON.stringify(empty)),{key,empty});await page.reload();await button(page,'繼續遊戲').click();await geometry(page,36);expect((await save(page)).run.construction.yardLevel).toBe(5);
+});
+test('deployment scene simulated breach survives refresh and daily ledger without duplicate charge',async({page})=>{
+ const game=newGame({encyclopedia:['old'],blueprints:['old'],story:[],unlocks:[]},42);
+ const run={...game.run,phase:'night',money:657,trading:{...game.run.trading,closed:true},construction:{yardLevel:3,gateLevel:2,gateHp:0,upgrades:0,repairs:0},defense:{purchased:0,sold:0,units:[{slot:24,type:'prototype-turret',level:1,hp:100,paidCost:35}]}};
+ await page.goto('/');await page.evaluate(({key,g})=>localStorage.setItem(key,JSON.stringify(g)),{key,g:{...game,run}});await page.reload();await button(page,'繼續遊戲').click();
+ await page.getByRole('button',{name:'暫停夜晚',exact:true}).click();await expect(button(page,'測試：模擬商店遭攻陷')).toBeDisabled();await button(page,'繼續夜晚').click();
+ const before=await save(page);page.once('dialog',d=>d.dismiss());await button(page,'測試：模擬商店遭攻陷').click();expect(await save(page)).toEqual(before);
+ page.once('dialog',d=>d.accept());await button(page,'測試：模擬商店遭攻陷').click();const result=page.getByTestId('battle-result');await expect(result).toBeVisible();
+ await expect(result.getByTestId('battle-before')).toHaveText('物資券 657');await expect(result.getByTestId('battle-restoration')).toHaveText('物資券 -438');await expect(result.getByTestId('battle-after')).toHaveText('物資券 219');await expect(result.getByTestId('battle-recovered')).toContainText('128 / 160');
+ const breached=await save(page);expect(breached.run.finished).toBe(false);expect(breached.run.defense).toEqual(before.run.defense);expect(breached.run.inventory).toEqual(before.run.inventory);expect(breached.permanent).toEqual(before.permanent);
+ await page.reload();await button(page,'繼續遊戲').click();await expect(result).toBeVisible();expect(await save(page)).toEqual(breached);
+ await button(page,'進入每日結算').click();await expect(page.getByTestId('daily-defense-result')).toHaveText('夜間防禦：失敗');await expect(page.getByRole('region',{name:'財務結算'})).toContainText('店面修繕費');
+ const confirmed=await save(page);expect(confirmed.run.money).toBe(219);await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(confirmed);
+ await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);expect(next.run.day).toBe(2);expect(next.run.money).toBe(219);expect(next.run.battleResult).toBeUndefined();expect(next.run.construction.gateHp).toBe(128);expect(next.run.economy.history[0]).toMatchObject({defenseResult:0,storeRestoration:438,openingCash:657,closingCash:219,cashChange:-438,profit:-438});expect(next.run.defense.units).toEqual(before.run.defense.units);expect(next.permanent).toEqual(before.permanent);
+ await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(next);
 });

@@ -100,6 +100,6 @@ test('partial dialogue appears before delivery; acceptance is not checkout',asyn
 test('invalid packed indices and paper bag count are rejected without overwrite',async({page})=>{
  const f=bagFixture('with');const run=changeCart(changeCart(f.game.run,f.product!.id,true),paperBagId,true);
  for(const bad of [{...run,trading:{...run.trading,packed:[99]}},{...run,bagStock:{quantity:-1,purchased:10}}]){
- await page.goto('/');await page.evaluate(({key,bad,permanent})=>localStorage.setItem(key,JSON.stringify({version:11,permanent,run:bad})),{key,bad,permanent:f.game.permanent});await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect((await save(page)).run).toEqual(bad);
+ await page.goto('/');await page.evaluate(({key,bad,permanent})=>localStorage.setItem(key,JSON.stringify({version:12,permanent,run:bad})),{key,bad,permanent:f.game.permanent});await page.reload();await expect(button(page,'繼續遊戲')).toBeDisabled();expect((await save(page)).run).toEqual(bad);
  }
 });

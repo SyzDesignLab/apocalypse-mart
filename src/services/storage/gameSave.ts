@@ -126,7 +126,7 @@ function statementValid(v:unknown):v is DailyStatement {
  if(s.processingFees!==undefined&&(!Number.isSafeInteger(s.processingFees)||s.processingFees<0||s.processingFees>s.sales))return false;
  if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased','storeRestoration'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
  if(s.defenseResult!==undefined&&s.defenseResult!==0&&s.defenseResult!==1)return false;
- if((s.defenseResult===0)!==(s.storeRestoration!==undefined)||s.storeRestoration!==undefined&&s.storeRestoration!==restorationCost(s.closingCash+s.storeRestoration))return false;
+ if((s.defenseResult===0)!==(s.storeRestoration!==undefined)||s.storeRestoration!==undefined&&(!Number.isSafeInteger(s.closingCash+s.storeRestoration)||s.storeRestoration!==restorationCost(s.closingCash+s.storeRestoration)))return false;
  return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)-(s.storeRestoration??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)-(s.storeRestoration??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
 function runV7Valid(v:unknown,event?:MarketEvent,continuous=false):v is RunV7 {
