@@ -85,7 +85,7 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
  const from=find(action.from);
  if(!from||action.from===action.to||!slotValid(action.to,yardLevel))return reject('格位不合法');
  if(action.kind==='move'){
-  if(phase==='night'||find(action.to))return reject('目前不可移動設備');
+  if(find(action.to))return reject('目前不可移動設備');
   return apply(board.units.map(u=>u.slot===from.slot?{...u,slot:action.to}:u));
  }
  const to=find(action.to);

@@ -78,6 +78,6 @@
 .dusk-clock[data-clock-stage=clock-out]{animation:clock-fade-out 1.2s linear both}
 @keyframes clock-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes clock-fade-out{from{opacity:1}to{opacity:0}}
-@keyframes clock-blink{0%{opacity:1}8.333%{opacity:.08}20.833%{opacity:1}33.333%{opacity:.08}45.833%{opacity:1}58.333%{opacity:.08}70.833%,100%{opacity:1}}
+@keyframes clock-blink{0%{opacity:1}8.333%{opacity:.08}20.833%{opacity:1}33.333%{opacity:.08}45.833%{opacity:1}100%{opacity:1}}
 .dusk-deployment-preview{display:flex;flex-direction:column;gap:14px}
 @media(prefers-reduced-motion:reduce){.dusk-landscape,.dusk-shutter,.dusk-clock,.dusk-clock-digits,.voucher-particle{animation:none!important}}
