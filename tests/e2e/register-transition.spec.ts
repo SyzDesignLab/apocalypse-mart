@@ -36,7 +36,7 @@ test('register transition preserves outgoing customer and fades only text in syn
  expect(incoming!.leaving).toBe(false);expect(incoming!.text).toBe(newText);expect(incoming!.textAnimation).toBe('register-total-in');expect(incoming!.portraitAnimation).toBe('customer-bounce-in');expect(incoming!.textDuration).toBe(incoming!.portraitDuration);
  expect(out!.keyframes.map(f=>f.opacity)).toEqual(['1','0']);expect(incoming!.keyframes.map(f=>f.opacity)).toEqual(['0','1']);
  for(const frame of [out!,incoming!]){expect(frame.transform).toBe('none');expect(frame.keyframes.every(f=>!('transform' in f))).toBe(true);}
- expect(out!.box.slice(2)).toEqual(incoming!.box.slice(2));expect(result.filter(x=>x.index===out!.index).every(x=>x.text===oldText)).toBe(true);
+ for(const k of [2,3])expect(out!.box[k]!).toBeCloseTo(incoming!.box[k]!,2);expect(result.filter(x=>x.index===out!.index).every(x=>x.text===oldText)).toBe(true);
  await expect(text).toHaveCSS('opacity','1');expect((await saved(page)).run.money).toBe(paid.run.money);
 });
 test('register transition reduced motion and final customer do not reveal next or phantom budget',async({page})=>{

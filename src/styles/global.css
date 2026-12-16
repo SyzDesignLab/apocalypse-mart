@@ -49,7 +49,7 @@ footer { text-align: center; }
 
 /* One fixed portrait layout: 390 x 693 1/3 CSS design units map to 1080 x 1920 art units. */
 html,body,#app{width:100%;height:100%;overflow:hidden}#app{display:grid;place-items:center;min-height:0;padding:0!important;background:#151a1b}
-.game-viewport{position:relative;overflow:hidden;flex:none;width:calc(390px * var(--game-scale,1));height:calc(693.333333px * var(--game-scale,1));isolation:isolate}
+.game-viewport{position:relative;overflow:hidden;flex:none;width:var(--game-width,390px);height:var(--game-height,693.333333px);isolation:isolate}
 .game-shell{position:absolute;inset:0 auto auto 0;width:390px!important;height:693.333333px!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;transform:scale(var(--game-scale,1));transform-origin:top left;overflow:auto;overscroll-behavior:contain;border:0!important;border-radius:0!important;padding:8px;gap:5px}
 .game-shell>*{flex-shrink:0}.game-shell>.day-screen{min-height:0;flex:1 0 auto;max-height:677px}.game-shell:has(>.day-screen){padding:5px;gap:3px}.game-shell:has(>.day-screen)>footer{font-size:.62rem}
 .game-shell dialog[open]{position:fixed;inset:0;margin:auto;max-width:374px;max-height:665px;transform:scale(var(--game-scale,1));transform-origin:center;overflow:auto;overscroll-behavior:contain}
@@ -73,3 +73,18 @@ html,body,#app{width:100%;height:100%;overflow:hidden}#app{display:grid;place-it
 .game-shell .day-screen .dialogue-replies{grid-template-rows:42px}.game-shell .day-screen .dialogue-replies .action{min-height:30px;max-height:42px;font-size:.68rem}
 .game-shell .day-screen .customer-scene{--portrait-height:144px;--portrait-width:125px}
 .game-shell .audio-settings-button{font-weight:600}
+
+/* The dusk wrapper is display:contents; use the same design container as daytime. */
+.game-shell:has(>.day-screen),.game-shell:has(>.dusk-sequence){padding:5px;gap:3px;container-type:inline-size}
+.game-shell:has(>.deployment-scene){padding:0;gap:0;overflow:hidden}
+.game-shell .day-screen .dialogue-stack{inset:8px 5% calc(var(--portrait-height) + 8px);grid-template-rows:minmax(0,1fr) 52px}
+.game-shell .day-screen .dialogue-replies{grid-template-rows:52px}
+.game-shell .day-screen .dialogue-replies .action{max-height:52px}
+.game-shell .day-screen .customer-scene{--portrait-height:150px;--portrait-width:130px}
+.game-shell .day-screen .register-display>strong{min-height:26px;height:26px}
+.game-shell .delivery-receipt:not(.unboxing){height:390px;max-height:390px;overflow:hidden}
+.game-shell .delivery-receipt .receipt-lines{padding-inline-end:14px}
+.game-shell .survivor-body{padding:6px}
+.game-shell .survivor-actions{padding-bottom:5px}
+.game-shell .survivor-log[data-expanded=true] .survivor-actions{min-height:245px}
+.game-shell .survivor-details{min-height:160px}

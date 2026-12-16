@@ -10,7 +10,8 @@ test('fixed audio viewport scales uniformly across portrait and landscape withou
  let reference:{x:number;y:number;w:number;h:number}|undefined;
  for(const [width,height] of [[390,844],[320,568],[1280,720],[844,390],[1080,1920]]){
   await page.setViewportSize({width:width!,height:height!});
-  await expect.poll(async()=>{const b=await viewport.boundingBox();return b?Math.abs(b.width/b.height-9/16):1;}).toBeLessThan(.003);
+  const scale=fitGame(width!,height!);await expect.poll(async()=>{const b=await viewport.boundingBox();return b?Math.max(Math.abs(b.width-DESIGN_WIDTH*scale),Math.abs(b.height-DESIGN_HEIGHT*scale)):Infinity;}).toBeLessThan(.1);
+  await expect.poll(async()=>{const frame=await viewport.boundingBox(),b=await start.boundingBox();return frame&&b?Math.abs((b.width/frame.width)-(await start.evaluate(el=>(el as HTMLElement).offsetWidth))/DESIGN_WIDTH):Infinity;}).toBeLessThan(.003);
   const frame=(await viewport.boundingBox())!,b=(await start.boundingBox())!;expect(frame.width).toBeLessThanOrEqual(width!+1);expect(frame.height).toBeLessThanOrEqual(height!+1);expect(Math.abs(frame.x+frame.width/2-width!/2)).toBeLessThan(1.5);expect(Math.abs(frame.y+frame.height/2-height!/2)).toBeLessThan(1.5);
   const current={x:(b.x-frame.x)/frame.width,y:(b.y-frame.y)/frame.height,w:b.width/frame.width,h:b.height/frame.height};if(!reference)reference=current;else for(const k of ['x','y','w','h'] as const)expect(current[k]).toBeCloseTo(reference[k],2);
   expect(await shell.evaluate(el=>[el.clientWidth,el.clientHeight])).toEqual([390,693]);

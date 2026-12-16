@@ -16,7 +16,7 @@ export function captureStoreLayout(store:HTMLElement):StoreLayoutSnapshot|undefi
  return {width:(store.getBoundingClientRect().width/gameScale()),heights,category,shelfScroll:store.querySelector<HTMLElement>('.shelf-wall')?.scrollTop??0};
 }
 export function lockStoreLayout(store:HTMLElement,snapshot:StoreLayoutSnapshot){
- // Do not lock a portrait measurement across a resize/orientation change.
+ // Design coordinates do not change across viewport resizes; the same width must be retained.
  if(Math.abs((store.getBoundingClientRect().width/gameScale())-snapshot.width)>1){
   if(store.dataset.layoutLocked)delete store.dataset.layoutLocked;
   return;

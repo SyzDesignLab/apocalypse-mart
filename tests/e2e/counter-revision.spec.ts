@@ -18,7 +18,7 @@ test('fulfillment checks stock including counter, not filtered shelf or selected
  expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true))).toBeNull();
 });
 test('correct stock hides every reply even when the wrong product is selected',async({page})=>{
- await fixture(page,['water','tea']);await expect(page.getByTestId('dialogue-replies')).toBeVisible();expect((await page.getByTestId('dialogue-replies').boundingBox())!.height).toBe(52);await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
+ await fixture(page,['water','tea']);await expect(page.getByTestId('dialogue-replies')).toBeVisible();expect(await page.getByTestId('dialogue-replies').evaluate(el=>(el as HTMLElement).offsetHeight)).toBe(52);await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
  await page.getByTestId('shelf-tea').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
  await button(page,'退回 罐裝茶').click();await page.getByTestId('shelf-water').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
 });
@@ -27,8 +27,8 @@ test('narrow viewport retains dialogue and controls, shelf cells stay fixed in s
   await page.setViewportSize({width,height:900});
   await expect(page.getByTestId('order-dialogue')).toBeVisible();await expect(page.getByTestId('customer-scene').locator('.customer-portrait')).toBeVisible();
   await expect(page.getByTestId('register')).toBeVisible();await expect(page.getByTestId('workbench-row')).toBeVisible();
-  await button(page,'罐頭').click();const a=await page.getByTestId('shelf-fish').boundingBox();expect(a!.height).toBeGreaterThan(85);expect(a!.height).toBeLessThan(110);
-  await button(page,'全部').click();const b=await page.getByTestId('shelf-fish').boundingBox();expect(Math.abs(a!.height-b!.height)).toBeLessThan(2);
+  await button(page,'罐頭').click();const a=await page.getByTestId('shelf-fish').evaluate(el=>(el as HTMLElement).offsetHeight);expect(a).toBeGreaterThan(85);expect(a).toBeLessThan(110);
+  await button(page,'全部').click();const b=await page.getByTestId('shelf-fish').evaluate(el=>(el as HTMLElement).offsetHeight);expect(Math.abs(a-b)).toBeLessThan(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }
  await settings(page);await expect(button(page,'提前打烊')).toBeVisible();await expect(button(page,'返回主選單')).toBeVisible();await button(page,'關閉').click();await expect(button(page,'提前打烊')).toHaveCount(0);

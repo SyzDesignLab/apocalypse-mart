@@ -124,7 +124,7 @@ async function pourWater(page:Page,reduced=false){
   const observe=()=>{
    const stream=bench.querySelector<SVGPathElement>('[data-testid="water-stream"]'),sticks=bench.querySelector<HTMLButtonElement>('[data-testid="chopsticks-source"]')!;
    if(stream&&!record.flow){
-    const start=stream.getPointAtLength(0),end=stream.getPointAtLength(stream.getTotalLength()),mid=stream.getPointAtLength(stream.getTotalLength()/2).matrixTransform(stream.getScreenCTM()!);
+    const start=stream.getPointAtLength(0),end=stream.getPointAtLength(stream.getTotalLength()),bounds=stream.getBoundingClientRect(),mid={x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2}; // vertical stream: actual painted box center, including top-layer CSS scale
     const style=getComputedStyle(stream),highlight=bench.querySelector('.water-highlight')!,ripple=bench.querySelector('.water-ripple')!;
     record.flow={start:[start.x,start.y],end:[end.x,end.y],hit:document.elementFromPoint(mid.x,mid.y)===stream,stroke:style.stroke,opacity:Number(style.strokeOpacity),dash:style.strokeDasharray,highlight:getComputedStyle(highlight).animationName,ripple:getComputedStyle(ripple).animationName,surface:!!bench.querySelector('[data-testid="water-surface"]'),locked:sticks.disabled,before:localStorage.getItem(key)!,time:performance.now()};
    }

@@ -7,7 +7,7 @@ import { SessionScreen } from '../features/session/components/SessionScreen';
 import { useGameSession } from '../state/useGameSession';
 export function App() {
   const session = useGameSession();
-  useLayoutEffect(()=>{const resize=()=>document.documentElement.style.setProperty("--game-scale",String(fitGame(window.innerWidth,window.innerHeight)));resize();window.addEventListener("resize",resize,true);return()=>window.removeEventListener("resize",resize,true);},[]);
+  useLayoutEffect(()=>{const resize=()=>{const scale=fitGame(window.innerWidth,window.innerHeight),style=document.documentElement.style;style.setProperty('--game-scale',String(scale));style.setProperty('--game-width',390*scale+'px');style.setProperty('--game-height',390*16/9*scale+'px');};resize();window.addEventListener("resize",resize,true);return()=>window.removeEventListener("resize",resize,true);},[]);
   const phase=session.screen==="game"&&session.loaded.kind==="valid"?session.loaded.save.run.phase:"menu";
   useEffect(()=>{gameAudio.setScene(phase);},[phase]);
   useEffect(()=>gameAudio.bind(),[]);
