@@ -70,7 +70,13 @@ test('bag-only customer receives empty bag, touch delivery and portrait ratio',a
  const f=bagFixture('only');const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844},baseURL});
  try{
  const page=await context.newPage();await fixture(page,f.game);await expect(page.getByTestId('order-dialogue')).toContainText('我只想買一個紙袋');
- const screen=(await page.getByTestId('day-screen').boundingBox())!;expect(screen.height).toBeGreaterThanOrEqual(screen.width*16/9-2);
+ // The fixed 9:16 viewport includes shell padding/footer; the store occupies its remaining space.
+ const frame=(await page.getByTestId('game-viewport').boundingBox())!,screen=(await page.getByTestId('day-screen').boundingBox())!;
+ expect(Math.abs(frame.height-frame.width*16/9)).toBeLessThan(2);
+ expect(screen.width).toBeGreaterThan(0);expect(screen.height).toBeGreaterThan(0);
+ expect(screen.x).toBeGreaterThanOrEqual(frame.x);expect(screen.y).toBeGreaterThanOrEqual(frame.y);
+ expect(screen.x+screen.width).toBeLessThanOrEqual(frame.x+frame.width+1);expect(screen.y+screen.height).toBeLessThanOrEqual(frame.y+frame.height+1);
+ expect(await page.locator('.game-shell').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
  await button(page,'放置紙袋').tap();await expect(page.getByTestId('cart-total')).toHaveText('預算 1｜合計 1');
  await page.getByTestId('bag-drop').scrollIntoViewIfNeeded();await page.getByTestId('customer-scene').locator('.customer-portrait').scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.customer-portrait')!).transform==='none'||getComputedStyle(document.querySelector('.customer-portrait')!).transform==='matrix(1, 0, 0, 1, 0, 0)');

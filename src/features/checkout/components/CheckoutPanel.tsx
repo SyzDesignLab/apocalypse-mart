@@ -61,9 +61,16 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   const target=content.scrollHeight-content.clientHeight;
   if(target<=0){content.scrollTop=0;return;}
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){content.scrollTop=target;return;}
-  const from=content.scrollTop,start=performance.now();let raf=0;
-  const cancel=()=>cancelAnimationFrame(raf);
-  const step=(now:number)=>{const t=Math.min(1,(now-start)/200);content.scrollTop=from+(target-from)*(1-Math.pow(1-t,3));if(t<1)raf=requestAnimationFrame(step);};
+  const from=content.scrollTop,start=performance.now();let raf=0,lastWritten=from,cancelled=false;
+  const cancel=()=>{cancelled=true;cancelAnimationFrame(raf);};
+  const step=(now:number)=>{
+   // Native/manual scrolling (including assistive technology) wins over an in-flight tween.
+   if(cancelled||content.scrollTop!==lastWritten){cancel();return;}
+   const t=Math.min(1,Math.max(0,(now-start)/200));
+   content.scrollTop=from+(target-from)*(1-Math.pow(1-t,3));
+   lastWritten=content.scrollTop;
+   if(t<1)raf=requestAnimationFrame(step);
+  };
   raf=requestAnimationFrame(step);content.addEventListener('wheel',cancel,{passive:true});content.addEventListener('pointerdown',cancel,{passive:true});content.addEventListener('keydown',cancel);
   return()=>{cancel();content.removeEventListener('wheel',cancel);content.removeEventListener('pointerdown',cancel);content.removeEventListener('keydown',cancel);};
  },[displayedIndex,dialogueText,dusk,accepted,pending]);

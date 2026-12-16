@@ -74,7 +74,8 @@
    retain their existing scrolling until their own UI is redesigned. */
 .game-shell:has(>.day-screen),.game-shell:has(>.dusk-sequence){padding:5px;gap:3px;container-type:inline-size;overflow:clip}
 .game-shell:has(>.day-screen)>footer,.game-shell:has(>.dusk-sequence)>footer{flex:none;font-size:.62rem;line-height:14px}
-.game-shell .day-screen:not(.dusk-store[data-layout-locked=true]){width:100%;height:auto;aspect-ratio:auto;flex:1 1 0;min-height:0;max-height:none;overflow:clip;gap:3px}
+.game-shell .day-screen{gap:3px}
+.game-shell .day-screen:not(.dusk-store[data-layout-locked=true]){width:100%;height:auto;aspect-ratio:auto;flex:1 1 0;min-height:0;max-height:none;overflow:clip}
 .game-shell .day-screen:not(.dusk-store[data-layout-locked=true])>.checkout-panel{flex:1 1 0;min-height:0;overflow:clip;display:flex;flex-direction:column}
 .game-shell .day-screen .customer-scene{--portrait-height:150px;--portrait-width:130px;position:relative;display:block;flex:1 1 0;min-height:0;height:auto;overflow:hidden}
 .game-shell .day-screen .customer-portrait{position:absolute;left:0;right:0;bottom:0;margin:0 auto;height:var(--portrait-height);width:var(--portrait-width);max-width:58%;flex:none;overflow:visible}

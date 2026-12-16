@@ -142,6 +142,9 @@ test('customer layout auto scrolls new hint, negotiation and rating but preserve
  await page.getByTestId('package-reply').click();await expect(page.getByTestId('negotiation-question')).toBeAttached();await expect.poll(bottom).toBeLessThanOrEqual(1);
  expect(await content.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
  await content.evaluate(el=>el.scrollTop=0);await page.getByTestId('category-tabs').getByRole('button',{name:'飲品'}).click();expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
+ // Keyboard scrolling must also take precedence, not just direct scrollTop writes.
+ await content.focus();await content.press('End');await expect.poll(bottom).toBeLessThanOrEqual(1);
+ await content.press('Home');await expect.poll(()=>content.evaluate(el=>el.scrollTop)).toBe(0);
  expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
  await page.getByRole('button',{name:'免費提示'}).click(); // removal must not force the scroll to bottom
  expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
