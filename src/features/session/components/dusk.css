@@ -13,13 +13,13 @@
 .day-screen.dusk-store[data-layout-locked=true] .shelf-wall{height:var(--dusk-shelves);min-height:var(--dusk-shelves);max-height:var(--dusk-shelves);flex:none}
 .day-screen.dusk-store[data-layout-locked=true] .stock-footer{height:var(--dusk-stock);min-height:var(--dusk-stock);max-height:var(--dusk-stock);flex:none}
 .day-screen.dusk-store[data-layout-locked=true] .workbench-row{height:var(--dusk-workbench);min-height:var(--dusk-workbench);max-height:var(--dusk-workbench);flex:none}
-.day-screen .register-display>.dusk-register-total{font-size:clamp(.55rem,2.3vw,.75rem);white-space:nowrap;min-width:0;letter-spacing:-.045em;flex-wrap:nowrap;background:#b8c9a6;color:#304b37}
+.day-screen .register-display>.dusk-register-total{font-size:clamp(.55rem,8.97px,.75rem);white-space:nowrap;min-width:0;letter-spacing:-.045em;flex-wrap:nowrap;background:#b8c9a6;color:#304b37}
 .dusk-store .customer-feedback{color:transparent}
 .dusk-store .dusk-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:1}
 .dusk-sequence[data-stage=sunset] .dusk-landscape{animation:dusk-sunset 1.5s linear both}
 @keyframes dusk-sunset{from{opacity:0}to{opacity:1}}
 .dusk-terminal-overlay .terminal-app span{overflow-wrap:normal;white-space:normal;text-align:center}
-.survivor-log{height:100%;display:flex;flex-direction:column;min-height:0;background:#eee7d4;color:#40543d;font-size:clamp(.66rem,2.8vw,.88rem)}
+.survivor-log{height:100%;display:flex;flex-direction:column;min-height:0;background:#eee7d4;color:#40543d;font-size:clamp(.66rem,10.92px,.88rem)}
 .survivor-header{flex:none;background:#415e4b;color:#f5ebd2;text-align:center;padding:5px 7px;display:grid;gap:2px}
 .survivor-header h2{margin:0;font-size:1.15em;line-height:1.2}
 .survivor-header small{font-weight:700;letter-spacing:.07em;font-size:.78em}
@@ -55,12 +55,12 @@
 .survivor-reminder p{font-size:.85em;margin-top:2px}
 .survivor-actions{flex:none;display:flex;flex-direction:column;gap:4px;padding:5px 7px 7px;border-top:1px solid #c7c4ac;background:#eee7d4}
 .survivor-log[data-expanded=true] .survivor-body{flex:0 1 auto}
-.survivor-log[data-expanded=true] .survivor-actions{flex:1 0 0;min-height:calc(85px + clamp(74px,18dvh,148px))}
+.survivor-log[data-expanded=true] .survivor-actions{flex:1 0 0;min-height:calc(85px + clamp(74px,124.8px,148px))}
 .survivor-actions>button{flex:none}
 .survivor-actions button{font:inherit;font-weight:700;min-height:32px;border-radius:4px;cursor:pointer;line-height:1.1;padding:5px}
 .survivor-details-toggle{background:transparent;color:#40543d;border:1px solid #899881}
 .survivor-confirm{background:#526d56;color:#f7eed7;border:1px solid #415e4b}
-.survivor-details{flex:1 1 0;min-height:clamp(74px,18dvh,148px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;background:#e3dfcb;border:1px solid #b9bca3;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:4px}
+.survivor-details{flex:1 1 0;min-height:clamp(74px,124.8px,148px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;background:#e3dfcb;border:1px solid #b9bca3;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:4px}
 .survivor-details>*{flex:none}
 .survivor-receipt{background:#f3ecda;padding:4px;border-radius:4px;display:grid;gap:2px}
 .survivor-receipt p,.survivor-details>p{margin:0;font-size:.9em}
@@ -70,9 +70,9 @@
 @keyframes shutter-down{from{transform:translateY(-100%)}to{transform:translateY(0)}}
 .dusk-clock{z-index:1101;background:#262923;color:#e8e4d1;display:grid;place-items:center}
 .dusk-clock-copy{width:min(66%,300px);display:grid;justify-items:center;gap:10px}
-.dusk-clock-copy strong{font-size:clamp(20px,5.4vw,26px);line-height:1.1}
+.dusk-clock-copy strong{font-size:clamp(20px,21.06px,26px);line-height:1.1}
 .dusk-clock-line{width:100%;height:1px;background:#939482}
-.dusk-clock-digits{font-size:clamp(13px,3.5vw,16px);font-variant-numeric:tabular-nums}
+.dusk-clock-digits{font-size:clamp(13px,13.65px,16px);font-variant-numeric:tabular-nums}
 .dusk-clock[data-clock-stage=clock-in]{animation:clock-fade-in 1s linear both}
 .dusk-clock[data-clock-stage=clock-hold] .dusk-clock-digits{animation:clock-blink 2.4s step-end both}
 .dusk-clock[data-clock-stage=clock-out]{animation:clock-fade-out 1.2s linear both}
