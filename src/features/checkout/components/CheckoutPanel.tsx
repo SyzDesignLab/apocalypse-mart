@@ -1,6 +1,6 @@
 import {gameScale,gameRoot,localPoint} from '../../../components/layout/gameViewport';
 import {Voucher} from '../../../components/layout/Voucher';
-import {useEffect,useRef,useState,type PointerEvent,type MouseEvent} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent,type MouseEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {gameConfig} from '../../../config/game';
 import {categories,products,type Category} from '../../../data/products';
@@ -48,6 +48,24 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  const visible=products.filter(p=>run.inventory.items.some(item=>item.productId===p.id)&&(category==='全部'||p.category===category));
  const shelfSlots=category==='全部'?inventoryCapacity(run.inventory):Math.max(3,Math.ceil(visible.length/3)*3);
  const emptySlots=Math.max(0,shelfSlots-visible.length);
+ const dialogueContent=useRef<HTMLDivElement>(null);
+ const previousDialogue=useRef<{customer:number;text:string}|null>(null);
+ const dialogueText=JSON.stringify(receipt?[receipt.orderIndex,receipt.proposal,receipt.failure,receipt.rating,customerResponse(receipt)]:[order?.dialogue,order?.budget,showHint?hint(trading):null,accepted?negotiationReply(trading):null,accepted]);
+ useLayoutEffect(()=>{
+  const content=dialogueContent.current;if(!content||dusk)return;
+  const before=previousDialogue.current;previousDialogue.current={customer:displayedIndex,text:dialogueText};
+  if(!before||before.customer!==displayedIndex){content.scrollTop=0;return;}
+  if(before.text===dialogueText)return;
+  // Scroll only this element. Do not use scrollIntoView(), which can move ancestors.
+  const target=content.scrollHeight-content.clientHeight;
+  if(target<=0){content.scrollTop=0;return;}
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){content.scrollTop=target;return;}
+  const from=content.scrollTop,start=performance.now();let raf=0;
+  const cancel=()=>cancelAnimationFrame(raf);
+  const step=(now:number)=>{const t=Math.min(1,(now-start)/200);content.scrollTop=from+(target-from)*(1-Math.pow(1-t,3));if(t<1)raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);content.addEventListener('wheel',cancel,{passive:true});content.addEventListener('pointerdown',cancel,{passive:true});content.addEventListener('keydown',cancel);
+  return()=>{cancel();content.removeEventListener('wheel',cancel);content.removeEventListener('pointerdown',cancel);content.removeEventListener('keydown',cancel);};
+ },[displayedIndex,dialogueText,dusk]);
  const shelfWall=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(shelfWall.current)shelfWall.current.scrollTop=dusk?initialShelfScroll:0;},[category,dusk,initialShelfScroll]);
  if(!order&&!receipt&&!dusk)return null;
@@ -86,8 +104,8 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  const pointer=(id:string,source:Drag['source'],i?:number)=>({onPointerDown:(e:PointerEvent<HTMLButtonElement>)=>down(e,id,source,i),onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onLostPointerCapture:cancel});
  return <section className="checkout-panel" aria-label="白天櫃台">
   <div className="customer-scene" data-testid={dusk?"dusk-customer-scene":"customer-scene"}>
-   {dusk?<svg className="dusk-landscape" data-testid="dusk-landscape" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dusk-sky" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#817e89"/><stop offset="1" stopColor="#dba17a"/></linearGradient></defs><rect width="320" height="260" fill="url(#dusk-sky)"/><circle cx="237" cy="159" r="33" fill="#f2c38b"/><path d="M0 166L49 136L96 166L156 132L220 157L270 126L320 164V260H0Z" fill="#6f7668"/><path d="M0 198L62 171L118 192L204 169L320 190V260H0Z" fill="#838573"/><path d="M160 0V260M0 130H320" stroke="#d6c5a8" strokeWidth="5"/></svg>:<><div className="dialogue-stack"><div className="speech" data-testid="dialogue-frame"><div className="customer-caption"><span>倖存者 · 顧客 {(receipt?.orderIndex??trading.index)+1} / {trading.orderIds.length}</span>{!pending&&<button className="hint-button" onClick={()=>setShowHint(v=>!v)} aria-expanded={showHint}>免費提示</button>}</div><div className="dialogue-content" data-testid="dialogue-content" tabIndex={0} aria-label="顧客對話內容">
-    {receipt?<>{receipt.proposal&&<><p>「{currentOrder({...trading,index:receipt.orderIndex})?.dialogue}」</p><p data-testid="negotiation-question">玩家：{receipt.proposal}</p><p>顧客：{receipt.failure==='negotiation'?'「不行，我不買了。」':'「好呀，這樣也可以。」'}</p></>}<strong>{receipt.rating}</strong><p data-testid={receipt.rating==='不滿意'?'angry-dialogue':'customer-response'} className={receipt.rating==='不滿意'?'angry':undefined}>{customerResponse(receipt)}</p></>:<><p data-testid="order-dialogue">「{order?.dialogue}」</p><small>預算 <Voucher amount={order?.budget??0}/></small>{showHint&&<p className="hint">{hint(trading)}</p>}{accepted&&<><p data-testid="negotiation-question">玩家：{negotiationReply(trading)}</p><p data-testid="negotiation-accepted">顧客：「好呀，這樣也可以。」</p></>}</>}
+   {dusk?<svg className="dusk-landscape" data-testid="dusk-landscape" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="dusk-sky" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#817e89"/><stop offset="1" stopColor="#dba17a"/></linearGradient></defs><rect width="320" height="260" fill="url(#dusk-sky)"/><circle cx="237" cy="159" r="33" fill="#f2c38b"/><path d="M0 166L49 136L96 166L156 132L220 157L270 126L320 164V260H0Z" fill="#6f7668"/><path d="M0 198L62 171L118 192L204 169L320 190V260H0Z" fill="#838573"/><path d="M160 0V260M0 130H320" stroke="#d6c5a8" strokeWidth="5"/></svg>:<><div className="dialogue-stack"><div className="speech" data-testid="dialogue-frame"><div className="customer-caption"><span>倖存者 · 顧客 {(receipt?.orderIndex??trading.index)+1} / {trading.orderIds.length}</span>{!pending&&<button className="hint-button" onClick={()=>setShowHint(v=>!v)} aria-expanded={showHint}>免費提示</button>}</div><div ref={dialogueContent} className="dialogue-content" data-testid="dialogue-content" tabIndex={0} aria-label="顧客對話內容">
+    {receipt?<>{receipt.proposal&&<><p>「{currentOrder({...trading,index:receipt.orderIndex})?.dialogue}」</p><p data-testid="negotiation-question">玩家：{receipt.proposal}</p><p>顧客：{receipt.failure==='negotiation'?'「不行，我不買了。」':'「好呀，這樣也可以。」'}</p></>}<strong>{receipt.rating}</strong><p data-testid={receipt.rating==='不滿意'?'angry-dialogue':'customer-response'} className={receipt.rating==='不滿意'?'angry':undefined}>{customerResponse(receipt)}</p></>:<><p data-testid="order-dialogue">「{order?.dialogue}」</p><small data-testid="dialogue-budget">預算 <Voucher amount={order?.budget??0}/></small>{showHint&&<p className="hint">{hint(trading)}</p>}{accepted&&<><p data-testid="negotiation-question">玩家：{negotiationReply(trading)}</p><p data-testid="negotiation-accepted">顧客：「好呀，這樣也可以。」</p></>}</>}
    </div></div>
    <div className="dialogue-replies" data-testid="dialogue-replies">{proposal&&<button type="button" className="action" data-testid={proposal==='package'?'package-reply':'partial-reply'} onClick={()=>onNegotiate(trading.index)}>{negotiationReply(trading)}</button>}{missing&&<button type="button" className="action" data-testid="reject-reply" onClick={()=>onCheckout('reject',trading.index)}>「啊，剛好沒了耶！」</button>}</div>
    </div>
