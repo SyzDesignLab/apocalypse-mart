@@ -18,7 +18,7 @@ test('fulfillment checks stock including counter, not filtered shelf or selected
  expect(canFulfillOrder(missing)).toBe(false);expect(negotiationMode(changeCart(missing,'tea',true))).toBeNull();
 });
 test('correct stock hides every reply even when the wrong product is selected',async({page})=>{
- await fixture(page,['water','tea']);await expect(page.getByTestId('dialogue-replies')).toBeVisible();expect(await page.getByTestId('dialogue-replies').evaluate(el=>(el as HTMLElement).offsetHeight)).toBe(52);await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
+ await fixture(page,['water','tea']);await expect(page.getByTestId('dialogue-replies')).toBeHidden();expect(await page.getByTestId('dialogue-replies').evaluate(el=>(el as HTMLElement).offsetHeight)).toBe(0);await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
  await page.getByTestId('shelf-tea').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
  await button(page,'退回 罐裝茶').click();await page.getByTestId('shelf-water').click();await expect(page.locator('.dialogue-replies button')).toHaveCount(0);
 });

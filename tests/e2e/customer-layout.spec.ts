@@ -1,7 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
 import {products} from '../../src/data/products';
-import {settle,currentOrder} from '../../src/domain/checkout';
+import {settle,currentOrder,changeCart,negotiationMode,negotiationAccepted} from '../../src/domain/checkout';
+import {deliver,waitCustomer} from './counterHelpers';
 const key='apocalypse-mart:save';
 function fixture(){
  for(let seed=0;seed<2000;seed++){
@@ -92,4 +93,64 @@ test('customer layout keeps torso behind counter at both bounce peaks',async({pa
  expect(recorded.error).toBeUndefined();expect(recorded.value).toBeDefined();
  const exit=JSON.parse(recorded.value!) as typeof enter;expect(exit.activeAnimations).toEqual(['customer-bounce-out']);expect(exit.duration).toBe(500);expect(exit.keyframes).toContain('translateY(-8px)');expect(exit.frames[1]!.time).toBeCloseTo(125,1);expect(exit.frames[1]!.lift).toBeCloseTo(8,0);
  for(const frame of exit.frames){expect(frame.bodyBottom).toBeGreaterThan(0);expect(frame.covered).toBe(true);expect(frame.clip).toBe('hidden');expect(frame.svgOverflow).toBe('visible');expect(frame.wrapperOverflow).toBe('visible');}
+});
+
+async function textGeometry(page:Page,testId:string){
+ return page.getByTestId(testId).evaluate(el=>{
+  const content=el.closest('.dialogue-content')!,clip=content.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(el);
+  const rects=Array.from(r.getClientRects()).filter(b=>b.width>0&&b.height>0);
+  const inside=rects.length>0&&rects.every(b=>b.top>=clip.top-1&&b.bottom<=clip.bottom+1&&b.left>=clip.left-1&&b.right<=clip.right+1);
+  const hit=rects.some(b=>{const x=(Math.max(b.left,clip.left)+Math.min(b.right,clip.right))/2,y=(Math.max(b.top,clip.top)+Math.min(b.bottom,clip.bottom))/2;return b.bottom>clip.top&&b.top<clip.bottom&&content.contains(document.elementFromPoint(x,y));});
+  return {inside,hit,client:content.clientHeight,scroll:content.scrollHeight};
+ });
+}
+test('customer layout full readable order and locked shell at actual mobile sizes',async({page},testInfo)=>{
+ const g=newGame(undefined,42),run={...advanceRun(g.run),inventory:{level:1,items:[{productId:'water',quantity:4,totalCost:40},{productId:'tea',quantity:4,totalCost:40}]}};
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await page.evaluate(({key,g,run})=>localStorage.setItem(key,JSON.stringify({...g,run})),{key,g,run});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();
+ for(const [width,height] of [[524,928],[390,844],[320,568],[1280,720]]){
+  await page.setViewportSize({width:width!,height:height!});
+  const shell=page.locator('.game-shell');await expect(shell).toHaveCSS('overflow-y','clip');
+  await expect.poll(async()=>{const a=await textGeometry(page,'order-dialogue'),b=await textGeometry(page,'dialogue-budget');return a.inside&&a.hit&&b.inside&&b.hit;}).toBe(true);
+  const before=await shell.evaluate(el=>({h:el.clientHeight,scroll:el.scrollHeight,top:el.scrollTop,footer:el.querySelector('footer')!.getBoundingClientRect().bottom,bottom:el.getBoundingClientRect().bottom}));
+  expect(before.scroll-before.h).toBeLessThanOrEqual(1);expect(before.footer).toBeLessThanOrEqual(before.bottom+1);
+  await shell.evaluate(el=>{el.scrollTop=500;});expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+  const workbench=page.getByTestId('workbench-row');await expect(workbench.getByRole('button').last()).toBeInViewport();
+  const wall=page.getByTestId('shelf-wall');await wall.evaluate(el=>el.scrollTop=el.scrollHeight);expect(await wall.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+  await testInfo.attach('selling-'+width+'x'+height,{body:await page.screenshot(),contentType:'image/png'});
+ }
+});
+test('customer layout auto scrolls new hint, negotiation and rating but preserves manual history',async({page})=>{
+ let game=newGame(undefined,42);let run=advanceRun(game.run);let found=false;
+ // First customer is fixed onboarding; advance a real generated bag-pair order.
+ for(let seed=0;seed<2000&&!found;seed++){
+  const g=newGame(undefined,seed);let candidate=advanceRun(g.run);
+  const i=candidate.trading.orderIds.findIndex((id,j)=>id==='water-pair'&&candidate.trading.bagOrders?.[j]==='separate');
+  if(i<0||i===candidate.trading.orderIds.length-1)continue;
+  for(let j=0;j<i;j++)candidate=settle(candidate,'reject').run;
+  candidate={...candidate,inventory:{level:1,items:[{productId:'water',quantity:2,totalCost:20}]},bagStock:{quantity:0,purchased:0}};
+  const basket=changeCart(changeCart(candidate,'water',true),'water',true);
+  if(negotiationMode(basket)!=='package'||!negotiationAccepted(basket))continue;
+  game=g;run=candidate;found=true;
+ }
+ expect(found).toBe(true);expect(run.trading.orderIds[run.trading.index]).toBe('water-pair');
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await page.evaluate(({key,game,run})=>localStorage.setItem(key,JSON.stringify({...game,run})),{key,game,run});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();
+ const content=page.getByTestId('dialogue-content'),shell=page.locator('.game-shell');
+ const bottom=()=>content.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop));
+ await page.getByRole('button',{name:'免費提示'}).click();await expect.poll(bottom).toBeLessThanOrEqual(1);
+ await page.getByTestId('shelf-water').click();await page.getByTestId('shelf-water').click();
+ await expect(page.getByTestId('package-reply')).toBeVisible();
+ await page.getByTestId('package-reply').click();await expect(page.getByTestId('negotiation-question')).toBeAttached();await expect.poll(bottom).toBeLessThanOrEqual(1);
+ expect(await content.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ await content.evaluate(el=>el.scrollTop=0);await page.getByTestId('category-tabs').getByRole('button',{name:'飲品'}).click();expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
+ // Keyboard scrolling must also take precedence, not just direct scrollTop writes.
+ await content.focus();await content.press('End');await expect.poll(bottom).toBeLessThanOrEqual(1);
+ await content.press('Home');await expect.poll(()=>content.evaluate(el=>el.scrollTop)).toBe(0);
+ expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+ await page.getByRole('button',{name:'免費提示'}).click(); // removal must not force the scroll to bottom
+ expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
+ await page.getByRole('button',{name:'免費提示'}).click();await expect.poll(bottom).toBeLessThanOrEqual(1);
+ await deliver(page);await expect(page.getByTestId('customer-response')).toBeAttached();
+ await expect.poll(bottom).toBeLessThanOrEqual(1);expect((await textGeometry(page,'customer-response')).hit).toBe(true);
+ expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+ await waitCustomer(page);await expect(page.getByTestId('order-dialogue')).toBeAttached();expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
 });

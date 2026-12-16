@@ -69,33 +69,42 @@
 @keyframes register-total-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.register-total-text,.register-total-text.register-total-leaving{animation:none}.register-total-text.register-total-leaving{opacity:0}}
 
-/* DEV-08.6: dialogue and portrait must not compete for vertical layout space.
-   Keep the existing portrait and product dimensions; shorten only the shelf viewport. */
-.day-screen .customer-scene{--portrait-height:166px;--portrait-width:144px;min-height:clamp(330px,92cqw,360px);flex:1 0 auto;position:relative;display:block}
-.day-screen .customer-portrait{position:absolute;left:0;right:0;bottom:0;margin:0 auto;height:var(--portrait-height);width:var(--portrait-width);max-width:58%;flex:none}
-.day-screen .dialogue-stack{position:absolute;inset:16px 5% calc(var(--portrait-height) + 8px);width:auto;height:auto;box-sizing:border-box;align-self:auto;margin:0;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;touch-action:pan-y;z-index:1}
-.day-screen .dialogue-stack .speech,.day-screen .dialogue-stack .speech:has([data-testid=negotiation-question]){max-height:none;overflow:visible}
-.day-screen .dialogue-stack .speech .hint{max-height:none;overflow:visible}
-.day-screen .dialogue-stack::-webkit-scrollbar,.day-screen .shelf-wall::-webkit-scrollbar{display:none}
-.day-screen .shelf-wall{height:clamp(120px,38cqw,152px);flex:0 0 auto;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:none}
-@media not all{.day-screen .customer-scene{--portrait-height:150px;--portrait-width:130px;min-height:330px}}
-
-/* Fixed dialogue frame; only the inner text scrolls. Reserve the reply row even when empty. */
-.day-screen .customer-scene{min-height:clamp(370px,100cqw,400px)}
-.day-screen .dialogue-stack{display:grid;grid-template-rows:minmax(0,1fr) 52px;gap:10px;overflow:visible;touch-action:auto}
-.day-screen .dialogue-stack .speech,.day-screen .dialogue-stack .speech:has([data-testid=negotiation-question]){display:flex;flex-direction:column;gap:4px;min-height:0;height:100%;max-height:none;width:100%;margin:0;box-sizing:border-box;overflow:visible}
-.day-screen .speech:after{bottom:-9px;height:10px;width:14px}
-.day-screen .customer-caption{flex:none;min-width:0}
-.day-screen .hint-button{flex:none;white-space:nowrap}
-.day-screen .dialogue-content{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior-y:contain;touch-action:pan-y;overflow-wrap:anywhere}
-.day-screen .dialogue-content::-webkit-scrollbar{display:none}
-.day-screen .dialogue-replies{margin:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:52px;gap:3px;align-items:start}
-.day-screen .dialogue-replies .action{min-width:0;height:auto;min-height:36px;max-height:52px;font-size:.76rem;line-height:1.2;overflow-wrap:anywhere}
-/* Keep the original viewBox, layout dimensions and bounce keyframes.
-   The torso extends below its SVG viewport; the scene clips it at the counter. */
-.day-screen .customer-portrait{overflow:visible}
-@media not all{.day-screen .customer-scene{min-height:370px}.day-screen .dialogue-replies .action{font-size:.69rem}}
-
+/* DEV-09.5: one fixed store layout inside the scaled game shell.
+   Dusk reuses the captured day row heights. Other long legacy phase screens
+   retain their existing scrolling until their own UI is redesigned. */
+.game-shell:has(>.day-screen),.game-shell:has(>.dusk-sequence){padding:5px;gap:3px;container-type:inline-size;overflow:clip}
+.game-shell:has(>.day-screen)>footer,.game-shell:has(>.dusk-sequence)>footer{flex:none;font-size:.62rem;line-height:14px}
+.game-shell .day-screen{gap:3px}
+.game-shell .day-screen:not(.dusk-store[data-layout-locked=true]){width:100%;height:auto;aspect-ratio:auto;flex:1 1 0;min-height:0;max-height:none;overflow:clip}
+.game-shell .day-screen:not(.dusk-store[data-layout-locked=true])>.checkout-panel{flex:1 1 0;min-height:0;overflow:clip;display:flex;flex-direction:column}
+.game-shell .day-screen .customer-scene{--portrait-height:150px;--portrait-width:130px;position:relative;display:block;flex:1 1 0;min-height:0;height:auto;overflow:hidden}
+.game-shell .day-screen .customer-portrait{position:absolute;left:0;right:0;bottom:0;margin:0 auto;height:var(--portrait-height);width:var(--portrait-width);max-width:58%;flex:none;overflow:visible}
+.game-shell .day-screen .dialogue-stack{position:absolute;inset:8px 5% calc(var(--portrait-height) + 8px);width:auto;height:auto;min-height:0;max-height:none;box-sizing:border-box;align-self:auto;margin:0;display:grid;grid-template-rows:minmax(0,1fr);gap:0;overflow:visible;touch-action:auto;z-index:1}
+.game-shell .day-screen .dialogue-stack:has(.dialogue-replies>button){grid-template-rows:minmax(0,1fr) auto;gap:6px}
+.game-shell .day-screen .dialogue-stack .speech,.game-shell .day-screen .dialogue-stack .speech:has([data-testid=negotiation-question]){display:flex;flex-direction:column;gap:3px;min-height:0;height:100%;max-height:none;width:100%;margin:0;padding:6px 8px;box-sizing:border-box;overflow:visible}
+.game-shell .day-screen .speech:after{bottom:-7px;height:8px;width:14px}
+.game-shell .day-screen .customer-caption{flex:none;min-width:0}
+.game-shell .day-screen .hint-button{flex:none;white-space:nowrap;min-height:22px}
+.game-shell .day-screen .dialogue-content{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior-y:contain;touch-action:pan-y;overflow-wrap:anywhere;overflow-anchor:none}
+.game-shell .day-screen .dialogue-content::-webkit-scrollbar{display:none}
+.game-shell .day-screen .dialogue-stack .speech .hint{max-height:none;overflow:visible}
+.game-shell .day-screen .dialogue-replies{margin:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:3px;align-items:start}
+.game-shell .day-screen .dialogue-replies:empty{display:none}
+.game-shell .day-screen .dialogue-replies .action{min-width:0;height:auto;min-height:30px;max-height:none;font-size:.72rem;line-height:1.2;overflow-wrap:anywhere;padding:3px}
+.game-shell .day-screen .dialogue-replies .action:only-child{grid-column:1/-1}
+.game-shell .day-screen .register{padding:4px;gap:4px}
+.game-shell .day-screen .register-display{padding:3px;gap:2px}
+.game-shell .day-screen .register-display>strong{min-height:24px;height:24px}
+.game-shell .day-screen .register-display .paper-bag-button{min-height:35px!important;padding:1px 2px;gap:1px}
+.game-shell .day-screen .paper-bag-button .product-icon{height:20px}
+.game-shell .day-screen .customer-feedback{height:32px;min-height:32px;max-height:32px;padding:2px 3px;font-size:.69rem;line-height:1.25;overflow-y:auto;overscroll-behavior-y:contain}
+.game-shell .day-screen .category-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:clip;padding:2px;gap:2px}
+.game-shell .day-screen .category-tabs button{min-width:0;min-height:29px;padding:3px;font-size:.76rem}
+.game-shell .day-screen .shelf-wall{height:112px;flex:0 0 auto;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:none}
+.game-shell .day-screen .stock-footer{min-height:18px;padding:2px 3px;line-height:1.2}
+.game-shell .day-screen .workbench-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:clip}
+.game-shell .day-screen .workbench-row>.action{min-width:0;min-height:40px}
+.game-shell .day-screen .workbench-row>.action svg{max-width:100%}
 /* Animate the HTML layout box, not the SVG viewport. Preserve the original art size, viewBox, overflow and counter baseline. */
 .day-screen .customer-portrait>.customer-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 
