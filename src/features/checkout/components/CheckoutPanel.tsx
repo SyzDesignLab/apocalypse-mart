@@ -50,12 +50,13 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
  const emptySlots=Math.max(0,shelfSlots-visible.length);
  const dialogueContent=useRef<HTMLDivElement>(null);
  const previousDialogue=useRef<{customer:number;text:string}|null>(null);
- const dialogueText=JSON.stringify(receipt?[receipt.orderIndex,receipt.proposal,receipt.failure,receipt.rating,customerResponse(receipt)]:[order?.dialogue,order?.budget,showHint?hint(trading):null,accepted?negotiationReply(trading):null,accepted]);
+ const dialogueText=JSON.stringify(receipt?['rating:'+receipt.rating,'response:'+customerResponse(receipt),...(receipt.proposal?['proposal:'+receipt.proposal,'answer:'+receipt.failure]:[])]:['order:'+order?.dialogue,'budget:'+order?.budget,...(showHint?['hint:'+hint(trading)]:[]),...(accepted?['proposal:'+negotiationReply(trading),'answer:accepted']:[])]);
  useLayoutEffect(()=>{
   const content=dialogueContent.current;if(!content||dusk)return;
   const before=previousDialogue.current;previousDialogue.current={customer:displayedIndex,text:dialogueText};
-  if(!before||before.customer!==displayedIndex){content.scrollTop=0;return;}
-  if(before.text===dialogueText)return;
+  if(!before||before.customer!==displayedIndex){content.scrollTop=accepted||pending?content.scrollHeight:0;return;}
+  const old=JSON.parse(before.text) as string[],messages=JSON.parse(dialogueText) as string[];
+  if(!messages.some(message=>!old.includes(message)))return;
   // Scroll only this element. Do not use scrollIntoView(), which can move ancestors.
   const target=content.scrollHeight-content.clientHeight;
   if(target<=0){content.scrollTop=0;return;}
@@ -65,7 +66,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   const step=(now:number)=>{const t=Math.min(1,(now-start)/200);content.scrollTop=from+(target-from)*(1-Math.pow(1-t,3));if(t<1)raf=requestAnimationFrame(step);};
   raf=requestAnimationFrame(step);content.addEventListener('wheel',cancel,{passive:true});content.addEventListener('pointerdown',cancel,{passive:true});content.addEventListener('keydown',cancel);
   return()=>{cancel();content.removeEventListener('wheel',cancel);content.removeEventListener('pointerdown',cancel);content.removeEventListener('keydown',cancel);};
- },[displayedIndex,dialogueText,dusk]);
+ },[displayedIndex,dialogueText,dusk,accepted,pending]);
  const shelfWall=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(shelfWall.current)shelfWall.current.scrollTop=dusk?initialShelfScroll:0;},[category,dusk,initialShelfScroll]);
  if(!order&&!receipt&&!dusk)return null;

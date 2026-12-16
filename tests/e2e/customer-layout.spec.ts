@@ -1,7 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun} from '../../src/domain/session';
 import {products} from '../../src/data/products';
-import {settle,currentOrder} from '../../src/domain/checkout';
+import {settle,currentOrder,changeCart,negotiationMode,negotiationAccepted} from '../../src/domain/checkout';
+import {deliver,waitCustomer} from './counterHelpers';
 const key='apocalypse-mart:save';
 function fixture(){
  for(let seed=0;seed<2000;seed++){
@@ -119,10 +120,19 @@ test('customer layout full readable order and locked shell at actual mobile size
  }
 });
 test('customer layout auto scrolls new hint, negotiation and rating but preserves manual history',async({page})=>{
- let game=newGame(undefined,42);let run=advanceRun(game.run);
- // A real shortage with a valid generated order and no paper bag.
- for(let seed=0;seed<2000;seed++){const g=newGame(undefined,seed),candidate=advanceRun(g.run);if(candidate.trading.orderIds[0]==='water-pair'&&candidate.trading.bagOrders?.[0]){game=g;run={...candidate,inventory:{level:1,items:[{productId:'water',quantity:2,totalCost:20}]},bagStock:{quantity:0,purchased:0}};break;}}
- expect(run.trading.orderIds[0]).toBe('water-pair');
+ let game=newGame(undefined,42);let run=advanceRun(game.run);let found=false;
+ // First customer is fixed onboarding; advance a real generated bag-pair order.
+ for(let seed=0;seed<2000&&!found;seed++){
+  const g=newGame(undefined,seed);let candidate=advanceRun(g.run);
+  const i=candidate.trading.orderIds.findIndex((id,j)=>id==='water-pair'&&candidate.trading.bagOrders?.[j]==='separate');
+  if(i<0||i===candidate.trading.orderIds.length-1)continue;
+  for(let j=0;j<i;j++)candidate=settle(candidate,'reject').run;
+  candidate={...candidate,inventory:{level:1,items:[{productId:'water',quantity:2,totalCost:20}]},bagStock:{quantity:0,purchased:0}};
+  const basket=changeCart(changeCart(candidate,'water',true),'water',true);
+  if(negotiationMode(basket)!=='package'||!negotiationAccepted(basket))continue;
+  game=g;run=candidate;found=true;
+ }
+ expect(found).toBe(true);expect(run.trading.orderIds[run.trading.index]).toBe('water-pair');
  await page.setViewportSize({width:390,height:844});await page.goto('/');await page.evaluate(({key,game,run})=>localStorage.setItem(key,JSON.stringify({...game,run})),{key,game,run});await page.reload();await page.getByRole('button',{name:'繼續遊戲'}).click();
  const content=page.getByTestId('dialogue-content'),shell=page.locator('.game-shell');
  const bottom=()=>content.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop));
@@ -133,5 +143,11 @@ test('customer layout auto scrolls new hint, negotiation and rating but preserve
  expect(await content.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
  await content.evaluate(el=>el.scrollTop=0);await page.getByTestId('category-tabs').getByRole('button',{name:'飲品'}).click();expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
  expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+ await page.getByRole('button',{name:'免費提示'}).click(); // removal must not force the scroll to bottom
+ expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
  await page.getByRole('button',{name:'免費提示'}).click();await expect.poll(bottom).toBeLessThanOrEqual(1);
+ await deliver(page);await expect(page.getByTestId('customer-response')).toBeAttached();
+ await expect.poll(bottom).toBeLessThanOrEqual(1);expect((await textGeometry(page,'customer-response')).hit).toBe(true);
+ expect(await shell.evaluate(el=>el.scrollTop)).toBe(0);
+ await waitCustomer(page);await expect(page.getByTestId('order-dialogue')).toBeAttached();expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
 });
