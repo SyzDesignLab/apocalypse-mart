@@ -94,7 +94,7 @@ test('no-event day still plays radio without badge; failed acknowledgement keeps
 });
 test('V7 migration preserves current day and starts random schedule next day',async({page})=>{
  await start(page);const old=await save(page);old.version=7;delete old.run.market;old.run.trading=generateTradingDay(old.run.seed,1);
- await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await closeNews(page);
+ await fixture(page,old);expect(await save(page)).toEqual({...old,version:12});await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await closeNews(page);
  await nextDay(page);const second=await save(page);expect(second.run.market.firstDay).toBe(2);expect(second.run.market.randomFrom).toBe(2);expect(second.run.market.notices).toEqual(scheduledNoticesFor(old.run.seed,2,2,2,false,undefined,2));
  expect(second.run.supplier).toEqual(generateSupplier(old.run.seed,2,activeEvent(second.run.market.notices,2)));
 });
@@ -128,7 +128,7 @@ test('old V8 market day retains original orders and receipt validation after rev
  const seed=seeds.find(s=>activeEvent(noticesFor(s,1,1),2)?.id==='medical-demand')!;
  const first=newGame(undefined,seed);const day=legacyMarketRun(close(first.run));const event=activeEvent(day.market!.notices,2);
  const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
- await fixture(page,old);expect(await save(page)).toEqual({...old,version:11});await button(page,'開始營業').click();await page.getByTestId('reject-reply').click();await waitCustomer(page);
+ await fixture(page,old);expect(await save(page)).toEqual({...old,version:12});await button(page,'開始營業').click();await page.getByTestId('reject-reply').click();await waitCustomer(page);
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
  page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();await startDeployment(page);await enterNight(page);for(const n of ['測試：結束夜晚','開啟新的一天'])await button(page,n).click();await finishRadio(page);
  expect((await save(page)).run.trading.orderModel).toBe(2);

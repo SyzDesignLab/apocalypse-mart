@@ -66,7 +66,7 @@ test('workbench browser auto-sends a single prepared output, closes and persists
 });
 test('V8 save preserves current day and permits device purchase after migration',async({page})=>{
  await start(page);const old=await save(page);old.version=8;old.run=legacyMarketRun(old.run);
- await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:11});
+ await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});await resume(page);expect(await save(page)).toEqual({...old,version:12});
  await selectSupply(page,'加工台','熱水機');await confirmOrder(page);const bought=await save(page);expect(bought.run.money).toBe(old.run.money-45);expect(bought.run.trading).toEqual(old.run.trading);
 });
 

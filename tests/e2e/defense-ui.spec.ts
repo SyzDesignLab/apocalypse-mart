@@ -20,14 +20,14 @@ async function drag(page:Page,from:number,to:number){
 }
 test('direct placement toggles previews; insufficient funds atomic and exact payment',async({page})=>{
  const s=newGame(undefined,42);s.run.money=35;await fixture(page,s);await resume(page);await enterDeployment(page);
- await expect(slot(page,36)).toBeEnabled();await expect(slot(page,37)).toHaveCount(0);const before=await save(page);
+ await expect(slot(page,12)).toBeEnabled();await expect(slot(page,13)).toHaveCount(0);const before=await save(page);
  await select(page);await slot(page,1).click();await slot(page,2).click();expect(await save(page)).toEqual(before);
  await expect(slot(page,1)).toContainText('待購買');await expect(slot(page,2)).toContainText('機槍塔');
  await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂 物資券 70 / 持有 物資券 35');
  await buy(page);expect(await save(page)).toEqual(before);
  await expect(page.getByTestId('floating-warning').filter({hasText:'物資券不足'})).toBeVisible();
  await slot(page,2).click();await expect(slot(page,2)).toContainText('空格');await buy(page);
- const after=await save(page);expect(after.version).toBe(11);expect(after.run.money).toBe(0);
+ const after=await save(page);expect(after.version).toBe(12);expect(after.run.money).toBe(0);
  expect(after.run.defense).toEqual({units:[{slot:1,type:'prototype-turret',level:1,hp:100,paidCost:35}],purchased:35,sold:0});
  await expect(page.getByTestId('defense-mode')).toHaveText('一般操作模式');
  await resume(page);await expect(slot(page,1)).toContainText('機槍塔');expect(await save(page)).toEqual(after);
@@ -70,7 +70,7 @@ test('night pause persists and blocks all mutations; night movement forbidden',a
 });
 test('V10 migration preserves old cash, construction and trading',async({page})=>{
  const s=newGame(undefined,42);const old={...s,version:10,run:{...legacyMarketRun(s.run,false),money:123}};
- await fixture(page,old);await resume(page);expect(await save(page)).toEqual({...old,version:11});await enterDeployment(page);await expect(slot(page,1)).toContainText('空格');
+ await fixture(page,old);await resume(page);expect(await save(page)).toEqual({...old,version:12});await enterDeployment(page);await expect(slot(page,1)).toContainText('空格');
 });
 test('malformed defense save is rejected without overwrite',async({page})=>{
  const s=newGame(undefined,42);const bad={...s,run:{...s.run,defense:{units:[null],purchased:0,sold:0}}};
