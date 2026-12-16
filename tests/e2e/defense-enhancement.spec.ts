@@ -24,7 +24,7 @@ async function drag(page:Page,from:number,to:number){
 test('free enhancement only every five levels, no HP, cash or cost change',()=>{
  const s=ctx([unit(1,5,100)]);const next=choose(s,1,'firepower').state;
  expect(next.money).toBe(-5);expect(next.board).toEqual({...s.board,units:[{...unit(1,5,100),enhancement:'firepower',enhancementLevel:5}]});
- expect(defenseStats(next.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[4]!.damage+5,range:2});
+ expect(defenseStats(next.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[4]!.damage+5,range:2,globalRange:true});
  expect(choose(next,1,'range').state).toBe(next);expect(choose(s,1,'resistance').state).toBe(s);
  for(const l of [1,2,3,4,6,9,11]){const not=ctx([unit(1,l)]);expect(choose(not,1,'firepower').state).toBe(not);}
  const dead=ctx([unit(1,5,0)]);expect(choose(dead,1,'firepower').state).toBe(dead);
@@ -40,7 +40,7 @@ test('non milestone merge inherits one choice, next milestone can replace withou
  const nine={...ctx([unit(1,9),unit(2,9)]),board:{...s.board,units:[{...unit(1,9),enhancement:'range',enhancementLevel:5},{...unit(2,9),enhancement:'range',enhancementLevel:5}]}};
  const ten=merge(nine,1,2);expect(ten.board.units[0]!.level).toBe(10);expect(canChooseEnhancement(ten.board.units[0]!)).toBe(true);
  const upgraded=choose(ten,2,'firepower').state;expect(upgraded.board.units[0]).toMatchObject({enhancement:'firepower',enhancementLevel:10});
- expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage+5,range:2});
+ expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage+5,range:2,globalRange:true});
  expect(choose(upgraded,2,'range').state).toBe(upgraded);
 });
 test('validate milestones, old enhancement compatibility and prototype cap',()=>{
@@ -52,17 +52,17 @@ test('validate milestones, old enhancement compatibility and prototype cap',()=>
 });
 test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',async({page})=>{
  await fixture(page,[unit(1,4),unit(2,4)]);await button(page,'繼續遊戲').click();await enterDeployment(page);
- await slot(page,1).click();await expect(button(page,'火力強化｜原型傷害 +5')).toHaveCount(0);await button(page,'取消').click();
+ await slot(page,1).click();await expect(button(page,'火力強化｜原型傷害 +5')).toHaveCount(0);await button(page,'關閉設備詳情').click();
  await drag(page,1,2);await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'火力強化｜原型傷害 +5').click();await expect(slot(page,2)).toContainText('火力強化');
  const after=await save(page);expect(after.run.money).toBe(300);expect(after.run.defense.units[0]).toMatchObject({level:5,enhancement:'firepower',enhancementLevel:5});
  await resume(page);await slot(page,2).click();await expect(page.getByTestId('defense-enhancement')).toContainText('火力強化');
- await expect(button(page,'射程強化｜原型射程 +1 格')).toHaveCount(0);expect(await save(page)).toEqual(after);
+ await expect(button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
 test('night pause blocks enhancement and invalid saved choice is not overwritten',async({page})=>{
  await fixture(page,[unit(1)],'night',true);await button(page,'繼續遊戲').click();await enterDeployment(page);
  const paused=await save(page);await expect(slot(page,1)).toBeDisabled();expect(await save(page)).toEqual(paused);
- await button(page,'繼續夜晚').click();await slot(page,1).click();await button(page,'射程強化｜原型射程 +1 格').click();
+ await button(page,'繼續夜晚').click();await slot(page,1).click();await button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定').click();
  await expect(slot(page,1)).toContainText('射程強化');
  const bad=await save(page);bad.run.defense.units[0].enhancementLevel=4;
  await page.evaluate(({key,bad})=>localStorage.setItem(key,JSON.stringify(bad)),{key,bad});await page.reload();

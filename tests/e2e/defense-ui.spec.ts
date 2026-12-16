@@ -37,9 +37,9 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await drag(page,1,2);await expect(slot(page,2)).toContainText('Lv.2');await expect(slot(page,1)).toContainText('空格');
  await expect(page.getByRole('dialog')).toHaveCount(0);
  await drag(page,2,3);await expect(slot(page,3)).toContainText('Lv.2');
- await slot(page,3).click();await expect(page.getByRole('dialog',{name:'移除設備'})).toBeVisible();
- await button(page,'取消').click();await expect(slot(page,3)).toContainText('Lv.2');
- await slot(page,3).click();await button(page,'確認移除').click();await expect(slot(page,3)).toContainText('空格');
+ await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();
+ await button(page,'關閉設備詳情').click();await expect(slot(page,3)).toContainText('Lv.2');
+ await slot(page,3).click();await button(page,'出售設備・35 物資券').click();await button(page,'確認移除').click();await expect(slot(page,3)).toContainText('空格');
  await select(page,'shock-tower');await slot(page,4).click();await buy(page);
  const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
  await dusk(page);await enterNight(page);await button(page,'測試：結束夜晚').click();
@@ -56,7 +56,7 @@ test('placement over occupied cell warns without opening removal or changing car
  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(slot(page,3)).toContainText('電擊塔');
  await expect(page.getByTestId('defense-cart-total')).toHaveText('下訂 物資券 35 / 持有 物資券 280');expect(await save(page)).toEqual(before);
  await slot(page,2).click();await slot(page,1).click();await expect(slot(page,1)).toContainText('空格');await buy(page);
- await expect(slot(page,2)).toContainText('機槍塔');await slot(page,3).click();await expect(page.getByRole('dialog',{name:'移除設備'})).toBeVisible();
+ await expect(slot(page,2)).toContainText('機槍塔');await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();
 });
 test('night pause persists and blocks all mutations; night movement forbidden',async({page})=>{
  await start(page);await select(page);await slot(page,1).click();await slot(page,2).click();await buy(page);await dusk(page);await enterNight(page);
@@ -121,10 +121,10 @@ test('drag ghost follows pointer, ignores hit testing and clears after valid and
  const a=(await slot(page,1).boundingBox())!,b=(await slot(page,2).boundingBox())!;
  const x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
  const ghost=page.getByTestId('defense-drag-ghost');
- await page.mouse.move(x,y);await page.mouse.down();await expect(ghost).toHaveCount(0);
- await page.mouse.move(tx,ty,{steps:8});await expect(ghost).toBeVisible();await expect(ghost).toContainText('機槍塔');await expect(ghost).toContainText('Lv.1');
+ await page.mouse.move(x,y);await page.mouse.down();await expect(ghost).toHaveCount(0);await expect(page.getByTestId('deployment-range')).toHaveAttribute('data-mode','global');
+ await page.mouse.move(tx,ty,{steps:8});await expect(ghost).toBeVisible();await expect(page.getByTestId('deployment-range')).toHaveAttribute('data-mode','global');await expect(ghost).toContainText('機槍塔');await expect(ghost).toContainText('Lv.1');
  await expect(ghost).toHaveCSS('opacity','0.62');await expect(ghost).toHaveCSS('pointer-events','none');
  const bounds=(await ghost.boundingBox())!;expect(Math.abs(bounds.x+bounds.width/2-tx)).toBeLessThan(2);expect(Math.abs(bounds.y+bounds.height/2-ty)).toBeLessThan(2);
- await page.mouse.up();await expect(ghost).toHaveCount(0);await expect(slot(page,2)).toContainText('Lv.2');await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.mouse.up();await expect(ghost).toHaveCount(0);await expect(page.getByTestId('deployment-range')).toHaveCount(0);await expect(slot(page,2)).toContainText('Lv.2');await expect(page.getByRole('dialog')).toHaveCount(0);
  const before=await save(page);await page.mouse.move(tx,ty);await page.mouse.down();await page.mouse.move(3,3,{steps:8});await expect(ghost).toBeVisible();await page.mouse.up();await expect(ghost).toHaveCount(0);expect(await save(page)).toEqual(before);
 });
