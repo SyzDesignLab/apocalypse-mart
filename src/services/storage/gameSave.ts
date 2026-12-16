@@ -1,7 +1,8 @@
 import {offerOf,isSupply} from '../../domain/purchaseCart';
 import {validDefenseBoard,type DefenseBoard} from '../../domain/defense';
 import {defenseCatalog} from '../../data/defense';
-import {storeMax,gateMax} from '../../config/construction';
+import {gateMax,gateRestoredHp,yardMaxLevel} from '../../config/construction';
+import {restorationCost} from '../../domain/battleResult';
 import {processingConfig as pc} from '../../data/processing';
 import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
@@ -123,8 +124,10 @@ function statementValid(v:unknown):v is DailyStatement {
  if(!keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])))return false;
  const s=v as DailyStatement;
  if(s.processingFees!==undefined&&(!Number.isSafeInteger(s.processingFees)||s.processingFees<0||s.processingFees>s.sales))return false;
- if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
- return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)&&s.openingCash+s.cashChange===s.closingCash;
+ if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased','storeRestoration'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
+ if(s.defenseResult!==undefined&&s.defenseResult!==0&&s.defenseResult!==1)return false;
+ if((s.defenseResult===0)!==(s.storeRestoration!==undefined)||s.storeRestoration!==undefined&&s.storeRestoration!==restorationCost(s.closingCash+s.storeRestoration))return false;
+ return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)-(s.storeRestoration??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)-(s.storeRestoration??0)&&s.openingCash+s.cashChange===s.closingCash;
 }
 function runV7Valid(v:unknown,event?:MarketEvent,continuous=false):v is RunV7 {
  if(!runV6Valid(v,true,event,continuous))return false;
@@ -163,7 +166,7 @@ function marketRunValid(v:unknown,continuous=false):v is Run {
  if(JSON.stringify(m)!==JSON.stringify(expected))return false;
  return runV7Valid(v,event,continuous);
 }
-function runValid(v:unknown,legacy=false):v is Run {
+function runValid(v:unknown,legacy=false,oldYard=false):v is Run {
  if(!record(v))return false;
  const historical=v.legacyTerminal===true;
  if(v.legacyTerminal!==undefined&&(legacy||!historical||v.finished!==true))return false;
@@ -172,15 +175,19 @@ function runValid(v:unknown,legacy=false):v is Run {
  if(bags!==undefined&&(legacy||historical||!record(bags)||!Number.isSafeInteger(bags.quantity)||bags.quantity<0||!Number.isSafeInteger(bags.purchased)||bags.purchased<0||bags.purchased%bagPackPrice!==0))return false;
  const b=v.construction;
  if(b!==undefined){
-  if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>3||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>storeMax(v.inventory.level)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
+  if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>(oldYard?3:yardMaxLevel)||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||(oldYard?(typeof b.storeHp!=='number'||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>[100,160,240][Math.min(3,Math.max(1,v.inventory.level))-1]!):b.storeHp!==undefined)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
  }
  const defense=v.defense;
  if(defense!==undefined){
-  if(legacy||historical||!record(defense)||!Array.isArray(defense.units)||!defense.units.every(u=>record(u)&&typeof u.type==='string'&&typeof u.slot==='number'&&typeof u.level==='number'&&typeof u.hp==='number'&&typeof u.paidCost==='number')||!validDefenseBoard(defense as unknown as DefenseBoard,b?.yardLevel??1,defenseCatalog))return false;
+  if(legacy||historical||!record(defense)||!Array.isArray(defense.units)||!defense.units.every(u=>record(u)&&typeof u.type==='string'&&typeof u.slot==='number'&&typeof u.level==='number'&&typeof u.hp==='number'&&typeof u.paidCost==='number')||!validDefenseBoard(defense as unknown as DefenseBoard,(b?.yardLevel??1)+(oldYard?4:0),defenseCatalog))return false;
  }
  if(v.radioPending!==undefined&&(legacy||historical||v.radioPending!==true||v.phase!=='morning'||v.finished||v.feedbackPending||v.day<2||!v.market?.randomFrom||v.purchaseCart.length!==0||v.economy.history[v.economy.history.length-1]?.day!==v.day-1||v.trading.receipts.length!==0))return false;
  if(v.deploymentPending!==undefined&&(legacy||historical||v.deploymentPending!==true||v.phase!=='dusk'||v.finished))return false;
  if(v.defensePaused!==undefined&&(legacy||historical||v.defensePaused!==true||v.phase!=='night'||v.finished||v.feedbackPending))return false;
+ const battle=v.battleResult;
+ if(battle!==undefined){
+  if(oldYard||legacy||historical||!record(battle)||battle.day!==v.day||v.phase!=='midnight'||(battle.outcome!=='breached'&&battle.outcome!=='defended')||typeof battle.beforeCash!=='number'||!Number.isSafeInteger(battle.beforeCash)||typeof battle.repairCost!=='number'||battle.repairCost!==(battle.outcome==='breached'?restorationCost(battle.beforeCash):0)||v.money!==battle.beforeCash-battle.repairCost||(battle.pending!==undefined&&(battle.pending!==true||v.finished))||(battle.outcome==='breached'&&(!b||b.gateHp!==gateRestoredHp(b.gateLevel))))return false;
+ }
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3&&v.trading.orderModel!==4;
  if(!record(p)||!Number.isSafeInteger(p.ownedSince)||p.ownedSince<1||p.ownedSince>v.day||!Number.isSafeInteger(p.preparedCost)||p.preparedCost<0)return false;
@@ -194,6 +201,16 @@ function migratedRun(run:Run):Run{
  if(run.day===7&&run.market&&run.market.firstDay%2===1)return {...run,market:{...run.market,skipDaySeven:true}};
  return run;
 }
+// V11 used a six-column yard with 6/7/8 rows. Preserve the old
+// capacity and all slots, even if no construction transaction had occurred.
+function migrateYard11(run:Run):Run{
+ const {construction,...rest}=run;
+ const trading=rest.trading.handed?((({handed:_handed,...t})=>t)(rest.trading)):rest.trading;
+ if(run.legacyTerminal)return {...rest,trading};
+ const old=construction as (NonNullable<Run['construction']>&{storeHp?:number})|undefined;
+ if(old){const {storeHp:_storeHp,...b}=old;return {...rest,trading,construction:{...b,yardLevel:b.yardLevel+4}};}
+ return {...rest,trading,construction:{yardLevel:5,gateLevel:1,gateHp:gateMax(1),upgrades:0,repairs:0}};
+}
 export function readGameSave(): ReadResult {
   let raw: string | null;
   try { raw = window.localStorage.getItem(SAVE_KEY); } catch { return { kind: 'unavailable', reason: '無法讀取本機存檔，請確認瀏覽器允許儲存資料。' }; }
@@ -201,7 +218,7 @@ export function readGameSave(): ReadResult {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return { kind: 'invalid', raw, reason: '存檔格式損壞。' }; }
   if (!record(data)) return { kind: 'invalid', raw, reason: '存檔格式損壞。' };
-  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== 9 && data.version !== 10 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== 9 && data.version !== 10 && data.version !== 11 && data.version !== SAVE_VERSION) return { kind: 'invalid', raw, reason: '此存檔版本尚不支援，請勿直接覆蓋。' };
   if (data.version === 1 && permanentValid(data.permanent) && legacyValid(data.run)) {
     return { kind: 'valid', raw, migrated: true, save: { version: SAVE_VERSION, permanent: data.permanent, run: migratedRun(upgradeRun(data.run, seedFromLegacy(raw))) } };
   }
@@ -217,7 +234,8 @@ export function readGameSave(): ReadResult {
   if(data.version===6&&permanentValid(data.permanent)&&runV6Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV6(data.run))}};
   if(data.version===7&&permanentValid(data.permanent)&&runV7Valid(data.run))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(upgradeV7(data.run))}};
   if((data.version===8||data.version===9)&&permanentValid(data.permanent)&&runValid(data.run,true))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migratedRun(data.run)}};
-  if(data.version===10&&permanentValid(data.permanent)&&runValid(data.run)&&data.run.defense===undefined&&data.run.defensePaused===undefined&&data.run.radioPending===undefined&&data.run.economy.history.every(s=>s.defensePurchased===undefined&&s.defenseSold===undefined))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run}};
+  if(data.version===10&&permanentValid(data.permanent)&&runValid(data.run,false,true)&&data.run.defense===undefined&&data.run.defensePaused===undefined&&data.run.radioPending===undefined&&data.run.economy.history.every(s=>s.defensePurchased===undefined&&s.defenseSold===undefined))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:data.run.construction?migrateYard11(data.run):data.run}};
+  if(data.version===11&&permanentValid(data.permanent)&&runValid(data.run,false,true))return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:migrateYard11(data.run)}};
   if (data.version !== SAVE_VERSION || !permanentValid(data.permanent) || !runValid(data.run)) return { kind: 'invalid', raw, reason: '存檔資料不完整或超出範圍。', ...(permanentValid(data.permanent) ? { permanent: data.permanent } : {}) };
   if(data.run.trading.handed){const {handed:_handed,...trading}=data.run.trading;return {kind:'valid',raw,migrated:true,save:{version:SAVE_VERSION,permanent:data.permanent,run:{...data.run,trading}}};}
   return { kind: 'valid', raw, save: { version: SAVE_VERSION, permanent: data.permanent, run: data.run } };

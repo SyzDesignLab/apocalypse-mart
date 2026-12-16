@@ -1,4 +1,4 @@
-import {yardSlots} from '../config/construction';
+import {yardSlots,yardMaxLevel} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
 export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number};
@@ -18,14 +18,14 @@ export const isEnhancementLevel=(level:number)=>level>=enhancementInterval&&leve
 export const canChooseEnhancement=(unit:DefenseUnit)=>unit.hp>0&&isEnhancementLevel(unit.level)&&unit.enhancementLevel!==unit.level;
 export const emptyDefense=():DefenseBoard=>({units:[],purchased:0,sold:0});
 const int=(n:number,min=0)=>Number.isSafeInteger(n)&&n>=min;
-const slotValid=(n:number,l:number)=>int(n,1)&&int(l,1)&&l<=3&&n<=yardSlots(l);
+const slotValid=(n:number,l:number)=>int(n,1)&&int(l,1)&&l<=yardMaxLevel&&n<=yardSlots(l);
 function specFor(catalog:readonly DefenseSpec[],type:string):DefenseSpec|undefined{
  const matches=catalog.filter(s=>s.type===type);
  const s=matches[0];
  return matches.length===1&&s&&s.type.length>0&&int(s.price,1)&&s.maxHp.length>0&&s.maxHp.every(n=>int(n,1))?s:undefined;
 }
 export function validDefenseBoard(board:DefenseBoard,l:number,catalog:readonly DefenseSpec[]):boolean{
- if(!int(l,1)||l>3||!int(board.purchased)||!int(board.sold))return false;
+ if(!int(l,1)||l>yardMaxLevel||!int(board.purchased)||!int(board.sold))return false;
  const slots=new Set<number>();
  for(const u of board.units){
   const s=specFor(catalog,u.type),max=s?.maxHp[u.level-1];
