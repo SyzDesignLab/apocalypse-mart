@@ -173,7 +173,8 @@ function runValid(v:unknown,legacy=false,oldYard=false):v is Run {
  if(!marketRunValid(v,!legacy&&!historical))return false;
  const bags=v.bagStock;
  if(bags!==undefined&&(legacy||historical||!record(bags)||!Number.isSafeInteger(bags.quantity)||bags.quantity<0||!Number.isSafeInteger(bags.purchased)||bags.purchased<0||bags.purchased%bagPackPrice!==0))return false;
- const b=v.construction;
+ // The removed storeHp field belongs only to the legacy wire format.
+ const b=v.construction as (NonNullable<Run['construction']>&{storeHp?:unknown})|undefined;
  if(b!==undefined){
   if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>(oldYard?3:yardMaxLevel)||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||(oldYard?(typeof b.storeHp!=='number'||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>[100,160,240][Math.min(3,Math.max(1,v.inventory.level))-1]!):b.storeHp!==undefined)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
  }
