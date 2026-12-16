@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import {readAudioSettings,writeAudioSettings} from '../storage/audioSettings';
 import type {Phase} from '../../domain/session';
 export type AudioPreferences={master:number;music:number;sfx:number;ambient:number;muted:boolean};
 export const AUDIO_KEY='apocalypse-mart.audio.v1';
@@ -7,7 +9,7 @@ export function normalizeAudio(input:unknown):AudioPreferences{
  const level=(n:unknown,d:number)=>typeof n==='number'&&Number.isFinite(n)?Math.round(Math.max(0,Math.min(100,n))):d;
  return {master:level(v.master,80),music:level(v.music,35),sfx:level(v.sfx,70),ambient:level(v.ambient,40),muted:v.muted===true};
 }
-const read=()=>{try{return normalizeAudio(JSON.parse(localStorage.getItem(AUDIO_KEY)??'null'));}catch{return defaultAudio;}};
+const read=()=>{try{return normalizeAudio(readAudioSettings(AUDIO_KEY));}catch{return defaultAudio;}};
 type Scene=Phase|'menu';
 const music:Record<Scene,string>={menu:'music-menu-1.mp3',morning:'music-idle-2.mp3',day:'music-merge-1.mp3',dusk:'music-puzzle-2.mp3',night:'music-arcade-2.mp3',midnight:'music-idle-2.mp3'};
 const ambience:Record<Scene,string>={menu:'wind.ogg',morning:'indoor.ogg',day:'indoor.ogg',dusk:'wind.ogg',night:'wind.ogg',midnight:'indoor.ogg'};
@@ -23,12 +25,12 @@ class GameAudio{
  private active=false;
  subscribe=(fn:()=>void)=>{this.listeners.add(fn);return()=>{this.listeners.delete(fn);};};
  snapshot=()=>this.preferences;
- set=(patch:Partial<AudioPreferences>)=>{this.preferences=normalizeAudio({...this.preferences,...patch});try{localStorage.setItem(AUDIO_KEY,JSON.stringify(this.preferences));}catch{/* settings must not block play */}this.levels();this.listeners.forEach(fn=>fn());};
+ set=(patch:Partial<AudioPreferences>)=>{this.preferences=normalizeAudio({...this.preferences,...patch});try{writeAudioSettings(AUDIO_KEY,this.preferences);}catch{/* settings must not block play */}this.levels();this.listeners.forEach(fn=>fn());};
  private levels(){const c=this.context;if(!c||!this.master)return;const p=this.preferences;this.master.gain.setTargetAtTime(p.muted?0:p.master/100,c.currentTime,.03);for(const k of ['music','ambient','sfx'] as const)this.buses[k]?.gain.setTargetAtTime(p[k]/100,c.currentTime,.03);}
  private load(file:string){let pending=this.buffers.get(file);if(!pending){const c=this.context!;pending=fetch(import.meta.env.BASE_URL+'assets/audio/'+file).then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(b=>c.decodeAudioData(b));this.buffers.set(file,pending);pending.catch(()=>this.buffers.delete(file));}return pending;}
  private async unlock(){if(!this.active)return;try{
   if(!this.context){this.context=new AudioContext();const c=this.context;this.master=c.createGain();this.master.connect(c.destination);for(const k of ['music','ambient','sfx'] as const){const g=c.createGain();g.connect(this.master);this.buses[k]=g;}this.levels();}
-  await this.context.resume();if(!this.active)return;if(!this.unlocked){this.unlocked=true;void this.refresh();}
+  await this.context.resume();if(!this.active)return;if(!this.unlocked||!this.loops.music){this.unlocked=true;void this.refresh();}
  }catch{/* retry on next genuine gesture */}}
  private async refresh(){const ticket=++this.revision;if(!this.context||!this.unlocked||!this.active||document.hidden)return;const c=this.context;await Promise.all((['music','ambient'] as const).map(async k=>{const file=k==='music'?music[this.scene]:ambience[this.scene];if(this.loops[k]?.file===file)return;try{
   const buffer=await this.load(file);if(ticket!==this.revision||!this.active||document.hidden)return;const old=this.loops[k],source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(this.buses[k]!);const now=c.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(k==='ambient'?.28:1,now+.65);source.start();this.loops[k]={file,source,gain};

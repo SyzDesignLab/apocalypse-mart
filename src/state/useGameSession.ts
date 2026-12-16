@@ -23,7 +23,7 @@ export function useGameSession() {
     const result = writeGameSave(save, previous.raw);
     if (!result.ok) { setError(result.reason); return false; }
     const next: ReadResult = { kind: 'valid', raw: result.raw, save };
-    if(previous.kind==='valid'){
+    if(previous.kind==='valid'&&screen==='game'){
       const a=previous.save.run,b=save.run;
       if(b.trading.receipts.length>a.trading.receipts.length&&b.day===a.day){gameAudio.cue('checkout');if((b.trading.receipts.at(-1)?.tip??0)>0)gameAudio.cue('coin');}
       if(a.phase==='morning'&&b.phase==='day'||a.phase==='day'&&b.phase==='day'&&a.trading.index!==b.trading.index)gameAudio.cue('customer');
@@ -94,7 +94,7 @@ export function useGameSession() {
     if(previous.kind!=='valid')return {ok:false,reason:'無有效存檔'};
     const result=actDefense(previous.save.run,action);
     if(result.run===previous.save.run)return {ok:false,reason:result.reason};
-    if(!commit({...previous.save,run:result.run}))return {ok:false,reason:'存檔失敗，未執行'};gameAudio.cue(action.kind==='purchase'?'purchase':action.kind==='sell'?'coin':action.kind==='enhance'?'upgrade':'place');return {ok:true,reason:result.reason};
+    if(!commit({...previous.save,run:result.run}))return {ok:false,reason:'存檔失敗，未執行'};gameAudio.cue(action.kind==='purchase'?'purchase':action.kind==='sell'?'coin':action.kind==='enhance'||action.kind==='merge'?'upgrade':'place');return {ok:true,reason:result.reason};
   }
   function testBreach(){
     const previous=current.current;if(previous.kind!=='valid'||previous.save.run.phase!=='night'||previous.save.run.defensePaused)return;
