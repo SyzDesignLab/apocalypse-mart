@@ -65,7 +65,8 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
    if(e.nextAttack<=elapsed){gateHp=Math.max(0,gateHp-z.gateDamage);e.nextAttack=elapsed+Math.ceil(1000/(1-(controlled?e.attackSlow:0)/100));effect('gate',e.x,rows);}
   }else{
    e.y=Math.max(0,gateHp>0?Math.max(rows+.15,e.y-speed):e.y-speed);
-   if(e.y===0){e.breachSince??=elapsed;if(elapsed-e.breachSince>=3000)combat.outcome='breached';}
+   if(gateHp===0&&e.y<=1){const center=yardColumns/2;e.x=Math.abs(e.x-center)<=speed?center:e.x+Math.sign(center-e.x)*speed;}
+   if(e.y===0&&e.x===yardColumns/2){e.breachSince??=elapsed;if(elapsed-e.breachSince>=3000)combat.outcome='breached';}
   }
  }
  if(!combat.outcome&&combat.cursor===schedule.length&&!combat.enemies.length)combat.outcome='defended';
@@ -92,15 +93,15 @@ export function validCombatStats(v:unknown,day:number):v is CombatStats{
 export function validNightCombat(v:unknown,day:number,yardLevel:number):v is NightCombat{
  const schedule=waveSchedule(day),rows=yardRows(yardLevel);
  if(!isRecord(v)||!integer(v.elapsed)||v.elapsed%COMBAT_STEP_MS!==0||!integer(v.cursor,0,schedule.length)||!integer(v.wave,0,3)||v.outcome!==null||!validCombatStats(v.stats,day)||!isRecord(v.cooldown)||!Array.isArray(v.enemies)||!Array.isArray(v.effects))return false;
- const {elapsed,cursor,stats}=v;
+ const {elapsed,cursor,stats,enemies,effects}=v;
  if(cursor!==schedule.filter(s=>s.at<=elapsed).length||v.wave!==(cursor?schedule[cursor-1]!.wave:0))return false;
  if(!kinds.every(k=>(stats.appeared[k]??0)===schedule.slice(0,cursor).filter(s=>s.kind===k).length))return false;
  if(!Object.entries(v.cooldown).every(([k,n])=>integer(Number(k),1,rows*yardColumns)&&String(Number(k))===k&&integer(n)))return false;
  const ids=new Set<number>();
- for(const e of v.enemies){
+ for(const e of enemies){
   if(!isRecord(e)||!integer(e.id,0,cursor-1)||ids.has(e.id)||e.kind!==schedule[e.id]!.kind||!real(e.x,0,yardColumns)||!real(e.y,0,rows+2)||!real(e.hp,Number.MIN_VALUE,spec(schedule[e.id]!.kind).hp)||!real(e.slow,0,100)||!real(e.attackSlow,0,99)||!integer(e.controlUntil)||!integer(e.nextAttack)||!(e.breachSince===null||integer(e.breachSince,0,elapsed)))return false;
   ids.add(e.id);
  }
- if(!kinds.every(k=>v.enemies.filter(e=>e.kind===k).length===(stats.appeared[k]??0)-(stats.killed[k]??0)))return false;
- return v.effects.every(e=>isRecord(e)&&['shot','mortar','shock','gate','kill'].includes(String(e.kind))&&real(e.x,0,yardColumns)&&real(e.y,0,rows+2)&&real(e.fromX,0,yardColumns)&&real(e.fromY,0,rows+2)&&integer(e.at,Math.max(0,elapsed-499),elapsed));
+ if(!kinds.every(k=>enemies.filter(e=>e.kind===k).length===(stats.appeared[k]??0)-(stats.killed[k]??0)))return false;
+ return effects.every(e=>isRecord(e)&&['shot','mortar','shock','gate','kill'].includes(String(e.kind))&&real(e.x,0,yardColumns)&&real(e.y,0,rows+2)&&real(e.fromX,0,yardColumns)&&real(e.fromY,0,rows+2)&&integer(e.at,Math.max(0,elapsed-499),elapsed));
 }

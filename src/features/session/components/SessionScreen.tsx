@@ -33,7 +33,7 @@ export function SessionScreen(props:SessionProps) {
   const lastStoreLayout=useRef<{day:number;layout:StoreLayoutSnapshot}|null>(null);
   const copy = phaseCopy[run.phase];
   const [dawnDay,setDawnDay]=useState<number|null>(null);
-  if(run.radioPending)return <><div inert={dawnDay!==run.day}><MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/></div>{dawnDay!==run.day&&<DawnClock key={run.day} day={run.day} onComplete={()=>setDawnDay(run.day)}/>}</>;
+  if(run.radioPending)return dawnDay!==run.day?<DawnClock key={run.day} day={run.day} onComplete={()=>setDawnDay(run.day)}/>:<MarketRadio run={run} onContinue={onAdvance} onMenu={onMenu}/>;
   if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props} onCaptureLayout={layout=>{lastStoreLayout.current={day:run.day,layout};}}/>;
   if(run.phase==='midnight'&&!run.finished&&run.battleResult?.pending)return <BattleResultPanel run={run} onContinue={onAdvance}/>;
   if(run.phase==='midnight'&&!run.finished)return <DailySummary run={run} onAdvance={onAdvance}/>;

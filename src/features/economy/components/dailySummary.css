@@ -9,3 +9,5 @@
 .report-full{animation:report-reveal 1.5s ease both}.report-full.report-skip{animation:none}.report-full h2{margin:0}.report-full h3{margin:4px 0}.report-skip-button{font-size:.7rem}
 @keyframes report-reveal{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.report-full{animation:none}}
+
+.report-full .report-header h2{background:transparent;color:#f1e5cd;padding:4px}
