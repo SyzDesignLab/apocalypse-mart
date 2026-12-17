@@ -1,3 +1,4 @@
+import {fundedRun,reimburseTestPurchase} from './devSettings';
 import {purchase} from './procurement';
 import {inventoryCapacity,maxShelfSlots,shelfPrice} from './inventory';
 import {build} from './construction';
@@ -39,6 +40,12 @@ export function editPurchaseCart<T extends CartRun>(run:T,id:string,delta:number
  return {...run,purchaseCart};
 }
 export function previewPurchase(run:CartRun){
+ const funded=fundedRun(run),result=normalPreviewPurchase(funded);
+ if(funded===run)return result;
+ if(result.run===funded)return {...result,run};
+ return {...result,run:reimburseTestPurchase(run,funded,result.run),spent:0,lines:result.lines.map(l=>({...l,spent:0}))};
+}
+function normalPreviewPurchase(run:CartRun){
  const requested=run.purchaseCart.reduce((n,l)=>n+l.quantity,0);
  const warnings:string[]=[];
  if(requested&&orderAmount(run)>run.money)warnings.push('物資券不足');

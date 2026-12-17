@@ -60,7 +60,7 @@ export function CheckoutPanel({run,notice,onScan,onPack,onDeliver,onNegotiate,on
   // Scroll only this element. Do not use scrollIntoView(), which can move ancestors.
   const target=content.scrollHeight-content.clientHeight;
   if(target<=0){content.scrollTop=0;return;}
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){content.scrollTop=target;return;}
+  if((document.documentElement.hasAttribute('data-dev-skip-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)){content.scrollTop=target;return;}
   const from=content.scrollTop,start=performance.now();let raf=0,lastWritten=from,cancelled=false;
   const cancel=()=>{cancelled=true;cancelAnimationFrame(raf);};
   const step=(now:number)=>{

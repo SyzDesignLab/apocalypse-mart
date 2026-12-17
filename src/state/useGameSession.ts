@@ -1,3 +1,4 @@
+import {fundedRun,reimburseTestPurchase,freePurchase,type TestSpeed} from '../domain/devSettings';
 import {gameAudio} from '../services/audio/gameAudio';
 import {actDefense,toggleDefensePause,tickDefense} from '../domain/defenseSession';
 import {createNightCombat} from '../domain/nightCombat';
@@ -9,6 +10,8 @@ import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
 import { changeCart, packItem, canFulfillOrder, deliverGoods, settle, negotiate, type SaleMode } from '../domain/checkout';
 import {editPurchaseCart,previewPurchase,selectionPlan,purchaseWarnings,orderAmount} from '../domain/purchaseCart';
+import {readDevSave,writeDevSave,type DevState} from '../services/storage/devSave';
+import {makeTestSave,planDevAction,type DevAction,type DevPlan} from '../domain/devToolbox';
 import { readGameSave, writeGameSave, type ReadResult } from '../services/storage/gameSave';
 export function useGameSession() {
   const [loaded, setLoaded] = useState<ReadResult>(readGameSave);
@@ -17,13 +20,55 @@ export function useGameSession() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [buildNotice,setBuildNotice]=useState('');
-  const [combatSpeed,setCombatSpeed]=useState<1|2>(1);
+  const [baseSpeed,setBaseSpeed]=useState<TestSpeed>(1);
+  const combatSpeed=loaded.kind==='valid'&&loaded.save.run.devTest?loaded.save.run.devSettings?.speed??baseSpeed:baseSpeed;
   const [combatStalled,setCombatStalled]=useState(false);
+  const dev=useRef<{state:DevState;raw:string}|null>(null);
+  const [devMode,setDevMode]=useState(false);
+  const [devOpen,setDevOpen]=useState(false);
+  const [devRevision,setDevRevision]=useState(0);
+  function storeTest(state:DevState,expected:string|null){
+    const result=writeDevSave(state,expected);
+    if(!result.ok){setError(result.reason);return false;}
+    dev.current={state,raw:result.raw};const next:ReadResult={kind:'valid',raw:result.raw,save:state.current};
+    current.current=next;setLoaded(next);setError('');return true;
+  }
+  function startTest(mode:'new'|'copy'|'resume'){
+    const saved=readDevSave();
+    if(mode==='resume'){
+      if(!saved.ok||!saved.state){setError(saved.ok?'沒有測試存檔':saved.reason);return;}
+      dev.current={state:saved.state,raw:saved.raw!};
+      const next:ReadResult={kind:'valid',raw:saved.raw!,save:saved.state.current};current.current=next;setLoaded(next);
+    }else{
+      if(!saved.ok&&saved.raw===undefined){setError(saved.reason);return;}
+      if((saved.ok?saved.state:saved.raw)&&!window.confirm('以獨立新測試覆蓋既有測試進度及快照？正式存檔不會修改。'))return;
+      const formal=current.current;
+      if(mode==='copy'&&formal.kind!=='valid'){setError('沒有有效的正式存檔可複製');return;}
+      const initial=makeTestSave(mode==='copy'&&formal.kind==='valid'?formal.save:undefined);
+      if(!storeTest({version:1,initial,current:initial},saved.ok?saved.raw:saved.raw!))return;
+    }
+    setDevMode(true);setDevOpen(false);setDevRevision(v=>v+1);setBaseSpeed(1);setCombatStalled(false);setError('');setNotice('');setBuildNotice('');setScreen('game');
+  }
+  function previewDev(action:DevAction):DevPlan{return dev.current?planDevAction(dev.current.state.current,action):{ok:false,reason:'未進入測試模式'};}
+  function applyDev(action:DevAction):boolean{
+    const d=dev.current;if(!d||!devOpen)return false;
+    const plan=planDevAction(d.state.current,action);if(!plan.ok){setError(plan.reason);return false;}
+    if(!storeTest({...d.state,previous:d.state.current,current:plan.save},d.raw))return false;
+    setDevRevision(v=>v+1);setNotice('');setBuildNotice('');setCombatStalled(false);return true;
+  }
+  function restoreDev(which:'previous'|'initial'):boolean{
+    const d=dev.current;if(!d||!devOpen)return false;
+    const restored=d.state[which];if(!restored)return false;
+    if(!storeTest({...d.state,current:restored,previous:which==='previous'?undefined:d.state.current},d.raw))return false;
+    setDevRevision(v=>v+1);setBaseSpeed(1);setCombatStalled(false);setNotice('');setBuildNotice('');return true;
+  }
   const commit=useCallback((save: GameSave): boolean=>{
     const previous = current.current;
     if (previous.kind === 'unavailable') { setError(previous.reason); return false; }
-    const result = writeGameSave(save, previous.raw);
+    const d=dev.current;
+    const result = d?writeDevSave({...d.state,current:save},d.raw):writeGameSave(save, previous.raw);
     if (!result.ok) { setError(result.reason); return false; }
+    if(d)dev.current={state:{...d.state,current:save},raw:result.raw};
     const next: ReadResult = { kind: 'valid', raw: result.raw, save };
     if(previous.kind==='valid'&&screen==='game'){
       const a=previous.save.run,b=save.run;
@@ -37,17 +82,18 @@ export function useGameSession() {
     }
     current.current = next; setLoaded(next); setError(''); return true;
   },[screen]);
-  const combatActive=screen==='game'&&loaded.kind==='valid'&&loaded.save.run.phase==='night'&&!loaded.save.run.defensePaused&&!loaded.save.run.finished;
+  const combatActive=!devOpen&&screen==='game'&&loaded.kind==='valid'&&loaded.save.run.phase==='night'&&!loaded.save.run.defensePaused&&!loaded.save.run.finished;
   useEffect(()=>{
     if(!combatActive||combatStalled)return;
     const timer=window.setInterval(()=>{
-      if(document.hidden)return;
+      if(document.hidden||devOpen)return;
       const previous=current.current;if(previous.kind!=='valid')return;
       const run=tickDefense(previous.save.run,combatSpeed);
       if(run!==previous.save.run&&!commit({...previous.save,run})){window.clearInterval(timer);setCombatStalled(true);}
     },100);
     return()=>window.clearInterval(timer);
-  },[combatActive,combatStalled,combatSpeed,commit]);
+  },[combatActive,combatStalled,combatSpeed,commit,devOpen]);
+  function setCombatSpeed(speed:TestSpeed){const previous=current.current;if(dev.current&&previous.kind==='valid'){const run=previous.save.run;commit({...previous.save,run:{...run,devSettings:{...run.devSettings,speed}}});}else setBaseSpeed(speed===2?2:1);}
   function startNew() {
     setNotice('');setBuildNotice('');
     const previous = current.current;
@@ -73,7 +119,7 @@ export function useGameSession() {
       if(!commit({...previous.save,run}))return [];
       setNotice('');
     }
-    return [...(warning?[warning]:[]),...(delta>0&&run!==before&&orderAmount(run)>run.money?['物資券不足']:[])];
+    return [...(warning?[warning]:[]),...(delta>0&&run!==before&&!freePurchase(run)&&orderAmount(run)>run.money?['物資券不足']:[])];
   }
   function confirmPurchase():string[]{
     const previous=current.current;
@@ -81,7 +127,7 @@ export function useGameSession() {
     const before=previous.save.run;
     const result=previewPurchase(before);
     const warnings=purchaseWarnings(result);
-    if(!result.bought||result.bought!==result.requested||result.run.money<0){
+    if(!result.bought||result.bought!==result.requested||result.run.money<0&&!freePurchase(before)){
       setNotice('無法進貨，請調整購物車；尚未扣款');
       return warnings.length?warnings:before.money<0?['物資券不足']:[];
     }
@@ -94,7 +140,7 @@ export function useGameSession() {
   function process(action:'buy'|'brew'|'send'|'brewSend'):boolean{
     const previous=current.current;
     if(previous.kind!=='valid')return false;
-    const result=(action==='buy'?buyHotWater:action==='brew'?brew:action==='brewSend'?brewAndSend:sendPrepared)(previous.save.run);
+    const original=previous.save.run,funded=action==='buy'?fundedRun(original):original;const planned=(action==='buy'?buyHotWater:action==='brew'?brew:action==='brewSend'?brewAndSend:sendPrepared)(funded);const result={...planned,run:reimburseTestPurchase(original,funded,planned.run)};
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return false;
     if(result.run!==previous.save.run)gameAudio.cue(action==='buy'?'purchase':'complete');setNotice(result.reason);
     return result.run!==previous.save.run;
@@ -102,14 +148,14 @@ export function useGameSession() {
   function construct(action:BuildAction){
     const previous=current.current;
     if(previous.kind!=='valid')return;
-    const result=build(previous.save.run,action);
+    const original=previous.save.run,funded=fundedRun(original),planned=build(funded,action);const result={...planned,run:reimburseTestPurchase(original,funded,planned.run)};
     if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
     if(result.run!==previous.save.run)gameAudio.cue(action.kind==='repair'?'repair':'upgrade');else gameAudio.cue('error');setBuildNotice(result.reason);
   }
   function defend(action:DefenseAction):{ok:boolean;reason:string}{
     const previous=current.current;
     if(previous.kind!=='valid')return {ok:false,reason:'無有效存檔'};
-    const result=actDefense(previous.save.run,action);
+    const original=previous.save.run,funded=action.kind==='purchase'?fundedRun(original):original,planned=actDefense(funded,action);const result={...planned,run:reimburseTestPurchase(original,funded,planned.run)};
     if(result.run===previous.save.run)return {ok:false,reason:result.reason};
     if(!commit({...previous.save,run:result.run}))return {ok:false,reason:'存檔失敗，未執行'};gameAudio.cue(action.kind==='purchase'?'purchase':action.kind==='sell'?'coin':action.kind==='enhance'||action.kind==='merge'?'upgrade':'place');return {ok:true,reason:result.reason};
   }
@@ -118,7 +164,7 @@ export function useGameSession() {
     const run=toggleDefensePause(previous.save.run);
     if(run!==previous.save.run&&commit({...previous.save,run}))setCombatStalled(false);
   }
-  function buyBags(){const previous=current.current;if(previous.kind!=='valid')return;const result=buyPaperBags(previous.save.run);if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;setBuildNotice(result.reason);}
+  function buyBags(){const previous=current.current;if(previous.kind!=='valid')return;const original=previous.save.run,funded=fundedRun(original),planned=buyPaperBags(funded);const result={...planned,run:reimburseTestPurchase(original,funded,planned.run)};if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;setBuildNotice(result.reason);}
   function pack(index:number){const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;const run=packItem(previous.save.run,index);if(run!==previous.save.run&&commit({...previous.save,run}))gameAudio.cue('paper');}
   function scan(id:string,add:boolean,position?:number) {
     const previous=current.current;
@@ -163,9 +209,9 @@ export function useGameSession() {
     const run=advanceRun(previous.save.run);
     if(run===previous.save.run){setError('無法推進階段，請確認目前結算資料。');return;}
     const next=previous.save.run.phase==='midnight'&&!run.finished&&run.day>previous.save.run.day?{...run,radioPending:true as const}:run;
-    const prepared=next.phase==='night'?{...next,nightCombat:next.nightCombat??createNightCombat()}:next;
-    if(commit({...previous.save,run:previous.save.run.phase==='day'&&prepared.phase==='dusk'?{...prepared,deploymentPending:true}:prepared})&&prepared.phase==='night'){setCombatSpeed(1);setCombatStalled(false);}
+    const prepared=next.phase==='night'?{...next,nightCombat:next.nightCombat??createNightCombat(next.devCombat)}:next;
+    if(commit({...previous.save,run:previous.save.run.phase==='day'&&prepared.phase==='dusk'?{...prepared,deploymentPending:true}:prepared})&&prepared.phase==='night'){setBaseSpeed(1);setCombatStalled(false);}
   }
-  function returnToMenu(){setScreen('menu');setError('');setNotice('');setCombatSpeed(1);setCombatStalled(false);}
-  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,combatSpeed,setCombatSpeed,combatStalled,retryCombat:()=>setCombatStalled(false),scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  function returnToMenu(){if(dev.current){dev.current=null;const formal=readGameSave();current.current=formal;setLoaded(formal);setDevMode(false);setDevOpen(false);}setScreen('menu');setError('');setNotice('');setBaseSpeed(1);setCombatStalled(false);}
+  return {devMode,devOpen,setDevOpen,devRevision,startTest,previewDev,applyDev,restoreDev,canUndo:!!dev.current?.state.previous,loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,combatSpeed,setCombatSpeed,combatStalled,retryCombat:()=>setCombatStalled(false),scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

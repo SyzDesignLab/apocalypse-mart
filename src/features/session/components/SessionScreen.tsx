@@ -1,3 +1,4 @@
+import type {TestSpeed} from '../../../domain/devSettings';
 import {useRef,useState} from 'react';
 import {DailySummary} from '../../economy/components/DailySummary';
 import {DawnClock} from './DawnClock';
@@ -26,7 +27,7 @@ const phaseCopy: Record<Phase, { title: string; description: string; action: str
   night: { title: '夜晚｜守護商店', description: '守護便利商店，擊退殭屍。', action: '夜間防禦' },
   midnight: { title: '深夜｜每日結算', description: '確認每日結算後保存財務紀錄並判定負債或進入下一天。', action: '開啟新的一天' },
 };
-export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void;combatSpeed:1|2;onCombatSpeed:(speed:1|2)=>void;combatStalled:boolean;onRetryCombat:()=>void };
+export type SessionProps = { run: Run; onAdvance: () => void; onMenu: () => void; notice: string; buildNotice:string; onBuy: (id: string, quantity: number) => string[]; onConfirmPurchase:()=>string[]; onScan:(id:string,add:boolean,position?:number)=>void;onPack:(index:number)=>void;onDeliver:(source:'shelf'|'counter',id:string,index:number)=>void;onNegotiate:(index:number)=>void;onBuyBags:()=>void; onCheckout:(mode:SaleMode,index:number)=>void; onAcknowledge:()=>void; onProcess:(a:ProcessingAction)=>boolean;onConstruct:(a:BuildAction)=>void;onDefense:(a:DefenseAction)=>{ok:boolean;reason:string};onPauseDefense:()=>void;combatSpeed:TestSpeed;onCombatSpeed:(speed:TestSpeed)=>void;combatStalled:boolean;onRetryCombat:()=>void };
 export function SessionScreen(props:SessionProps) {
   const {run,onAdvance,onMenu,buildNotice,onConstruct,onDefense,onPauseDefense}=props;
   const [duskHandoff,setDuskHandoff]=useState(false);

@@ -15,7 +15,8 @@ export type NewSaleMode = 'exact'|NegotiationMode|'reject';
 export type FailureReason = 'wrong'|'quantity'|'packaging'|'budget'|'negotiation'|'stock';
 export type SaleMode = NewSaleMode | 'substitute' | 'partial' | 'reject' | 'wrong' | 'overBudget' | 'penalty' | 'bagPenalty' | 'budgetSale';
 export type Receipt = { orderIndex: number; mode: SaleMode; rating: Rating; items: string[]; subtotal: number; tip: number; cost: number; bagFine?:number;compensated?:string[];rules?:2|3;packed?:number[];failure?:FailureReason;processingFee?:number;proposal?:string };
-export type TradingDay = { day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3|4;bagOrders?:('with'|'separate'|'only'|null)[];packed?:number[];handed?:number[];bagModel?:2|3;historicalPricing?:true;negotiation?:{index:number;mode:NegotiationMode;cart:string[];packed:number[]} };
+export type TradingTest={count?:number;budgets?:Record<string,number>;ratings?:Record<string,Rating>;reactions?:Record<string,'accept'|'reject'>};
+export type TradingDay = {test?:TradingTest; day: number; orderIds: string[]; prices: Record<string,number>; index: number; cart: string[]; receipts: Receipt[]; closed: boolean; orderModel?:2|3|4;bagOrders?:('with'|'separate'|'only'|null)[];packed?:number[];handed?:number[];bagModel?:2|3;historicalPricing?:true;negotiation?:{index:number;mode:NegotiationMode;cart:string[];packed:number[]} };
 type TradingRun = { day:number; phase:string; money:number; finished:boolean; inventory:Inventory; trading:TradingDay; processing?:ProcessingState;bagStock?:BagStock };
 
 // Model 1 is retained verbatim for saved days from V1–V8.
@@ -88,7 +89,13 @@ export function withBagOrders(trading:TradingDay,seed:number,model:1|2|3=1):Trad
  });
  return model>=2?{...trading,bagModel:model as 2|3,bagOrders}:bagOrders.some(Boolean)?{...trading,bagOrders}:trading;
 }
+export function resizeTestOrders(base:TradingDay,count:number):TradingDay{
+ return {...base,orderIds:Array.from({length:count},(_,i)=>base.orderIds[i%base.orderIds.length]!),...(base.bagOrders?{bagOrders:Array.from({length:count},(_,i)=>base.bagOrders![i%base.bagOrders!.length]??null)}:{})};
+}
 export function currentOrder(trading:TradingDay):OrderTemplate|undefined{
+ const order=baseOrder(trading),budget=trading.test?.budgets?.[trading.index];return order&&budget!==undefined?{...order,budget}:order;
+}
+function baseOrder(trading:TradingDay):OrderTemplate|undefined{
  const base=templateById(trading.orderIds[trading.index]??'');if(!base)return undefined;
  const bag=trading.bagOrders?.[trading.index];const need:Need={kind:'product',value:paperBagId};
  if(bag==='only')return {...base,dialogue:'我只想買一個紙袋。',needs:[need],budget:1};
@@ -260,6 +267,7 @@ export function negotiationReply(t:TradingDay):string{
 }
 export function negotiationAccepted(run:TradingRun&{seed:number},mode=negotiationMode(run)):boolean{
  if(!mode)return false;
+ const forced=run.trading.test?.reactions?.[run.trading.index];if(forced)return forced==='accept';
  let n=(run.seed^Math.imul(run.day,0x9e3779b1)^Math.imul(run.trading.index+1,0x85ebca6b))>>>0;
  n=Math.imul(n^(n>>>16),0x85ebca6b)>>>0;n=(n^(n>>>13))>>>0;
  return n%100<gameConfig.negotiationChance[mode];
@@ -349,7 +357,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode,failure?:Failur
   const amount=mode==='reject'?0:subtotal(trading,sold);
   const tip=tipFor(mode);
   if(!Number.isSafeInteger(run.money+amount+tip)||!Number.isSafeInteger(cost))return {run,reason:'數值超出可儲存範圍'};
-  const rating=ratingFor(mode);
+  const rating=trading.test?.ratings?.[trading.index]??ratingFor(mode);
   const processingFee=items.filter(id=>id===processing.outputId).length*processing.premium;
   const proposal=trading.negotiation||failure==='negotiation'?negotiationReply(trading):undefined;
   const receipt:Receipt={orderIndex:trading.index,mode,rating,items,subtotal:amount,tip,cost,rules:processingFee?3:2,...(processingFee?{processingFee}:{}),...(proposal?{proposal}:{}),...(mode==='reject'?{failure:failure??actual.failure??'stock'}:trading.packed?.length?{packed:[...trading.packed]}:{})};
@@ -363,6 +371,7 @@ export function settle<T extends TradingRun>(run:T,mode:SaleMode,failure?:Failur
 export function deliverGoods<T extends TradingRun>(run:T,source:'shelf'|'counter',id:string):{run:T;receipt?:Receipt;reason?:string}{
  if(!activeTrading(run)||source!=='counter'||!run.trading.cart.includes(id))return {run,reason:'請先點擊取貨放至櫃檯'};
  const t=run.trading,actual=evaluateCart(t);
+ if(t.test?.reactions?.[t.index]==='reject')return settle(run,'reject','negotiation');
  if(actual.mode==='exact'&&!t.negotiation)return settle(run,'exact');
  if(actual.mode&&actual.mode!=='exact'&&agreementMatches(t,actual.mode))return settle(run,actual.mode);
  return settle(run,'reject',actual.failure??'negotiation');

@@ -70,7 +70,7 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
    view==='desktop'&&morning?{next:'shop',ms:morningOpening.launch}:view==='return-desktop'?{next:'dark',ms:timing.returnDesktop}:
    view==='dark'?{next:'lower',ms:timing.dark}:view==='lower'?{next:'closed',ms:timing.lower}:undefined;
   if(!transition)return;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=(document.documentElement.hasAttribute('data-dev-skip-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const id=window.setTimeout(()=>{if(transition.next==='closed')morningJourney.current=false;setStage(transition.next);},reduced?0:transition.ms);
   return()=>window.clearTimeout(id);
  },[view,morning,opening]);

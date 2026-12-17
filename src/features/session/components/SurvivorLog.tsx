@@ -10,7 +10,7 @@ function Balance({opening,revenue,penalty,closing}:{opening:number;revenue:numbe
  const [amount,setAmount]=useState(revenue>0?opening:closing);
  const [animate,setAnimate]=useState(false);
  useEffect(()=>{
-  if(revenue<=0||window.matchMedia('(prefers-reduced-motion: reduce)').matches){setAmount(closing);setAnimate(false);return;}
+  if(revenue<=0||(document.documentElement.hasAttribute('data-dev-skip-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)){setAmount(closing);setAnimate(false);return;}
   setAmount(opening);setAnimate(true);
   let frame=0;const start=performance.now(),duration=countDuration+(penalty?300:0);
   const tick=(now:number)=>{
