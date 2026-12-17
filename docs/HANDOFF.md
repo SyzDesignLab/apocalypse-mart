@@ -439,3 +439,7 @@ Run新增可選nightCombat，tickDefense固定步長更新門耐久、敵人及�
 追加6個獨立實戰案例，dev/preview/WebKit三環境（原461+18，預計479項）：真實三波勝利與1/2倍速結果一致、真實無塔攻陷及一次修繕/跨日、交易/移動/合成冷卻及暫停、UI實際計時器/鏡頭按鈕與雙指事件/刷新/報告/每日財務、保存失敗停止/恢復/壞戰鬥拒絕讀檔、清晨兩次提示事件及跨日原子保存。清晨加夜至晨灰盒背景；已有戰鬥狀態不可用advanceRun跳過。全部已確認主要功能已提交，尚待完整雙CI與公開預覽精確SHA；若有缺陷在本PR修正後再Merge，不能提前交付。原創灰盒效果與合成音效未人工驗聽，無新外部素材。當地github.com DNS失敗，本地全量回歸未執行，使用GitHub CI。使用者確認後的既有授權仍有效，不需額外操作。
 
 - DEV-10 補強：暫停時即使購買面板仍有選擇，設備射程預覽也以實際點選的既有設備為準；戰報列出全部三種現役塔的有效傷害與占比（未造成傷害顯示 0），保留舊設備實際傷害紀錄，明示擊殺 / 出現欄位，並加入既有夜戰測試的零傷害占比驗證。完整雙 CI、部署 SHA、合併與 main 驗證仍為交付條件。
+
+
+### DEV-10｜雙CI 424／425 失敗修復（2026-12-17）
+71f949dbdde5a5b24fb001be4ebcfdb2b7e098a0 Push 49971612071、PR 49971617667 皆472/479，7 failed，npm ci、lint、typecheck、Vite build通過，deploy skipped。相同7失敗分兩類：economy七日負債與greybox八日流程各dev/preview共4項，減少動態的清晨轉場零時長導致skip在Playwright等待穩定時消失；night-combat UI跨dev/preview/WebKit共3項，刷新後night-battle-art不存在。源碼研判子元件layout effect在祖先world DOM ref接上之前執行且只依賴穩定refs/zoom，首次或刷新可能一直沒有geometry。將測量hook移至擁有world/grid refs的DefensePanel，初次commit後測量並監測world/grid/首兩格尺寸、zoom及resize，數值不變不更新；NightBattleArt只渲染傳入geometry。保留原戰鬥步進、繪圖、傷害、經濟、存檔、相機及轉場時間。radioHelpers減少動態直接等待實際廣播，正常動態可按skip，若按鈕自然消失則等待廣播，僅一次UI確認，不變更遊戲動畫。夜戰UI原案例增加初入、縮放、刷新後SVG可見及座標對齊驗收；保留全部479項與原斷言，無增加測試總時間或重試/跳過。改動NightBattleArt.tsx、DefensePanel.tsx、radioHelpers.ts、night-combat.spec.ts及本檔。新版雙CI、部署SHA及main驗證尚待執行，根因修復須CI證實；PR #27 Draft，通過完整門檻後助手Merge。使用者目前無需操作。

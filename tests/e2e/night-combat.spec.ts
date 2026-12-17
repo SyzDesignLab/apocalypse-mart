@@ -57,11 +57,21 @@ test('night combat UI real timer, pause and camera, saved result and daily settl
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await button(page,'開始新遊戲').click();await enterDeployment(page);
  await page.getByTestId('defense-select-prototype-turret').click();for(let i=1;i<=8;i++)await page.getByTestId('defense-slot-'+i).click();
  await button(page,'確認購買防禦設備').click();await enterNight(page);await expect(page.getByTestId('night-hud')).toBeVisible();await expect(page.getByRole('button',{name:'部署完成'})).toHaveCount(0);await expect(page.getByTestId('deployment-yard')).toHaveCount(0);await expect(page.getByTestId('deployment-gate-repair')).toHaveCount(0);
+ const art=page.getByTestId('night-battle-art');
+ const artAligned=()=>art.evaluate(el=>{
+  const svg=el as unknown as SVGSVGElement,rect=svg.getBoundingClientRect(),world=svg.parentElement!;
+  const a=world.querySelector<HTMLElement>('[data-defense-slot="1"]')!.getBoundingClientRect(),b=world.querySelector<HTMLElement>('[data-defense-slot="2"]')!.getBoundingClientRect(),pitch=b.left-a.left,view=svg.viewBox.baseVal;
+  return pitch>0&&view.width>0&&view.height>0
+   &&Math.abs(view.x-(rect.left-a.left)/pitch)<.05&&Math.abs(view.y-(rect.top-a.top)/pitch)<.05
+   &&Math.abs(view.width-rect.width/pitch)<.05&&Math.abs(view.height-rect.height/pitch)<.05;
+ });
+ // The layer must exist on first entry, before any interaction can trigger remeasurement.
+ await expect(art).toBeVisible();await expect.poll(artAligned).toBe(true);
  await button(page,'暫停夜晚').click();const paused=await save(page);await page.waitForTimeout(300);expect(await save(page)).toEqual(paused);
  await page.getByTestId('defense-slot-1').click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(page.getByRole('button',{name:/出售設備/})).toHaveCount(0);await button(page,'關閉設備詳情').click();
  const hud=page.getByTestId('night-hud'),stage=page.locator('.night-stage'),before=await hud.boundingBox();
  await button(page,'放大戰場').click();await expect(page.getByRole('button',{name:'全景 1.25×'})).toBeVisible();expect(await hud.boundingBox()).toEqual(before);
- expect(await stage.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ expect(await stage.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);await expect.poll(artAligned).toBe(true);
  await button(page,'全景 1.25×').click();await expect(page.getByRole('button',{name:'全景 1.00×'})).toBeVisible();
  const bounds=(await stage.boundingBox())!,x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
  await stage.dispatchEvent('pointerdown',{pointerId:31,pointerType:'touch',button:0,clientX:x-30,clientY:y,isPrimary:true,bubbles:true});
@@ -70,9 +80,9 @@ test('night combat UI real timer, pause and camera, saved result and daily settl
  await expect(page.getByRole('button',{name:'全景 2.00×'})).toBeVisible();
  await stage.dispatchEvent('pointerup',{pointerId:31,pointerType:'touch',clientX:x-30,clientY:y,bubbles:true});await stage.dispatchEvent('pointerup',{pointerId:32,pointerType:'touch',clientX:x+90,clientY:y,bubbles:true});
  await button(page,'全景 2.00×').click();expect(await save(page)).toEqual(paused);
- await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(paused);
+ await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(paused);await expect(art).toBeVisible();await expect.poll(artAligned).toBe(true);
  await page.clock.install();await button(page,'戰鬥速度').click();await expect(button(page,'戰鬥速度')).toHaveText('2×');await button(page,'繼續夜晚').click();
- await page.clock.runFor(2400);await expect.poll(async()=>{const s=await save(page);return s.run.nightCombat?.stats.appeared.walker??0;}).toBeGreaterThan(0);await expect(page.getByTestId('night-battle-art')).toBeVisible();
+ await page.clock.runFor(2400);await expect.poll(async()=>{const s=await save(page);return s.run.nightCombat?.stats.appeared.walker??0;}).toBeGreaterThan(0);await expect(art).toBeVisible();await expect.poll(artAligned).toBe(true);
  await page.clock.runFor(24000);await expect(page.getByTestId('battle-result')).toBeVisible();await expect(page.getByRole('heading',{name:'防禦成功'})).toBeVisible();await expect(page.getByTestId('combat-kills')).toHaveText(String(waveSchedule(1).length));
  await expect(page.getByTestId('combat-damage-mortar-tower')).toHaveText('0 ・0%');await expect(page.getByTestId('combat-damage-shock-tower')).toHaveText('0 ・0%');await expect(page.getByTestId('combat-damage-prototype-turret')).toContainText('100%');
  const result=await save(page);expect(result.run.money).toBe(20);expect(result.run.battleResult.stats.killed).toEqual(result.run.battleResult.stats.appeared);expect(result.run.nightCombat).toBeUndefined();

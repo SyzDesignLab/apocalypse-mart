@@ -3,15 +3,26 @@ import {combatTotals,waveSchedule,zombieCatalog,type NightCombat} from '../../..
 import {Voucher} from '../../../components/layout/Voucher';
 import type {Run} from '../../../domain/session';
 type Geometry={x:number;y:number;w:number;h:number};
-export function NightBattleArt({combat,world,grid,zoom}:{combat:NightCombat|undefined;world:RefObject<HTMLDivElement|null>;grid:RefObject<HTMLDivElement|null>;zoom:number}){
+// Called by DefensePanel, the owner of both DOM refs. A child layout effect can
+// run before its ancestor host ref is attached, especially on initial mount/reload.
+export function useNightBattleGeometry(enabled:boolean,world:RefObject<HTMLDivElement|null>,grid:RefObject<HTMLDivElement|null>,zoom:number){
  const [geometry,setGeometry]=useState<Geometry|null>(null);
  useLayoutEffect(()=>{
+  if(!enabled)return;
   const field=world.current,board=grid.current,first=board?.querySelector<HTMLElement>('[data-defense-slot="1"]'),second=board?.querySelector<HTMLElement>('[data-defense-slot="2"]');
   if(!field||!board||!first||!second)return;
-  const update=()=>{const a=field.getBoundingClientRect(),b=first.getBoundingClientRect(),c=second.getBoundingClientRect(),pitch=c.left-b.left;if(pitch>0&&a.width>0&&a.height>0)setGeometry({x:(a.left-b.left)/pitch,y:(a.top-b.top)/pitch,w:a.width/pitch,h:a.height/pitch});};
-  update();const observer=new ResizeObserver(update);observer.observe(field);observer.observe(board);observer.observe(first);window.addEventListener('resize',update);
+  const update=()=>{
+   const a=field.getBoundingClientRect(),b=first.getBoundingClientRect(),c=second.getBoundingClientRect(),pitch=c.left-b.left;
+   if(pitch<=0||a.width<=0||a.height<=0)return;
+   const next={x:(a.left-b.left)/pitch,y:(a.top-b.top)/pitch,w:a.width/pitch,h:a.height/pitch};
+   setGeometry(old=>old&&old.x===next.x&&old.y===next.y&&old.w===next.w&&old.h===next.h?old:next);
+  };
+  update();const observer=new ResizeObserver(update);observer.observe(field);observer.observe(board);observer.observe(first);observer.observe(second);window.addEventListener('resize',update);
   return()=>{observer.disconnect();window.removeEventListener('resize',update);};
- },[world,grid,zoom]);
+ },[enabled,world,grid,zoom]);
+ return geometry;
+}
+export function NightBattleArt({combat,geometry}:{combat:NightCombat|undefined;geometry:Geometry|null}){
  if(!combat||!geometry)return null;
  return <svg className="night-battle-art" data-testid="night-battle-art" aria-hidden="true" viewBox={`${geometry.x} ${geometry.y} ${geometry.w} ${geometry.h}`} preserveAspectRatio="none">
  {combat.effects.map((e,i)=><g key={e.at+'-'+i} opacity={Math.max(.18,1-(combat.elapsed-e.at)/500)}>
