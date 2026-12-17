@@ -50,27 +50,36 @@ footer { text-align: center; }
 /* One fixed portrait layout: 390 x 693 1/3 CSS design units map to 1080 x 1920 art units. */
 html,body,#app{width:100%;height:100%;overflow:hidden}#app{display:grid;place-items:center;min-height:0;padding:0!important;background:#151a1b}
 .game-viewport{position:relative;overflow:hidden;flex:none;width:var(--game-width,390px);height:var(--game-height,693.333333px);isolation:isolate}
-.game-shell{position:absolute;inset:0 auto auto 0;width:390px!important;height:693.333333px!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;transform:scale(var(--game-scale,1));transform-origin:top left;overflow:auto;overscroll-behavior:contain;border:0!important;border-radius:0!important;padding:8px;gap:5px}
+.game-shell{position:absolute;inset:0 auto auto 0;width:390px!important;height:693.333333px!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;transform:scale(var(--game-scale,1));transform-origin:top left;overflow:clip;overscroll-behavior:contain;border:0!important;border-radius:0!important;padding:8px;gap:5px}
 .game-shell>*{flex-shrink:0}
 .game-shell dialog[open]{position:fixed;inset:0;margin:auto;max-width:374px;max-height:665px;transform:scale(var(--game-scale,1));transform-origin:center;overflow:auto;overscroll-behavior:contain}
 .game-shell dialog::backdrop{background:#0009}
 .game-shell .dusk-deployment-preview:has(.deployment-scene){width:390px;height:693.333333px;max-width:none}
 .game-shell .deployment-scene{--deployment-height:693.333333px;height:693.333333px;flex:none}
 .game-shell .terminal-frame{width:365px}
-.game-shell .deployment-yard{width:100%}.game-shell .deployment-stage{--yard-width:100%}.game-shell .deployment-street{min-height:100px}
+.game-shell .deployment-stage:not(.night-stage){--yard-width:100%}.game-shell .deployment-stage:not(.night-stage) .deployment-yard{width:100%}.game-shell .deployment-stage:not(.night-stage) .deployment-street{min-height:100px}
 .game-shell .deployment-world{min-height:100%}
 .game-shell .floating-warnings{overflow:hidden}
 .game-shell dialog .floating-warnings{position:absolute;inset:0}
 .audio-settings{display:grid;gap:9px}.audio-settings label{display:grid;gap:4px;font-size:.85rem}.audio-settings label span{display:flex;justify-content:space-between}.audio-settings input[type=range]{width:100%;accent-color:#9fb68f}.audio-settings .audio-mute{display:flex;align-items:center;gap:8px}.audio-settings .audio-mute input{accent-color:#9fb68f}.audio-settings-button{min-height:30px!important;font-size:.75rem;padding:4px!important}.audio-settings-dialog{width:340px;padding:14px;background:#384b40;color:#eee7d4;border:1px solid #81947d;border-radius:9px}.audio-settings-dialog .action{margin-top:8px}
 
 .game-shell .utensil-ghost{position:absolute}
-.game-shell:has(>.terminal-overlay),.game-shell:has(>.dusk-sequence){overflow:hidden}
+.game-shell:has(>.terminal-overlay),.game-shell:has(>.dusk-sequence){overflow:clip}
 .game-shell .audio-settings-button{font-weight:600}
 
-.game-shell:has(>.deployment-scene){padding:0;gap:0;overflow:hidden}
+.game-shell:has(>.deployment-scene){padding:0;gap:0;overflow:clip}
 .game-shell .delivery-receipt:not(.unboxing){height:390px;max-height:390px;overflow:hidden}
 .game-shell .delivery-receipt .receipt-lines{padding-inline-end:14px}
 .game-shell .survivor-body{padding:6px}
 .game-shell .survivor-actions{padding-bottom:5px}
 .game-shell .survivor-log[data-expanded=true] .survivor-actions{min-height:245px}
 .game-shell .survivor-details{min-height:160px}
+
+/* The fixed canvas is not a scroll container. Only its content regions may scroll. */
+.game-shell>.menu{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.game-shell>.legacy-session-scroll{flex:1 1 0px;min-height:0;min-width:0;display:flex;flex-direction:column;gap:5px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.legacy-session-scroll>*{flex:none}
+.game-shell>.deployment-scene{flex:1 1 0px;height:auto;min-height:0}
+.game-shell>.market-radio{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.game-shell>.market-radio>*{flex:none}
+.game-shell>.market-radio>.radio-copy{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}

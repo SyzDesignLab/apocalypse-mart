@@ -443,3 +443,10 @@ Run新增可選nightCombat，tickDefense固定步長更新門耐久、敵人及�
 
 ### DEV-10｜雙CI 424／425 失敗修復（2026-12-17）
 71f949dbdde5a5b24fb001be4ebcfdb2b7e098a0 Push 49971612071、PR 49971617667 皆472/479，7 failed，npm ci、lint、typecheck、Vite build通過，deploy skipped。相同7失敗分兩類：economy七日負債與greybox八日流程各dev/preview共4項，減少動態的清晨轉場零時長導致skip在Playwright等待穩定時消失；night-combat UI跨dev/preview/WebKit共3項，刷新後night-battle-art不存在。源碼研判子元件layout effect在祖先world DOM ref接上之前執行且只依賴穩定refs/zoom，首次或刷新可能一直沒有geometry。將測量hook移至擁有world/grid refs的DefensePanel，初次commit後測量並監測world/grid/首兩格尺寸、zoom及resize，數值不變不更新；NightBattleArt只渲染傳入geometry。保留原戰鬥步進、繪圖、傷害、經濟、存檔、相機及轉場時間。radioHelpers減少動態直接等待實際廣播，正常動態可按skip，若按鈕自然消失則等待廣播，僅一次UI確認，不變更遊戲動畫。夜戰UI原案例增加初入、縮放、刷新後SVG可見及座標對齊驗收；保留全部479項與原斷言，無增加測試總時間或重試/跳過。改動NightBattleArt.tsx、DefensePanel.tsx、radioHelpers.ts、night-combat.spec.ts及本檔。新版雙CI、部署SHA及main驗證尚待執行，根因修復須CI證實；PR #27 Draft，通過完整門檻後助手Merge。使用者目前無需操作。
+
+
+### DEV-10.1｜固定直式容器／夜戰與結算溢出修復（2026-12-17）
+基準 main `113e5d80f64f0f96cc2f53bb14251f18e563acf1`：PR #27 已合併；main Push run 49978498197 實際 479 passed (13.7m)，build / deploy 成功，公開 HTML 與 build-info 確認同 SHA。使用者回報戰鬥畫面與結算畫面過大、無法下滑到下一步；確認後授權本批修復（已通知編碼、使用者自行選高思考）。分支 dev/DEV-10.1-viewport-layout，PR #28 Draft；程式提交 c91abfc8f60b3a28fd215937fa6e9f3b229a2ec6。
+範圍：逐階段核對 390×693⅓ 固定直式容器、清晨廣播/採購、白天對話/營業、黃昏結算與部署、夜間 HUD/戰場/購買/設備資訊、戰報/每日總結、跨日與舊結局；不變更遊戲規則、資產、領域/存檔與既有動畫時長。
+實作：global.css 讓外層畫布不捲動（overflow:clip），固定場景與結算 flex 依剩餘高度，舊結局/主選單/廣播內容不足空間時才獨立捲動；SessionScreen 增舊結局內容容器；dailySummary.css 明確覆蓋共用 flex-shrink 及 grid 衝突、固定標頭與底部操作、只讓中段捲動、保留隱藏捲動條、戰報揭露僅漸入不移出畫布，跳過與下一步各自可點。deployment.css/nightCombat.css/DefensePanel.tsx 讓戰場高度隨 HUD/購物車/設備詳情而變、1× 計算道路與庭院尺寸、詳情高度有界、地圖縮放平移不影響外層控制；既有黃昏全畫面及白天對話布局保留。未新增正式美術或功能。
+驗收：保全原 479 項，新 viewport-layout.spec.ts 4 個案例（dev/preview/WebKit，共 +12，預計 491），以實際勝敗戰報、展開財務、夜間購買/相機/暫停設備、其餘時段流轉，檢查 320×568、390×844、1024×480 實際縮放框內幾何、按鈕中心 hit-testing / 點擊、捲動不帶走標頭/按鈕、根容器不可捲及 1× 全景。保留舊 Playwright 斷言，不跳過/增加 retries。當地無可用 GitHub DNS/npm 安裝環境；尚待 GitHub Actions 完整 push+PR 兩組通過、公開預覽精確 SHA 核對，才可自行 Merge，並核對 main CI/部署。未通過前禁止人工驗收或合併。首程式提交 Push 49983377614 / PR 49983383205 執行中；此文件補記後以更新後 PR head 的 CI 與部署為準。使用者待辦：沒有；驗證後提供測試站及步驟。若 CI 尚未完成，下一輪只依本 PR 狀態接續，不另開批次。

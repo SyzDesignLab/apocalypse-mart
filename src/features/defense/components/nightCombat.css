@@ -5,10 +5,10 @@
 .night-controls{display:grid;grid-template-columns:1.55fr .7fr .65fr .65fr 1.45fr;gap:3px}
 .night-controls .action{min-height:27px;padding:2px;font-size:.73rem;white-space:nowrap}
 .night-paused{font-size:.7rem;margin:0;background:#35483e;padding:3px;color:#f2e3b1}
-.night-stage{display:block;overflow:auto;touch-action:none;cursor:grab;min-height:0}
+.night-stage{display:block;flex:1 1 0px;overflow:auto;touch-action:none;cursor:grab;min-height:0;min-width:0}
 .night-stage .deployment-world{flex:none;gap:2px;min-height:0;transform-origin:top left}
 .night-stage .deployment-shop{background:radial-gradient(circle at 89% 20%,#ccdcec 0 5%,transparent 5.5%);filter:brightness(.85)}
-.night-scene .deployment-yard{background:#717f72;border-color:#415349}
+.night-scene .deployment-yard{width:var(--yard-width);max-width:100%;background:#717f72;border-color:#415349}
 .night-scene .defense-cell{background:#91a092;color:#203329;border-color:#657a6c}
 .night-scene .defense-cell.queued{background:#d3ddbc}
 .night-scene .deployment-street{flex:1 0 auto;min-height:max(65px,calc(var(--night-pitch)*2));background:linear-gradient(#63756f,#394943)}
@@ -18,3 +18,7 @@
 .night-battle-art{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:hidden}
 .night-scene .defense-cell.draggable:not(:disabled){cursor:grab}
 .night-scene .deployment-notice{top:95px}
+
+/* Detail content may scroll, while the HUD, purchase actions and palette remain in the canvas. */
+.night-scene .equipment-info{max-height:180px;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
+.night-scene .deployment-street{max-width:100%}
