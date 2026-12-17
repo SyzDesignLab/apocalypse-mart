@@ -2,7 +2,7 @@
 .night-scene:before{background:radial-gradient(ellipse at 80% 12%,#91b4cc38,transparent 43%)}
 .night-hud .night-status{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px;background:#35483e;padding:5px 7px;border-radius:4px;color:#e8e1c9;font-size:.73rem}
 .night-status progress{width:100%;height:5px;accent-color:#a0b891}
-.night-controls{display:grid;grid-template-columns:1.55fr .7fr .65fr .65fr 1.45fr;gap:3px}
+.night-controls{display:grid;grid-template-columns:1.55fr .7fr 1.45fr;gap:3px}
 .night-controls .action{min-height:27px;padding:2px;font-size:.73rem;white-space:nowrap}
 .night-paused{font-size:.7rem;margin:0;background:#35483e;padding:3px;color:#f2e3b1}
 .night-stage{display:block;flex:1 1 0px;overflow:auto;touch-action:none;cursor:grab;min-height:0;min-width:0}
@@ -22,3 +22,5 @@
 /* Detail content may scroll, while the HUD, purchase actions and palette remain in the canvas. */
 .night-scene .equipment-info{max-height:180px;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
 .night-scene .deployment-street{max-width:100%}
+
+.night-scene .night-repair-row{grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:4px}.night-repair-button.action{width:auto;min-height:24px;padding:2px 8px;font-size:.75rem;white-space:nowrap;color:#33483a;background:#ded4b5}

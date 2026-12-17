@@ -18,9 +18,9 @@ export function DeploymentHeader({run,onSettings}:{run:Run;onSettings:()=>void})
   <div className="deployment-threat" data-testid="deployment-threat">今晚威脅：尚未評估</div>
  </header>;
 }
-export function GateDurability({run}:{run:Run}){
+export function GateDurability({run,onRepair}:{run:Run;onRepair?:()=>void}){
  const b=constructionOf(run),max=gateMax(b.gateLevel);
- return <div className="deployment-hp"><div className="deployment-hp-track" data-testid="deployment-gate-hp" role="meter" aria-label="大門耐久" aria-valuemin={0} aria-valuemax={max} aria-valuenow={b.gateHp}><span className="deployment-hp-fill" style={{width:Math.max(0,Math.min(100,b.gateHp/max*100))+'%'}}/><span>大門耐久 {b.gateHp}/{max}</span></div></div>;
+ return <div className={"deployment-hp"+(onRepair?" night-repair-row":"")}><div className="deployment-hp-track" data-testid="deployment-gate-hp" role="meter" aria-label="大門耐久" aria-valuemin={0} aria-valuemax={max} aria-valuenow={b.gateHp}><span className="deployment-hp-fill" style={{width:Math.max(0,Math.min(100,b.gateHp/max*100))+'%'}}/><span>大門耐久 {b.gateHp}/{max}</span></div>{onRepair&&<button type="button" className="action night-repair-button" data-testid="night-gate-repair" disabled={run.defensePaused||run.finished||b.gateHp===max} onClick={onRepair}>維修大門</button>}</div>;
 }
 export function DeploymentDetails({type}:{type:string}){
  const spec=defenseSpec(type),role=roles[type],stats:DefenseStats|undefined=spec?.stats[0];if(!spec||!role||!stats)return null;

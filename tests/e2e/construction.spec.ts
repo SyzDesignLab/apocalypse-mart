@@ -39,7 +39,7 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
  expect(next.money).toBe(0);expect(next.construction?.gateHp).toBe(5);expect(next.construction).not.toHaveProperty('storeHp');
  const oldRepair={...next,money:100};expect(build(oldRepair,{kind:'repair',target:'store',points:1} as unknown as BuildAction).run).toBe(oldRepair);
  expect(build(run,{kind:'buyShelf'}).run).toBe(run);
- const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toBe(night);
+ const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toMatchObject({money:4,construction:{gateHp:1,repairs:1}}); const paused={...night,defensePaused:true as const};expect(build(paused,{kind:'repair',target:'gate',points:1}).run).toBe(paused);expect(build(night,{kind:'upgrade',target:'gate'}).run).toBe(night);
  const dusk={...run,phase:'dusk' as const,money:100};expect(build(dusk,{kind:'repair',target:'gate',points:'full'}).run.construction?.gateHp).toBe(100);
  expect(build(run,{kind:'repair',target:'gate',points:-1}).run).toBe(run);
 });

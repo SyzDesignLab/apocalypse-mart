@@ -6,7 +6,7 @@ import type {Run} from './session';
 export const restorationCost=(cash:number)=>Math.max(0,cash)-Math.ceil(Math.max(0,cash)/3);
 import type {CombatStats} from './nightCombat';
 export type BattleOutcome='defended'|'breached';
-export type BattleResult={day:number;outcome:BattleOutcome;beforeCash:number;repairCost:number;pending?:true;stats?:CombatStats;elapsed?:number;endGateHp?:number};
+export type BattleResult={day:number;outcome:BattleOutcome;beforeCash:number;repairCost:number;pending?:true;model?:2;stats?:CombatStats;elapsed?:number;endGateHp?:number};
 
 // A real combat engine must call this only upon its terminal outcome. The
 // existing phase-only advance remains neutral. One atomic save includes the
@@ -16,5 +16,5 @@ export function finishDefense(run:Run,outcome:BattleOutcome):Run{
  const repairCost=outcome==='breached'?restorationCost(run.money):0;
  const construction=constructionOf(run);
  const {nightCombat,...rest}=run;
- return {...rest,phase:'midnight',money:run.money-repairCost,purchaseCart:[],...(outcome==='breached'?{construction:{...construction,gateHp:gateRestoredHp(construction.gateLevel)}}:{}),battleResult:{day:run.day,outcome,beforeCash:run.money,repairCost,pending:true,...(nightCombat?{stats:nightCombat.stats,elapsed:nightCombat.elapsed,endGateHp:construction.gateHp}:{})}};
+ return {...rest,phase:'midnight',money:run.money-repairCost,purchaseCart:[],...(outcome==='breached'?{construction:{...construction,gateHp:gateRestoredHp(construction.gateLevel)}}:{}),battleResult:{day:run.day,outcome,beforeCash:run.money,repairCost,pending:true,...(nightCombat?{...(nightCombat.model===2?{model:2 as const}:{}),stats:nightCombat.stats,elapsed:nightCombat.elapsed,endGateHp:construction.gateHp}:{})}};
 }

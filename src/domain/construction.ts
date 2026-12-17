@@ -5,7 +5,7 @@ export type Construction={yardLevel:number;gateLevel:number;gateHp:number;upgrad
 export type BuildAction={kind:'buyShelf'}|{kind:'upgrade';target:BuildTarget}|{kind:'repair';target:'gate';points:number|'full'};
 export const constructionOf=(run:Pick<Run,'inventory'|'construction'>):Construction=>run.construction??{yardLevel:1,gateLevel:1,gateHp:gateMax(1),upgrades:0,repairs:0};
 export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
- if(run.finished||run.feedbackPending||(run.phase!=='morning'&&run.phase!=='dusk'))return {run,reason:'僅清晨及黃昏可建設或維修'};
+ if(run.finished||run.feedbackPending||run.defensePaused||(run.phase!=='morning'&&run.phase!=='dusk'&&!(run.phase==='night'&&action.kind==='repair')))return {run,reason:'目前不可建設或維修'};
  const state=constructionOf(run);
  if(action.kind==='buyShelf'){
   if(run.phase!=='morning')return {run,reason:'僅清晨可購買貨架'};
