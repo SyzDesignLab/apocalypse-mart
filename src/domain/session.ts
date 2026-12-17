@@ -10,6 +10,7 @@ import type {ProcessingState} from './processing';
 import type {BagStock} from './bags';
 import type {DefenseBoard} from './defense';
 import type {BattleResult} from './battleResult';
+import type {NightCombat} from './nightCombat';
 export const SAVE_VERSION = 12;
 export const PHASES = ['morning','day','dusk','night','midnight'] as const;
 export type Phase = typeof PHASES[number];
@@ -20,7 +21,7 @@ export type RunV5 = RunV4 & {purchaseCart:CartLine[]};
 export type RunV6 = RunV5 & {feedbackPending:boolean};
 export type RunV7 = RunV6 & {economy:Economy};
 export type RunV8 = RunV7 & {market?:MarketState};
-export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true;radioPending?:true;bagStock?:BagStock;deploymentPending?:true;battleResult?:BattleResult};
+export type Run = RunV8 & {processing?:ProcessingState;legacyTerminal?:true;construction?:Construction;defense?:DefenseBoard;defensePaused?:true;radioPending?:true;bagStock?:BagStock;deploymentPending?:true;battleResult?:BattleResult;nightCombat?:NightCombat};
 // Legacy runs keep their current day exactly; markets start at the next fresh day.
 export function upgradeV7(run:RunV7):Run {const {market:_ignored,...legacy}=run as Run;return legacy;}
 function marketDay(seed:number,day:number,firstDay:number,hasDevice=false,skipDaySeven=false,randomFrom=firstDay,previewFrom=firstDay){
