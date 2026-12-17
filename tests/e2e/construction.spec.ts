@@ -1,4 +1,4 @@
-import {enterDeployment,startDeployment,enterNight} from './phaseHelpers';
+import {enterDeployment,startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver} from './counterHelpers';
@@ -18,16 +18,17 @@ function close(run:Run){return advanceRun({...run,phase:'midnight',trading:{...r
 async function openBuild(page:Page,target:'yard'|'gate'){const opened=page.locator('dialog.deployment-dialog[open]');if(await opened.count())await opened.getByRole('button',{name:'關閉',exact:true}).click();await page.getByTestId('deployment-'+target).click();}
 async function nextDay(page:Page){
  await enterDeployment(page);await enterNight(page);
- for(const n of ['測試：結束夜晚','開啟新的一天'])await button(page,n).click();await finishRadio(page);
+ await finishNight(page);await button(page,'開啟新的一天').click();await finishRadio(page);
 }
 test('independent upgrades preserve damage, capacity and stable grid levels',()=>{
  let run={...newGame(undefined,42).run,money:2000};
  run={...run,construction:{...constructionOf(run),gateHp:20}};
- run=build(run,{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
- run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(11);expect(run.construction?.gateHp).toBe(20);
+ expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;expect(run.inventory.level).toBe(1);expect(run.construction?.yardLevel).toBe(2);expect(run.construction?.gateHp).toBe(20);
+ run=build({...run,phase:'morning'},{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(11);expect(run.construction?.gateHp).toBe(20);
  run=build(run,{kind:'upgrade',target:'gate'}).run;expect(run.construction?.gateHp).toBe(80);
  run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(12);expect(run.construction?.gateHp).toBe(80);
- run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
  expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:720+2*shelfPrice,repairs:0});expect(run.money).toBe(1280-2*shelfPrice);
  expect(build(run,{kind:'upgrade',target:'gate'}).run).toBe(run);
 });
@@ -44,7 +45,8 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
 });
 test('upgrade and repair ledger once, only repairs reduce operating profit',()=>{
  const initial=newGame(undefined,42).run;let run={...initial,construction:{...constructionOf(initial),gateHp:80}};
- run=build(run,{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
+ expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
+ run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
  const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:10,cashChange:-160,profit:-10,closingCash:140});
  const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,gateHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
 });
@@ -110,7 +112,7 @@ test('upgrade automatically becomes available at exact affordability after tradi
  const initial=await save(page);initial.run.money=102;await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
  expect(build(initial.run,{kind:'upgrade',target:'gate'}).run).toEqual(initial.run);await expect(button(page,'升級大門 物資券 120')).toHaveCount(0);
  await button(page,'開始營業').click();await page.getByTestId('shelf-water').click();await deliver(page);await waitCustomer(page);
- page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
+ await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();
  await startDeployment(page);await openBuild(page,'gate');const control=page.getByRole('dialog',{name:'升級大門'}).getByRole('button',{name:'升級大門 物資券 120',exact:true});await expect(control).toBeEnabled();await expect(control).not.toHaveClass(/purchase-blocked/);
  await control.click();const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.construction.gateLevel).toBe(2);expect(after.run.construction.upgrades).toBe(120);
  await expect(page.getByTestId('floating-warning')).toHaveCount(0);await resume(page);expect(await save(page)).toEqual(after);

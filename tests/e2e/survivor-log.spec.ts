@@ -1,4 +1,4 @@
-import {enterNight} from './phaseHelpers';
+import {enterNight,finishNight} from './phaseHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
 import {totals} from '../../src/domain/checkout';
@@ -11,7 +11,7 @@ const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 async function start(page:Page){
  await page.goto('/');await page.evaluate(({key,g})=>localStorage.setItem(key,JSON.stringify(g)),{key,g:newGame(undefined,42)});await page.reload();await button(page,'繼續遊戲').click();
 }
-async function closeDay(page:Page){await settings(page);page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();}
+async function closeDay(page:Page){await settings(page);await button(page,'提前打烊').click();const dialog=page.getByRole('dialog',{name:'提前打烊確認'});await expect(dialog).toBeVisible();const before=await save(page);await dialog.getByRole('button',{name:'取消',exact:true}).click();expect(await save(page)).toEqual(before);await expect(page.getByRole('dialog',{name:'營業設定'})).toBeVisible();await button(page,'提前打烊').click();await dialog.getByRole('button',{name:'確認打烊',exact:true}).click();}
 const geometrySelectors=[':scope','.day-hud','.day-toolbar','.checkout-panel','.customer-scene','.register','.scan-zone','.register-display','.tip-jar','.terminal-dock','.customer-feedback','.category-tabs','.shelf-wall','.stock-footer','.workbench-row'];
 async function geometry(page:Page,testId:string){
  return page.getByTestId(testId).evaluate((root,selectors)=>{
@@ -77,7 +77,7 @@ test('survivor log actual revenue counts once, opens after dusk, and closes thro
  for(const [stage,ms] of [['sunset',1500],['lift',400],['boot',250],['desktop',350],['dark',180],['lower',320],['shutter',1400],['clock-in',1000],['clock-hold',2400],['clock-out',1200]] as const){expect(parseFloat(by(stage).css)*1000).toBeCloseTo(ms,2);}
  expect(by('dark').animation).toBe('terminal-screen-off');
  expect(by('docked')).toMatchObject({dock:'false',terminal:false});expect(by('shutter').at-by('docked').at).toBeGreaterThanOrEqual(365);
- expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2,3]);expect(recorded.particlePeak).toBe(16);expect(recorded.counts[0]).toBe(before.run.money);expect(recorded.counts.at(-1)).toBe(paid.run.money);expect(recorded.counts.length).toBeGreaterThan(2);expect(recorded.counts).toEqual([...recorded.counts].sort((a,b)=>a-b));
+ expect(by('clock-hold')).toMatchObject({clock:'05:00 PM',day:'DAY 1'});expect(recorded.cues).toEqual([1,2]);expect(recorded.particlePeak).toBe(16);expect(recorded.counts[0]).toBe(before.run.money);expect(recorded.counts.at(-1)).toBe(paid.run.money);expect(recorded.counts.length).toBeGreaterThan(2);expect(recorded.counts).toEqual([...recorded.counts].sort((a,b)=>a-b));
  const after=await save(page);expect(after.run.money).toBe(paid.run.money);expect(after.run.trading).toEqual(pending.run.trading);expect(after.run.economy).toEqual(pending.run.economy);
  await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('survivor-log')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
@@ -94,7 +94,7 @@ test('survivor log final customer, scrollable details, save failure and reduced 
  await button(page,'開始戰鬥部署').click();await expect(log).toBeVisible();expect(await save(page)).toEqual(pending);
  await page.evaluate(()=>{Storage.prototype.setItem=(window as unknown as {originalSetItem:typeof Storage.prototype.setItem}).originalSetItem;});
  await button(page,'開始戰鬥部署').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('dusk-clock')).toHaveCount(0);const after=await save(page);expect(after.run.money).toBe(pending.run.money);expect(after.run.economy).toEqual(pending.run.economy);
- await enterNight(page);await button(page,'測試：結束夜晚').click();await expect(page.getByRole('heading',{name:'每日財務結算'})).toBeVisible();await button(page,'開啟新的一天').click();expect((await save(page)).run.economy.history).toHaveLength(1);
+ await enterNight(page);await finishNight(page);await expect(page.getByRole('heading',{name:'每日財務結算'})).toBeVisible();await button(page,'開啟新的一天').click();expect((await save(page)).run.economy.history).toHaveLength(1);
 });
 test('survivor log expanded receipt region uses all remaining space on a tall tablet',async({page})=>{
  await page.setViewportSize({width:524,height:928});await page.emulateMedia({reducedMotion:'reduce'});await start(page);await button(page,'開始營業').click();

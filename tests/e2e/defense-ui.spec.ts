@@ -1,4 +1,4 @@
-import {enterDeployment,enterNight} from './phaseHelpers';
+import {enterDeployment,enterNight,finishNight} from './phaseHelpers';
 import {finishRadio,legacyMarketRun} from './radioHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
@@ -42,7 +42,7 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await slot(page,3).click();await button(page,'出售設備・35 物資券').click();await button(page,'確認移除').click();await expect(slot(page,3)).toContainText('空格');
  await select(page,'shock-tower');await slot(page,4).click();await buy(page);
  const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
- await dusk(page);await enterNight(page);await button(page,'測試：結束夜晚').click();
+ await dusk(page);await enterNight(page);await finishNight(page);
  await expect(page.getByTestId('cash-change')).toHaveText('物資券 -55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
  await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);
  expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
@@ -58,15 +58,15 @@ test('placement over occupied cell warns without opening removal or changing car
  await slot(page,2).click();await slot(page,1).click();await expect(slot(page,1)).toContainText('空格');await buy(page);
  await expect(slot(page,2)).toContainText('機槍塔');await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();
 });
-test('night pause persists and blocks all mutations; night movement forbidden',async({page})=>{
+test('night pause persists and blocks all mutations; night movement allowed',async({page})=>{
  await start(page);await select(page);await slot(page,1).click();await slot(page,2).click();await buy(page);await dusk(page);await enterNight(page);
- const before=await save(page);await drag(page,1,3);expect(await save(page)).toEqual(before);
- await expect(page.getByTestId('defense-notice')).toHaveText('目前不可移動設備');
+ const before=await save(page);await drag(page,1,3);const moved=await save(page);expect(moved.run.defense).toEqual({...before.run.defense,units:before.run.defense.units.map((u:{slot:number})=>u.slot===1?{...u,slot:3}:u)});expect(moved.run.money).toBe(before.run.money);
+ await expect(slot(page,3)).toContainText('機槍塔');await expect(slot(page,1)).toContainText('空格');
  await button(page,'暫停夜晚').click();const paused=await save(page);expect(paused.run.defensePaused).toBe(true);
- await expect(slot(page,1)).toBeDisabled();await expect(button(page,'測試：結束夜晚')).toBeDisabled();
+ await expect(slot(page,1)).toBeDisabled();await expect(button(page,'測試：結束夜晚')).toHaveCount(0);await expect(slot(page,3)).toBeEnabled();await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(page.getByRole('button',{name:/出售設備/})).toHaveCount(0);await button(page,'關閉設備詳情').click();
  await expect(page.getByTestId('defense-select-prototype-turret')).toBeDisabled();
  expect(await save(page)).toEqual(paused);await resume(page);await expect(button(page,'繼續夜晚')).toBeVisible();
- await button(page,'繼續夜晚').click();await drag(page,1,2);await expect(slot(page,2)).toContainText('Lv.2');await button(page,'測試：結束夜晚').click();
+ await button(page,'繼續夜晚').click();await drag(page,3,2);await expect(slot(page,2)).toContainText('Lv.2');await finishNight(page);
 });
 test('V10 migration preserves old cash, construction and trading',async({page})=>{
  const s=newGame(undefined,42);const old={...s,version:10,run:{...legacyMarketRun(s.run,false),money:123}};

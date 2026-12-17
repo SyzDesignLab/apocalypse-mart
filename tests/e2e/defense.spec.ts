@@ -42,7 +42,7 @@ test('phase, pause and movement restrictions',()=>{
  for(const blocked of [{...s,phase:'day' as const},{...s,phase:'midnight' as const},{...s,phase:'night' as const,paused:true},{...s,finished:true}]){
   for(const a of actions)expect(defenseTransaction(blocked,a,catalog).state).toBe(blocked);
  }
- const night={...s,phase:'night' as const};expect(defenseTransaction(night,actions[1],catalog).state).toBe(night);
+ const night={...s,phase:'night' as const};const moved=defenseTransaction(night,actions[1],catalog).state;expect(moved.board.units).toEqual(s.board.units.map(u=>u.slot===1?{...u,slot:3}:u));expect(moved.money).toBe(night.money);expect(moved.board.purchased).toBe(night.board.purchased);expect(moved.board.sold).toBe(night.board.sold);
  expect(merge(night,1,2).board.units).toHaveLength(1);expect(sell(night,1).board.units).toHaveLength(1);expect(buy(night,[3],'fixture-b').state.board.units).toHaveLength(3);
  expect(defenseTransaction(s,actions[1],catalog).state.board.units.map(u=>u.slot)).toEqual([3,2]);
  expect(defenseTransaction(s,{kind:'move',from:1,to:2},catalog).state).toBe(s);

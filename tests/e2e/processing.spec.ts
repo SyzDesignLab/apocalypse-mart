@@ -1,4 +1,4 @@
-import {startDeployment,enterNight} from './phaseHelpers';
+import {startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {confirmOrder,selectSupply} from './terminalHelpers';
 import {settings} from './counterHelpers';
 import {deliver,dragTo,waitCustomer} from './counterHelpers';
@@ -51,8 +51,8 @@ test('unsold prepared output is discarded at settlement without a second cash ch
 async function prepDay(page:Page){
  await start(page);await selectSupply(page,'加工台','熱水機');await confirmOrder(page);
  await page.getByRole('group',{name:'商品分類'}).getByRole('button',{name:'全部',exact:true}).click();await button(page,'泡麵 加入1件').click();await confirmOrder(page);
- await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
- await startDeployment(page);await enterNight(page);for(const n of ['測試：結束夜晚','開啟新的一天'])await button(page,n).click();await finishRadio(page);
+ await button(page,'開始營業').click();await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();
+ await startDeployment(page);await enterNight(page);await finishNight(page);await button(page,'開啟新的一天').click();await finishRadio(page);
  await button(page,'開始營業').click();
  const saved=await save(page);let run=saved.run;while(run.trading.orderIds[run.trading.index]!==c.orderId)run=settle(run,'reject').run;
  await page.evaluate(({key,saved,run})=>localStorage.setItem(key,JSON.stringify({...saved,run})),{key,saved,run});await resume(page);
@@ -159,9 +159,9 @@ test('pair order keeps workbench open after first cup and auto closes after seco
  await expect(bench.getByRole('button',{name:/泡麵 ×/})).toBeEnabled();await makeCup(page);await expect(bench).toHaveCount(0);
  const two=await save(page);expect(two.run.trading.cart).toEqual([c.outputId,c.outputId]);await resume(page);expect(await save(page)).toEqual(two);
  await deliver(page);await expect(page.getByTestId('tip-float')).toHaveText('小費+2');await expect(page.getByTestId('processing-float')).toHaveCount(0);await expect(page.getByTestId('tip-float')).toHaveCount(0);await expect(page.getByTestId('processing-float')).toHaveText('加工費+4');const paid=await save(page);expect(paid.run.trading.receipts.at(-1).items).toEqual([c.outputId,c.outputId]);expect(paid.run.money).toBe(two.run.money+checkoutPrice(game.run.trading,c.outputId)*2+2);
- await waitCustomer(page);if(paid.run.phase==='day'){page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();}
+ await waitCustomer(page);if(paid.run.phase==='day'){await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();}
  const summary=page.getByRole('region',{name:'今日營業紀錄'});await summary.getByRole('button',{name:'查看交易明細'}).click();await expect(summary).toContainText('+小費2');await expect(summary).toContainText('+加工費4');await expect(summary).toContainText('物資券 '+(paid.run.trading.receipts.at(-1).subtotal-4));
- await startDeployment(page);await enterNight(page);for(const name of ['測試：結束夜晚'])await button(page,name).click();const finance=page.getByRole('region',{name:'財務結算'});await expect(finance.getByText('加工費收入',{exact:true})).toBeVisible();await expect(finance.locator(':scope > .finance-rows').getByText('商品及紙袋收入',{exact:true}).locator('..')).toContainText('物資券 '+(paid.run.trading.receipts.at(-1).subtotal-4));
+ await startDeployment(page);await enterNight(page);await finishNight(page);const finance=page.getByRole('region',{name:'財務結算'});await expect(finance.getByText('加工費收入',{exact:true})).toBeVisible();await expect(finance.locator(':scope > .finance-rows').getByText('商品及紙袋收入',{exact:true}).locator('..')).toContainText('物資券 '+(paid.run.trading.receipts.at(-1).subtotal-4));
  await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);expect(next.run.money).toBe(paid.run.money);expect(next.run.economy.history.at(-1).processingFees).toBe(4);await resume(page);expect(await save(page)).toEqual(next);
 });
 

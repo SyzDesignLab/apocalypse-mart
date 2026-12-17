@@ -1,10 +1,10 @@
 import {gameAudio} from '../services/audio/gameAudio';
-import {actDefense,toggleDefensePause} from '../domain/defenseSession';
-import {finishDefense} from '../domain/battleResult';
+import {actDefense,toggleDefensePause,tickDefense} from '../domain/defenseSession';
+import {createNightCombat} from '../domain/nightCombat';
 import type {DefenseAction} from '../domain/defense';
 import {build,type BuildAction} from '../domain/construction';
 import {buyHotWater,brew,sendPrepared,brewAndSend} from '../domain/processing';
-import { useRef, useState } from 'react';
+import { useCallback,useEffect,useRef, useState } from 'react';
 import { advanceRun, newGame, type GameSave } from '../domain/session';
 import {buyPaperBags} from '../domain/bags';
 import { changeCart, packItem, canFulfillOrder, deliverGoods, settle, negotiate, type SaleMode } from '../domain/checkout';
@@ -17,7 +17,9 @@ export function useGameSession() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [buildNotice,setBuildNotice]=useState('');
-  function commit(save: GameSave): boolean {
+  const [combatSpeed,setCombatSpeed]=useState<1|2>(1);
+  const [combatStalled,setCombatStalled]=useState(false);
+  const commit=useCallback((save: GameSave): boolean=>{
     const previous = current.current;
     if (previous.kind === 'unavailable') { setError(previous.reason); return false; }
     const result = writeGameSave(save, previous.raw);
@@ -28,9 +30,24 @@ export function useGameSession() {
       if(b.trading.receipts.length>a.trading.receipts.length&&b.day===a.day){gameAudio.cue('checkout');if((b.trading.receipts.at(-1)?.tip??0)>0)gameAudio.cue('coin');}
       if(a.phase==='morning'&&b.phase==='day'||a.phase==='day'&&b.phase==='day'&&a.trading.index!==b.trading.index)gameAudio.cue('customer');
       if(b.battleResult?.pending&&!a.battleResult)gameAudio.cue('result');
+      if(b.nightCombat&&b.nightCombat.elapsed>(a.nightCombat?.elapsed??0)){
+        const kinds=new Set(b.nightCombat.effects.filter(e=>e.at>(a.nightCombat?.elapsed??0)).map(e=>e.kind));
+        for(const kind of kinds)gameAudio.cue(kind==='shot'?'combat-shot':kind==='mortar'?'combat-mortar':kind==='shock'?'combat-shock':kind==='gate'?'combat-gate':'combat-kill');
+      }
     }
     current.current = next; setLoaded(next); setError(''); return true;
-  }
+  },[screen]);
+  const combatActive=screen==='game'&&loaded.kind==='valid'&&loaded.save.run.phase==='night'&&!loaded.save.run.defensePaused&&!loaded.save.run.finished;
+  useEffect(()=>{
+    if(!combatActive||combatStalled)return;
+    const timer=window.setInterval(()=>{
+      if(document.hidden)return;
+      const previous=current.current;if(previous.kind!=='valid')return;
+      const run=tickDefense(previous.save.run,combatSpeed);
+      if(run!==previous.save.run&&!commit({...previous.save,run})){window.clearInterval(timer);setCombatStalled(true);}
+    },100);
+    return()=>window.clearInterval(timer);
+  },[combatActive,combatStalled,combatSpeed,commit]);
   function startNew() {
     setNotice('');setBuildNotice('');
     const previous = current.current;
@@ -96,15 +113,10 @@ export function useGameSession() {
     if(result.run===previous.save.run)return {ok:false,reason:result.reason};
     if(!commit({...previous.save,run:result.run}))return {ok:false,reason:'存檔失敗，未執行'};gameAudio.cue(action.kind==='purchase'?'purchase':action.kind==='sell'?'coin':action.kind==='enhance'||action.kind==='merge'?'upgrade':'place');return {ok:true,reason:result.reason};
   }
-  function testBreach(){
-    const previous=current.current;if(previous.kind!=='valid'||previous.save.run.phase!=='night'||previous.save.run.defensePaused)return;
-    if(!window.confirm('模擬商店遭攻陷？將扣除三分之二的非負物資券作為店面修繕費。'))return;
-    const run=finishDefense(previous.save.run,'breached');if(run!==previous.save.run)commit({...previous.save,run});
-  }
   function pauseDefense(){
     const previous=current.current;if(previous.kind!=='valid')return;
     const run=toggleDefensePause(previous.save.run);
-    if(run!==previous.save.run)commit({...previous.save,run});
+    if(run!==previous.save.run&&commit({...previous.save,run}))setCombatStalled(false);
   }
   function buyBags(){const previous=current.current;if(previous.kind!=='valid')return;const result=buyPaperBags(previous.save.run);if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;setBuildNotice(result.reason);}
   function pack(index:number){const previous=current.current;if(previous.kind!=='valid'||previous.save.run.feedbackPending)return;const run=packItem(previous.save.run,index);if(run!==previous.save.run&&commit({...previous.save,run}))gameAudio.cue('paper');}
@@ -146,13 +158,14 @@ export function useGameSession() {
     if(previous.kind!=='valid'||previous.save.run.finished||previous.save.run.feedbackPending)return;
     if(previous.save.run.radioPending){const {radioPending:_radio,...run}=previous.save.run;commit({...previous.save,run});return;}
     if(previous.save.run.phase==='morning'&&previous.save.run.purchaseCart.length&&!window.confirm('購物車尚未確認進貨，開始營業將捨棄選購商品。確定？'))return;
-    if(previous.save.run.phase==='day'&&!window.confirm('確定提前打烊？剩餘顧客將離開，未成交商品保留庫存。'))return;
     if(previous.save.run.deploymentPending){const {deploymentPending:_pending,...run}=previous.save.run;commit({...previous.save,run});return;}
+    if(previous.save.run.phase==='night')return;
     const run=advanceRun(previous.save.run);
     if(run===previous.save.run){setError('無法推進階段，請確認目前結算資料。');return;}
     const next=previous.save.run.phase==='midnight'&&!run.finished&&run.day>previous.save.run.day?{...run,radioPending:true as const}:run;
-    commit({...previous.save,run:previous.save.run.phase==='day'&&next.phase==='dusk'?{...next,deploymentPending:true}:next});
+    const prepared=next.phase==='night'?{...next,nightCombat:next.nightCombat??createNightCombat()}:next;
+    if(commit({...previous.save,run:previous.save.run.phase==='day'&&prepared.phase==='dusk'?{...prepared,deploymentPending:true}:prepared})&&prepared.phase==='night'){setCombatSpeed(1);setCombatStalled(false);}
   }
-  function returnToMenu(){setScreen('menu');setError('');setNotice('');}
-  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,testBreach,scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  function returnToMenu(){setScreen('menu');setError('');setNotice('');setCombatSpeed(1);setCombatStalled(false);}
+  return {loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,combatSpeed,setCombatSpeed,combatStalled,retryCombat:()=>setCombatStalled(false),scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

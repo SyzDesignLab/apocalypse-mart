@@ -1,9 +1,9 @@
-import {startDeployment,enterNight} from './phaseHelpers';
+import {startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {settings} from './counterHelpers';
 import {finishRadio,phaseName} from './radioHelpers';
 import { test, expect, type Page } from '@playwright/test';
 const key = 'apocalypse-mart:save';
-const actions = ['開始營業', '提前打烊', '測試：進入夜晚', '測試：結束夜晚'];
+const actions = ['開始營業', '提前打烊', '部署完成', '實際戰鬥結算'];
 const names = ['清晨', '白天', '黃昏', '夜晚', '深夜'];
 async function start(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '開始新遊戲' }).click(); }
 async function resume(page: Page) { await page.reload(); await page.getByRole('button', { name: '繼續遊戲' }).click(); }
@@ -34,8 +34,8 @@ test('resume each phase and next day', async ({ page }) => {
   await start(page);
   for (let i = 0; i < names.length; i++) {
     await resume(page); await expect.poll(()=>phaseName(page)).toBe(names[i]!);
-    await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
-    if (i < actions.length) { if(i===2){await startDeployment(page);await enterNight(page);continue;} if(i===1){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: actions[i]! }).click(); }
+    if(i===3)await expect(page.getByTestId('night-hud')).toContainText('DAY 1');else if(i===4)await expect(page.getByTestId('daily-summary')).toContainText('DAY 1');else await expect(page.getByText('第 1 日', { exact: true })).toBeVisible();
+    if(i===2){await startDeployment(page);await enterNight(page);}else if(i===3){await finishNight(page);}else if(i===1){await settings(page);await page.getByRole('button',{name:'提前打烊',exact:true}).click();await page.getByRole('button',{name:'確認打烊',exact:true}).click();}else if(i===0)await page.getByRole('button',{name:actions[0]!}).click();
   }
   await page.getByRole('button', { name: '開啟新的一天' }).click();await finishRadio(page);
   await expect(page.getByText('第 2 日', { exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test('continues beyond day seven and reloads', async ({ page }) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await start(page);
   for (let day = 1; day <= 8; day++) {
-    for (const action of actions) { if(action==='測試：進入夜晚'){await startDeployment(page);await enterNight(page);continue;} if(action==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());} await page.getByRole('button', { name: action }).click(); }
+    for (const action of actions) { if(action==='部署完成'){await startDeployment(page);await enterNight(page);continue;} if(action==='實際戰鬥結算'){await finishNight(page);continue;} if(action==='提前打烊'){await settings(page);await page.getByRole('button',{name:action,exact:true}).click();await page.getByRole('button',{name:'確認打烊',exact:true}).click();continue;}await page.getByRole('button',{name:action,exact:true}).click(); }
     await page.getByRole('button', { name: '開啟新的一天' }).click();await finishRadio(page);
   }
   await resume(page); await expect.poll(()=>phaseName(page)).toBe('清晨');

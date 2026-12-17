@@ -17,6 +17,7 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
  }
  if(action.kind==='upgrade'){
   if(action.target!=='yard'&&action.target!=='gate')return {run,reason:'建設項目不合法'};
+  if(action.target==='yard'&&run.phase!=='dusk')return {run,reason:'僅黃昏可擴建前院'};
   const level=action.target==='yard'?state.yardLevel:state.gateLevel;
   const price=upgradePrice(action.target,level);
   if(level>=(action.target==='yard'?c.yardMaxLevel:c.maxLevel)||price===undefined)return {run,reason:'已達最高等級'};

@@ -46,8 +46,8 @@ export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplet
  useEffect(()=>{if(view==='summary')frame.current?.focus({preventScroll:true});},[view]);
  useEffect(()=>{
   if(view!=='clock-hold'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  // Future audio layer can subscribe to this semantic cue. No sound is played yet.
-  const timers=[500,1100,1700].map((ms,i)=>window.setTimeout(()=>window.dispatchEvent(new CustomEvent('apocalypse:clock-chime',{detail:{day:run.day,index:i+1,time:'05:00 PM'}})),ms));
+  // Each cue coincides with the digits becoming visible again.
+  const timers=[500,1100].map((ms,i)=>window.setTimeout(()=>window.dispatchEvent(new CustomEvent('apocalypse:clock-chime',{detail:{day:run.day,index:i+1,time:'05:00 PM'}})),ms));
   return()=>timers.forEach(id=>window.clearTimeout(id));
  },[view,run.day]);
  function keys(e:KeyboardEvent<HTMLDivElement>){
