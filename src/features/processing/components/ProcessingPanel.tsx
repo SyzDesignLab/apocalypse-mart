@@ -32,7 +32,7 @@ export function ProcessingPanel({run,notice,onProcess,preparing=false}:{run:Run;
   const animationName=stage==='lid-closing'?'close-paper-first':'sticks-drop';
   const ended=(e:Event)=>{if(e.target===element&&(e as AnimationEvent).animationName===animationName)advance();};
   element?.addEventListener('animationend',ended);
-  const t=window.setTimeout(advance,window.matchMedia('(prefers-reduced-motion: reduce)').matches?20:550);
+  const t=window.setTimeout(advance,(document.documentElement.hasAttribute('data-dev-skip-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)?20:550);
   return()=>{clearTimeout(t);element?.removeEventListener('animationend',ended);};
  },[open,finishing,step,onProcess]);
  function utensilDown(e:PointerEvent<HTMLButtonElement>){if(step!=='filled'||ready||!e.isPrimary||e.button!==0)return;utensil.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}

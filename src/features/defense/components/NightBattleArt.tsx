@@ -1,5 +1,6 @@
+import type {DevSettings,TestSpeed} from '../../../domain/devSettings';
 import {useId,useLayoutEffect,useState,type RefObject} from 'react';
-import {combatTotals,waveSchedule,zombieSpec,modelOf,waveCount,roadEdge,fullyEntered,type NightCombat,type ZombieKind} from '../../../domain/nightCombat';
+import {combatTotals,combatSchedule,zombieSpec,modelOf,waveCount,roadEdge,fullyEntered,type NightCombat,type ZombieKind} from '../../../domain/nightCombat';
 import {nightBalance} from '../../../config/nightBalance';
 import {Voucher} from '../../../components/layout/Voucher';
 import type {Run} from '../../../domain/session';
@@ -28,26 +29,27 @@ function ZombieBody({kind}:{kind:ZombieKind}){
  const color=colors[kind];
  return <><ellipse cy=".15" rx=".22" ry=".085" fill="#1d2825" opacity=".7"/><path d="M-.14 .18L-.16 -.07 .16 -.07 .14 .18Z" fill={color} stroke="#293d33" strokeWidth=".025"/><path d="M-.07 .16l-.04 .08M.07 .16l.04 .08" stroke={color} strokeWidth=".065" strokeLinecap="round"/><circle cy="-.13" r=".12" fill="#b5baa1" stroke="#2c4034" strokeWidth=".025"/><path d="M-.06 -.15h.035m.055 0h.035" stroke="#713e39" strokeWidth=".035" strokeLinecap="round"/><path d="M-.16 -.03l-.09 .13m.41 -.13l.09 .13" stroke={color} strokeWidth=".06" strokeLinecap="round"/>{kind==='brute'&&<><rect x="-.17" y="-.05" width=".34" height=".19" rx=".03" fill="#677d76" stroke="#afbbb5" strokeWidth=".02"/><path d="M-.1 -.16a.1 .1 0 0 1 .2 0" stroke="#61736b" strokeWidth=".065" fill="none"/></>}{kind==='giant'&&<path d="M-.16 -.02L-.23 .09 .23 .09 .16 -.02" fill="#a98061" stroke="#735b49" strokeWidth=".03"/>}</>;
 }
-export function NightBattleArt({combat,geometry,day,rows}:{combat:NightCombat|undefined;geometry:Geometry|null;day:number;rows:number}){
+export function NightBattleArt({combat,geometry,day,rows,settings}:{combat:NightCombat|undefined;geometry:Geometry|null;day:number;rows:number;settings?:DevSettings}){
  const clip=useId();
  if(!combat||!geometry)return null;
  const model=modelOf(combat),edge=roadEdge(rows);
  return <svg className="night-battle-art" data-testid="night-battle-art" aria-hidden="true" viewBox={`${geometry.x} ${geometry.y} ${geometry.w} ${geometry.h}`} preserveAspectRatio="none">
  <defs><clipPath id={clip}><rect x={geometry.x} y={geometry.y} width={geometry.w} height={Math.max(0,edge-geometry.y)}/></clipPath></defs>
  {model===2&&<path d={`M0 ${edge}H6`} stroke="#a3afa0" strokeOpacity=".45" strokeWidth=".025" strokeDasharray=".12 .1"/>}
- {combat.effects.map((e,i)=>{const age=combat.elapsed-e.at;if(e.kind==='kill'&&e.enemyKind){const z=zombieSpec(e.enemyKind,day,model);return <g key={'death-'+e.enemyId} data-testid="enemy-death" opacity={Math.max(0,1-age/nightBalance.corpseMs)} transform={`translate(${e.x} ${e.y}) rotate(${Math.min(90,age/2+20)}) scale(${z.extent/.28})`}><ZombieBody kind={e.enemyKind}/></g>;}
+ {combat.effects.map((e,i)=>{const age=combat.elapsed-e.at;if(e.kind==='kill'&&e.enemyKind){const z=zombieSpec(e.enemyKind,day,model,combat.tuning);return <g key={'death-'+e.enemyId} data-testid="enemy-death" opacity={Math.max(0,1-age/nightBalance.corpseMs)} transform={`translate(${e.x} ${e.y}) rotate(${Math.min(90,age/2+20)}) scale(${z.extent/.28})`}><ZombieBody kind={e.enemyKind}/></g>;}
  return <g key={e.at+'-'+i} opacity={Math.max(.18,1-age/500)}>
  {e.kind==='shot'?<line x1={e.fromX} y1={e.fromY} x2={e.x} y2={e.y} stroke="#ffd78a" strokeWidth=".045" strokeLinecap="round"/>:e.kind==='shock'?<><path d={`M${e.fromX} ${e.fromY}L${(e.fromX+e.x)/2+.1} ${(e.fromY+e.y)/2-.16}L${e.x} ${e.y}`} fill="none" stroke="#b2f4ff" strokeWidth=".065"/><circle cx={e.x} cy={e.y} r=".52" stroke="#a6e8ff" fill="none" strokeWidth=".035"/></>:<circle cx={e.x} cy={e.y} r={e.kind==='mortar'?.75:e.kind==='gate'?.32:.24} fill={e.kind==='mortar'?'#eeab66':e.kind==='gate'?'#efb96f':'#b6b69a'} fillOpacity=".32" stroke="#f6d4a0" strokeWidth=".04"/>}</g>;})}
  <g clipPath={model===2?'url(#'+clip+')':undefined}>
- {combat.enemies.map(e=>{const z=zombieSpec(e.kind,day,model);return <g key={e.id} data-testid={'enemy-'+e.id} data-entered={fullyEntered(e,rows,model)} transform={`translate(${e.x} ${e.y}) scale(${z.extent/.28})`}><ZombieBody kind={e.kind}/><rect x="-.18" y="-.34" width=".36" height=".05" rx=".02" fill="#27332b"/><rect x="-.18" y="-.34" width={.36*e.hp/z.hp} height=".05" rx=".02" fill="#dd927b"/>{e.controlUntil>combat.elapsed&&<circle r=".28" stroke="#92d6eb" strokeWidth=".025" strokeDasharray=".08 .04" fill="none"/>}</g>;})}
+ {combat.enemies.map(e=>{const z=zombieSpec(e.kind,day,model,combat.tuning);return <g key={e.id} data-testid={'enemy-'+e.id} data-entered={fullyEntered(e,rows,model)} transform={`translate(${e.x} ${e.y}) scale(${z.extent/.28})`}><ZombieBody kind={e.kind}/>{!settings?.hideHealth&&<><rect x="-.18" y="-.34" width=".36" height=".05" rx=".02" fill="#27332b"/><rect x="-.18" y="-.34" width={.36*e.hp/z.hp} height=".05" rx=".02" fill="#dd927b"/></>}{settings?.showCollision&&<circle r=".28" fill="none" stroke={fullyEntered(e,rows,model)?"#8fff80":"#ffb27d"} strokeWidth=".025"/>}{e.controlUntil>combat.elapsed&&<circle r=".28" stroke="#92d6eb" strokeWidth=".025" strokeDasharray=".08 .04" fill="none"/>}</g>;})}
  </g></svg>;
 }
-export function NightHUD({run,speed,onSpeed,onPause,onSettings,zoom,onReset,stalled,onRetry}:{run:Run;speed:1|2;onSpeed:(speed:1|2)=>void;onPause:()=>void;onSettings:()=>void;zoom:number;onReset:()=>void;stalled:boolean;onRetry:()=>void}){
- const combat=run.nightCombat,model=modelOf(combat),schedule=waveSchedule(run.day,model),killed=combat?combatTotals(combat.stats).killed:0;
+export function NightHUD({run,speed,onSpeed,onPause,onSettings,zoom,onReset,stalled,onRetry}:{run:Run;speed:TestSpeed;onSpeed:(speed:TestSpeed)=>void;onPause:()=>void;onSettings:()=>void;zoom:number;onReset:()=>void;stalled:boolean;onRetry:()=>void}){
+ const combat=run.nightCombat,model=modelOf(combat),schedule=combatSchedule(run.day,model,combat?.tuning,combat?.extraSpawns),killed=combat?combatTotals(combat.stats).killed:0;
  return <header className="deployment-hud night-hud" data-testid="night-hud">
  <div className="deployment-top"><strong>DAY {run.day}</strong><time>夜間</time><span className="deployment-money"><Voucher amount={run.money}/></span><button className="deployment-gear" aria-label="設定" onClick={onSettings}>⚙</button></div>
  <div className="night-status"><strong>第 {combat?.wave??0} / {waveCount(run.day,model)} 波</strong><span>剩餘敵人 {schedule.length-killed} ・場上 {combat?.enemies.length??0}</span><progress aria-label="戰鬥進度" value={killed} max={schedule.length}/></div>
  <div className="night-controls"><button className="action" onClick={onPause}>{run.defensePaused?'繼續夜晚':'暫停夜晚'}</button><button className="action" aria-label="戰鬥速度" onClick={()=>onSpeed(speed===1?2:1)}>{speed}×</button><button className="action" onClick={onReset}>全景 {zoom.toFixed(2)}×</button></div>
+ {run.devSettings?.showDamage&&<p className="night-paused">測試總傷害 {combat?combatTotals(combat.stats).damage:0}</p>}
  {run.defensePaused&&<p role="status" className="night-paused">已暫停，交易與移動停止；可查看設備及鏡頭。</p>}
  {stalled&&<button className="action" onClick={onRetry}>存檔失敗，重新嘗試戰鬥</button>}
  </header>;
