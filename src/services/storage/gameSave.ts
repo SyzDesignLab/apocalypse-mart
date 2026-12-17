@@ -3,6 +3,7 @@ import {validDefenseBoard,type DefenseBoard} from '../../domain/defense';
 import {defenseCatalog} from '../../data/defense';
 import {gateMax,gateRestoredHp,yardMaxLevel} from '../../config/construction';
 import {restorationCost} from '../../domain/battleResult';
+import {validCombatStats,validNightCombat} from '../../domain/nightCombat';
 import {processingConfig as pc} from '../../data/processing';
 import { gameConfig } from '../../config/game';
 import { PHASES, SAVE_VERSION, type GameSave, type PermanentProgress, type Run, type Phase, type LegacyRun, type RunV2, type RunV4, type RunV5, type RunV6, type RunV7, upgradeRun, upgradeV2, upgradeV6, upgradeV7 } from '../../domain/session';
@@ -185,9 +186,13 @@ function runValid(v:unknown,legacy=false,oldYard=false):v is Run {
  if(v.radioPending!==undefined&&(legacy||historical||v.radioPending!==true||v.phase!=='morning'||v.finished||v.feedbackPending||v.day<2||!v.market?.randomFrom||v.purchaseCart.length!==0||v.economy.history[v.economy.history.length-1]?.day!==v.day-1||v.trading.receipts.length!==0))return false;
  if(v.deploymentPending!==undefined&&(legacy||historical||v.deploymentPending!==true||v.phase!=='dusk'||v.finished))return false;
  if(v.defensePaused!==undefined&&(legacy||historical||v.defensePaused!==true||v.phase!=='night'||v.finished||v.feedbackPending))return false;
+ if(v.nightCombat!==undefined&&(legacy||historical||oldYard||v.phase!=='night'||v.finished||!validNightCombat(v.nightCombat,v.day,b?.yardLevel??1)))return false;
  const battle=v.battleResult;
  if(battle!==undefined){
   if(oldYard||legacy||historical||!record(battle)||battle.day!==v.day||v.phase!=='midnight'||(battle.outcome!=='breached'&&battle.outcome!=='defended')||typeof battle.beforeCash!=='number'||!Number.isSafeInteger(battle.beforeCash)||typeof battle.repairCost!=='number'||battle.repairCost!==(battle.outcome==='breached'?restorationCost(battle.beforeCash):0)||v.money!==battle.beforeCash-battle.repairCost||(battle.pending!==undefined&&(battle.pending!==true||v.finished))||(battle.outcome==='breached'&&(!b||b.gateHp!==gateRestoredHp(b.gateLevel))))return false;
+ }
+ if(battle!==undefined&&(battle.stats!==undefined||battle.elapsed!==undefined||battle.endGateHp!==undefined)){
+  if(!validCombatStats(battle.stats,v.day)||typeof battle.elapsed!=='number'||!Number.isSafeInteger(battle.elapsed)||battle.elapsed<0||battle.elapsed%100!==0||typeof battle.endGateHp!=='number'||!Number.isSafeInteger(battle.endGateHp)||battle.endGateHp<0||battle.endGateHp>gateMax(b?.gateLevel??1)||battle.outcome==='defended'&&battle.endGateHp!==(b?.gateHp??100)||battle.outcome==='breached'&&battle.endGateHp!==0)return false;
  }
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3&&v.trading.orderModel!==4;

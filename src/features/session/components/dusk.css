@@ -81,3 +81,5 @@
 @keyframes clock-blink{0%{opacity:1}8.333%{opacity:.08}20.833%{opacity:1}33.333%{opacity:.08}45.833%{opacity:1}100%{opacity:1}}
 .dusk-deployment-preview{display:flex;flex-direction:column;gap:14px}
 @media(prefers-reduced-motion:reduce){.dusk-landscape,.dusk-shutter,.dusk-clock,.dusk-clock-digits,.voucher-particle{animation:none!important}}
+
+.dawn-skip{position:absolute;right:12px;bottom:12px;font-size:.72rem;opacity:.85}
