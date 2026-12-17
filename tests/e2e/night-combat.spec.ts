@@ -146,3 +146,13 @@ test('night combat camera pans diagonally, repair works live, and controls stay 
  const diagonal=await scroll();expect(diagonal[0]).toBeGreaterThan(0);expect(diagonal[1]).toBeGreaterThan(0);
  expect([await hud.boundingBox(),await palette.boundingBox()]).toEqual(fixed);expect(await save(page)).toEqual(saved);
 });
+test('night combat loaded legacy model equipment details show actual saved battle damage',async({page})=>{
+ const g=newGame(undefined,42);
+ const run=advanceRun({...dusk(),defense:{purchased:0,sold:0,units:[{slot:1,type:'mortar-tower',level:2,hp:160,paidCost:120}]}});
+ const {model:_model,...legacy}=run.nightCombat!;
+ const checkpoint={...run,nightCombat:legacy,defensePaused:true as const};
+ await page.goto('/');await page.evaluate(({key,g,checkpoint})=>localStorage.setItem(key,JSON.stringify({...g,run:checkpoint})),{key,g,checkpoint});await page.reload();await button(page,'繼續遊戲').click();
+ await page.getByTestId('defense-slot-1').click();
+ await expect(page.getByTestId('equipment-info')).toContainText('傷害 48');
+ expect((await save(page)).run.nightCombat.model).toBeUndefined();
+});

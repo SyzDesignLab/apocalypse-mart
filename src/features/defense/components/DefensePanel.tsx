@@ -4,7 +4,7 @@ import {Voucher} from '../../../components/layout/Voucher';
 import {useEffect,useRef,useState,type MouseEvent,type PointerEvent,type CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
 import {gateMax,upgradePrice,yardSlots,yardMaxLevel,yardRows} from '../../../config/construction';
-import {defenseCatalog,deploymentCatalog,defenseSpec} from '../../../data/defense';
+import {defenseCatalog,deploymentCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
 import {canChooseEnhancement,defenseStats,defenseTransaction,type DefenseAction} from '../../../domain/defense';
 import {defenseContextOf} from '../../../domain/defenseSession';
 import type {Run} from '../../../domain/session';
@@ -26,7 +26,7 @@ type Dialog={slot:number;mode:'remove'|'enhance'};
 type Ghost={slot:number;x:number;y:number};
 const equipmentIcon=(type:string)=><EquipmentArt type={type}/>;
 export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',onAdvance,onMenu,combatSpeed=1,onCombatSpeed=()=>{},combatStalled=false,onRetryCombat=()=>{}}:Props){
- const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night;
+ const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night,legacyStats=night&&!!run.nightCombat&&run.nightCombat.model!==2;
  const [menu,setMenu]=useState<'settings'|'gate'|'yard'|'repair'|'finish'|null>(null);
  const menuRef=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=menuRef.current;if(!menu||!d)return;d.showModal();return()=>{if(d.open)d.close();};},[menu]);
@@ -60,7 +60,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  const rangeSlot=context.paused?(dialogUnit?.slot??null):kind!==null?(hoverSlot??previewSlot):(heldSlot??dialogUnit?.slot??null);
  const rangeUnit=kind===null||context.paused?board.units.find(u=>u.slot===rangeSlot):undefined;
  const rangeType=rangeSlot!==null&&!context.paused?(cart.find(o=>o.slot===rangeSlot)?.type??kind):null;
- const rangeStats=rangeUnit?defenseStats(rangeUnit,defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
+ const rangeStats=rangeUnit?defenseStats(rangeUnit,legacyStats?legacyDefenseCatalog:defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
  const visibleRange=!context.finished&&(!context.paused||!!dialogUnit)&&!menu&&rangeSlot!==null&&rangeStats!==undefined;
  useEffect(()=>{if(!deployment||!dialog)return;grid.current?.querySelector('[data-defense-slot="'+dialog.slot+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[deployment,dialog]);
  function finish(e:MouseEvent<HTMLButtonElement>){if(cart.length){floating.show(e,['請先確認購買或取消選取設備']);setNotice('請先確認購買或取消選取設備');return;}setDialog(null);setMenu('finish');}
@@ -139,7 +139,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div>
- {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
+ {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog legacyStats={legacyStats} readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
  <div className="defense-palette" aria-label="設備種類">
  {deploymentCatalog.map(s=><button type="button" key={s.type} data-testid={'defense-select-'+s.type} aria-pressed={kind===s.type} disabled={blocked} className={'defense-option'+(kind===s.type?' selected':'')} onClick={()=>selectKind(s.type)}>
  <span aria-hidden="true" className="defense-option-icon">{equipmentIcon(s.type)}</span><strong>{s.name}</strong><span className="deployment-price"><Voucher amount={s.price}/></span>

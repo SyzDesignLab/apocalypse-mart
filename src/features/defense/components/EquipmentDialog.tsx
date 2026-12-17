@@ -1,11 +1,11 @@
 import {useState} from 'react';
 import {canChooseEnhancement,defenseStats,enhancementInterval,type DefenseAction,type DefenseUnit} from '../../../domain/defense';
-import {defenseCatalog,defenseSpec} from '../../../data/defense';
+import {defenseCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
 import {EquipmentArt} from './DeploymentArt';
 import {ExtraStats,rangeLabel,roles} from './DeploymentDetails';
-export function EquipmentDialog({unit,mode,onClose,onAction,readOnly=false}:{unit:DefenseUnit;readOnly?:boolean;mode:'remove'|'enhance';onClose:()=>void;onAction:(a:DefenseAction)=>boolean}){
+export function EquipmentDialog({unit,mode,onClose,onAction,readOnly=false,legacyStats=false}:{unit:DefenseUnit;readOnly?:boolean;legacyStats?:boolean;mode:'remove'|'enhance';onClose:()=>void;onAction:(a:DefenseAction)=>boolean}){
  const [selling,setSelling]=useState(false);
- const spec=defenseSpec(unit.type),stats=defenseStats(unit,defenseCatalog),choice=canChooseEnhancement(unit);
+ const spec=defenseSpec(unit.type),stats=defenseStats(unit,legacyStats?legacyDefenseCatalog:defenseCatalog),choice=canChooseEnhancement(unit);
  const next=choice?unit.level:(Math.floor(unit.level/enhancementInterval)+1)*enhancementInterval;
  const refund=Math.floor(unit.paidCost/2);
  return <section role="dialog" aria-label={mode==='enhance'?'選擇特殊強化':'設備詳情'} data-testid="equipment-info" className="equipment-info" onKeyDown={e=>{if(e.key==='Escape'){if(selling)setSelling(false);else onClose();}}}>
