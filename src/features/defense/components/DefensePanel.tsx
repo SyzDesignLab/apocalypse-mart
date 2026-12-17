@@ -4,7 +4,7 @@ import {Voucher} from '../../../components/layout/Voucher';
 import {useEffect,useRef,useState,type MouseEvent,type PointerEvent,type CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
 import {gateMax,upgradePrice,yardSlots,yardMaxLevel,yardRows} from '../../../config/construction';
-import {defenseCatalog,deploymentCatalog,defenseSpec} from '../../../data/defense';
+import {defenseCatalog,deploymentCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
 import {canChooseEnhancement,defenseStats,defenseTransaction,type DefenseAction} from '../../../domain/defense';
 import {defenseContextOf} from '../../../domain/defenseSession';
 import type {Run} from '../../../domain/session';
@@ -26,7 +26,7 @@ type Dialog={slot:number;mode:'remove'|'enhance'};
 type Ghost={slot:number;x:number;y:number};
 const equipmentIcon=(type:string)=><EquipmentArt type={type}/>;
 export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',onAdvance,onMenu,combatSpeed=1,onCombatSpeed=()=>{},combatStalled=false,onRetryCombat=()=>{}}:Props){
- const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night;
+ const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night,legacyStats=night&&!!run.nightCombat&&run.nightCombat.model!==2;
  const [menu,setMenu]=useState<'settings'|'gate'|'yard'|'repair'|'finish'|null>(null);
  const menuRef=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=menuRef.current;if(!menu||!d)return;d.showModal();return()=>{if(d.open)d.close();};},[menu]);
@@ -60,7 +60,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  const rangeSlot=context.paused?(dialogUnit?.slot??null):kind!==null?(hoverSlot??previewSlot):(heldSlot??dialogUnit?.slot??null);
  const rangeUnit=kind===null||context.paused?board.units.find(u=>u.slot===rangeSlot):undefined;
  const rangeType=rangeSlot!==null&&!context.paused?(cart.find(o=>o.slot===rangeSlot)?.type??kind):null;
- const rangeStats=rangeUnit?defenseStats(rangeUnit,defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
+ const rangeStats=rangeUnit?defenseStats(rangeUnit,legacyStats?legacyDefenseCatalog:defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
  const visibleRange=!context.finished&&(!context.paused||!!dialogUnit)&&!menu&&rangeSlot!==null&&rangeStats!==undefined;
  useEffect(()=>{if(!deployment||!dialog)return;grid.current?.querySelector('[data-defense-slot="'+dialog.slot+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[deployment,dialog]);
  function finish(e:MouseEvent<HTMLButtonElement>){if(cart.length){floating.show(e,['請先確認購買或取消選取設備']);setNotice('請先確認購買或取消選取設備');return;}setDialog(null);setMenu('finish');}
@@ -116,20 +116,20 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  return <section className={deployment?"defense-panel deployment-scene"+(night?" night-scene":""):"panel defense-panel"} aria-label="防禦設備" data-testid={night?"night-scene":deployment?"deployment-scene":undefined}>
  {!deployment&&<><h2>防禦設備｜原型</h2><p className="small muted">選取下方設備後點格放置；取消選取後可拖曳合成，點擊已購買設備可移除。</p></>}
  {dusk&&<DeploymentHeader run={run} onSettings={()=>{setDialog(null);setMenu('settings');}}/>}
- {night&&<NightHUD run={run} speed={combatSpeed} onSpeed={onCombatSpeed} onPause={onPause} onSettings={()=>{setDialog(null);setMenu('settings');}} zoom={camera.zoom} onZoomIn={camera.zoomIn} onZoomOut={camera.zoomOut} onReset={camera.reset} stalled={combatStalled} onRetry={onRetryCombat}/>}
+ {night&&<NightHUD run={run} speed={combatSpeed} onSpeed={onCombatSpeed} onPause={onPause} onSettings={()=>{setDialog(null);setMenu('settings');}} zoom={camera.zoom} onReset={camera.reset} stalled={combatStalled} onRetry={onRetryCombat}/>}
  {floating.layer}
  {ghost&&ghostUnit&&!blocked&&kind===null&&createPortal(<div className="defense-drag-ghost" data-testid="defense-drag-ghost" aria-hidden="true" style={{left:localPoint(ghost.x,ghost.y).x,top:localPoint(ghost.x,ghost.y).y}}><span className="defense-option-icon">{equipmentIcon(ghostUnit.type)}</span><strong>{defenseSpec(ghostUnit.type)?.name}</strong><small>Lv.{ghostUnit.level}</small></div>,gameRoot())}
  <div ref={stage} className={deployment?"deployment-stage"+(night?" night-stage":""):"defense-stage"} {...(night?camera.handlers:{})}><div ref={world} style={worldStyle} className={deployment?"deployment-world":"defense-world"}>{deployment&&<div className="deployment-shop"><StoreExterior/></div>}<div className={deployment?"deployment-yard":"defense-yard"}><div className="deployment-grid-wrap"><div ref={grid} className="defense-grid" aria-label="設備格位">{Array.from({length:deployment?slots:yardSlots(yardMaxLevel)},(_,i)=>{
   const slot=i+1,u=board.units.find(x=>x.slot===slot),q=cart.find(x=>x.slot===slot);
-  return <button key={slot} type="button" data-testid={'defense-slot-'+slot} data-defense-slot={slot}
+  return <button key={slot} type="button" data-testid={'defense-slot-'+slot} data-defense-slot={slot} data-camera-equipment-drag={!blocked&&kind===null&&!!u}
    className={'defense-cell'+(q?' queued':'')+(u&&kind===null?' draggable':'')+(ghost?.slot===slot?' dragging':'')}
    aria-label={'格位 '+slot+(u?' '+defenseSpec(u.type)?.name+' Lv.'+u.level:q?' 待購買 '+defenseSpec(q.type)?.name:' 空格')}
    disabled={slot>slots||context.finished||context.paused&&!u} onClick={e=>clickCell(e,slot)}
    onPointerEnter={e=>{if(e.pointerType==="mouse"&&kind&&!u&&!blocked&&slot<=slots)setHoverSlot(slot);}} onPointerLeave={()=>setHoverSlot(old=>old===slot?null:old)} onPointerDown={e=>pointerDown(e,slot)} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}>
    <span className={deployment?'deployment-cell-index':undefined}>{slot>slots?'未解鎖':slot}</span>{slot<=slots&&<>{(u||q||(kind&&hoverSlot===slot))&&<span className={"defense-grid-icon"+(!u?" defense-preview-art":"")} aria-hidden="true">{equipmentIcon(u?.type??q?.type??kind!)}</span>}<strong className={deployment?"deployment-cell-name":undefined}>{u?defenseSpec(u.type)?.name:q?defenseSpec(q.type)?.name:'空格'}</strong>{u&&<small>Lv.{u.level}{!deployment&&' · HP '+u.hp}</small>}{u?.enhancement&&<small>{defenseSpec(u.type)?.enhancements.find(e=>e.id===u.enhancement)?.name}</small>}{u&&canChooseEnhancement(u)&&<small>可選強化</small>}{q&&<small>待購買</small>}</>}
   </button>;
- })}</div></div>{deployment&&<div className={'deployment-gate'+(construction.gateHp===0?' gate-broken':'')}><GateArt/>{dusk&&<button type="button" className="deployment-gate-repair" data-testid="deployment-gate-repair" aria-label="維修大門" aria-haspopup="dialog" disabled={blocked} onClick={()=>{setDialog(null);setMenu('repair');}}>{construction.gateHp<gateMax(construction.gateLevel)&&<span className="gate-repair-wrench" data-testid="gate-repair-wrench" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L2 17l5 5 6-6a6 6 0 0 0 7-8l-4 4-4-4z" fill="currentColor"/></svg></span>}</button>}</div>}</div>{deployment&&<div className="deployment-street" data-testid="deployment-street" aria-label="門外街道"><svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18L27 22 45 15 60 18M300 30l-19 9-14-4M68 69l20-8 8 7m137-12 15 8 23-6" fill="none" stroke="#747c70" strokeWidth="1.2"/><path d="M0 3H320M0 86H320" stroke="#a4a795" strokeWidth="2"/></svg></div>}{visibleRange&&<DeploymentRange slot={rangeSlot!} stats={rangeStats!} world={world} grid={grid} point={ghost}/>} {night&&<NightBattleArt combat={run.nightCombat} geometry={nightGeometry}/>}</div></div>
- {deployment&&<GateDurability run={run}/>} 
+ })}</div></div>{deployment&&<div className={'deployment-gate'+(construction.gateHp===0?' gate-broken':'')}><GateArt/>{dusk&&<button type="button" className="deployment-gate-repair" data-testid="deployment-gate-repair" aria-label="維修大門" aria-haspopup="dialog" disabled={blocked} onClick={()=>{setDialog(null);setMenu('repair');}}>{construction.gateHp<gateMax(construction.gateLevel)&&<span className="gate-repair-wrench" data-testid="gate-repair-wrench" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L2 17l5 5 6-6a6 6 0 0 0 7-8l-4 4-4-4z" fill="currentColor"/></svg></span>}</button>}</div>}</div>{deployment&&<div className="deployment-street" data-testid="deployment-street" aria-label="門外街道"><svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18L27 22 45 15 60 18M300 30l-19 9-14-4M68 69l20-8 8 7m137-12 15 8 23-6" fill="none" stroke="#747c70" strokeWidth="1.2"/><path d="M0 3H320M0 86H320" stroke="#a4a795" strokeWidth="2"/></svg></div>}{visibleRange&&<DeploymentRange slot={rangeSlot!} stats={rangeStats!} world={world} grid={grid} point={ghost}/>} {night&&<NightBattleArt combat={run.nightCombat} geometry={nightGeometry} day={run.day} rows={rows}/>}</div></div>
+ {deployment&&<GateDurability run={run} onRepair={night?()=>{setDialog(null);setMenu("repair");}:undefined}/>}
  <p className={deployment?"deployment-hidden":"small"} data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
  {!deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className={deployment&&!kind?"defense-cart deployment-hidden":"defense-cart"}><h3>待購買設備（{cart.length} 件）</h3>
@@ -139,7 +139,7 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div>
- {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
+ {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog legacyStats={legacyStats} readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
  <div className="defense-palette" aria-label="設備種類">
  {deploymentCatalog.map(s=><button type="button" key={s.type} data-testid={'defense-select-'+s.type} aria-pressed={kind===s.type} disabled={blocked} className={'defense-option'+(kind===s.type?' selected':'')} onClick={()=>selectKind(s.type)}>
  <span aria-hidden="true" className="defense-option-icon">{equipmentIcon(s.type)}</span><strong>{s.name}</strong><span className="deployment-price"><Voucher amount={s.price}/></span>

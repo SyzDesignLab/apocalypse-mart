@@ -35,7 +35,7 @@ import {expect} from '@playwright/test';
 export function victoryCheckpoint(day:number):NightCombat{
  const schedule=waveSchedule(day),base=createNightCombat(),elapsed=Math.ceil(schedule.at(-1)!.at/100)*100;
  const appeared=Object.fromEntries(zombieCatalog.map(z=>[z.id,schedule.filter(e=>e.kind===z.id).length]));
- return {...base,elapsed,cursor:schedule.length,wave:3,stats:{...base.stats,appeared,killed:{...appeared}}};
+ return {...base,elapsed,cursor:schedule.length,wave:schedule.at(-1)!.wave,stats:{...base.stats,appeared,killed:{...appeared}}};
 }
 export async function finishNight(page:Page,expand=true){
  const pause=page.getByRole('button',{name:'暫停夜晚',exact:true});

@@ -37,7 +37,7 @@ export function SessionScreen(props:SessionProps) {
   if((run.phase==='morning'||run.phase==='day'||run.feedbackPending)&&!run.finished)return <StoreSession key={run.day} {...props} onCaptureLayout={layout=>{lastStoreLayout.current={day:run.day,layout};}}/>;
   if(run.phase==='midnight'&&!run.finished&&run.battleResult?.pending)return <BattleResultPanel run={run} onContinue={onAdvance}/>;
   if(run.phase==='midnight'&&!run.finished)return <DailySummary run={run} onAdvance={onAdvance}/>;
-  if(run.phase==='night'&&!run.finished)return <DefensePanel key={run.day+'-night'} run={run} onDefense={onDefense} onPause={onPauseDefense} onMenu={onMenu} combatSpeed={props.combatSpeed} onCombatSpeed={props.onCombatSpeed} combatStalled={props.combatStalled} onRetryCombat={props.onRetryCombat}/>;
+  if(run.phase==='night'&&!run.finished)return <DefensePanel key={run.day+'-night'} run={run} onDefense={onDefense} onPause={onPauseDefense} onMenu={onMenu} onConstruct={onConstruct} buildNotice={buildNotice} combatSpeed={props.combatSpeed} onCombatSpeed={props.onCombatSpeed} combatStalled={props.combatStalled} onRetryCombat={props.onRetryCombat}/>;
   const legacyDeployment = <div className="legacy-session-scroll">
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     

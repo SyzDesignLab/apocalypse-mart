@@ -8,6 +8,7 @@ export function ConstructionPanel({run,notice,onConstruct,only}:{run:Run;notice:
  const b=constructionOf(run);
  const floating=useFloatingWarnings();
  const allowed=!run.finished&&(run.phase==='morning'||run.phase==='dusk');
+ const repairAllowed=allowed||!run.finished&&!run.defensePaused&&run.phase==='night'&&only==='repair';
  const rows:{target:BuildTarget;name:string;level:number;hp?:number;max?:number;detail:string}[]=[
  {target:'yard',name:'前院',level:b.yardLevel,detail:yardSlots(b.yardLevel)+' 格'},
  {target:'gate',name:'大門',level:b.gateLevel,hp:b.gateHp,max:gateMax(b.gateLevel),detail:'獨立防護耐久'},
@@ -15,7 +16,7 @@ export function ConstructionPanel({run,notice,onConstruct,only}:{run:Run;notice:
  return <section className="panel construction-panel" aria-label="商店與土地建設">
  <h2>{only==='yard'?'擴建前院':only==='gate'?'升級大門':only==='repair'?'大門維修':'商店與土地建設'}</h2>
  {floating.layer}
- <p className="small">清晨及黃昏可建設與維修；不透支。戰鬥尚未接入。</p>
+ <p className="small">清晨、黃昏可建設；大門可於夜間戰鬥中維修，不暫停戰鬥、不透支。</p>
  {rows.filter(row=>!only||row.target===(only==='repair'?'gate':only)).map(row=>{const price=upgradePrice(row.target,row.level);const missing=(row.max??0)-(row.hp??0);return <div key={row.target} className="construction-item">
  <h3>{row.name} Lv.{row.level}</h3><p>{row.detail}{row.target==='yard'&&price!==undefined?' → Lv.'+(row.level+1)+'・'+yardSlots(row.level+1)+' 格（+6 格）':''}</p>
  {row.hp!==undefined&&<><p data-testid={row.target+'-hp'}>耐久 {row.hp} / {row.max}</p><progress value={row.hp} max={row.max} aria-label={row.name+'耐久'}/></>}
@@ -23,7 +24,7 @@ export function ConstructionPanel({run,notice,onConstruct,only}:{run:Run;notice:
  {only!=='repair'&&price===undefined&&<p className="small">已達最高等級</p>}
  {only==='repair'&&<p>持有 <Voucher amount={run.money}/></p>}
  {only==='repair'&&missing===0&&<p>耐久已滿</p>}
- {allowed&&only!=='gate'&&row.target==='gate'&&missing>0&&<div className="repair-actions"><button className="action" onClick={()=>onConstruct({kind:'repair',target:'gate',points:1})}>維修{row.name} 1 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'gate',points:10})}>維修{row.name} 最多 10 點</button><button className="action" onClick={()=>onConstruct({kind:'repair',target:'gate',points:'full'})}>完整維修{row.name} <Voucher amount={missing}/></button></div>}
+ {repairAllowed&&only!=='gate'&&row.target==='gate'&&missing>0&&<div className="repair-actions"><button className="action" onClick={e=>{if(run.money<1){floating.show(e,['物資券不足']);return;}onConstruct({kind:'repair',target:'gate',points:1});}}>維修{row.name} 1 點</button><button className="action" onClick={e=>{if(run.money<1){floating.show(e,['物資券不足']);return;}onConstruct({kind:'repair',target:'gate',points:10});}}>維修{row.name} 最多 10 點</button><button className="action" onClick={e=>{if(run.money<missing){floating.show(e,['物資券不足']);return;}onConstruct({kind:'repair',target:'gate',points:'full'});}}>完整維修{row.name} <Voucher amount={missing}/></button></div>}
  </div>;})}
  {(!only||only==='yard')&&<div className="yard-grid" aria-label="前院建設格">{Array.from({length:yardSlots(yardMaxLevel)},(_,i)=><div key={i} data-testid={'yard-cell-'+(i+1)} className={i<yardSlots(b.yardLevel)?'yard-cell':'yard-cell locked'}>{i<yardSlots(b.yardLevel)?i+1:'未解鎖'}</div>)}</div>}
  {(!only||only==='yard')&&<p className="small">固定六欄，每次擴建增加一排六格，保留原格編號。</p>}

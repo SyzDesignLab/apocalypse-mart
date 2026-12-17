@@ -81,7 +81,7 @@ test('viewport layout night camera and fixed purchase controls remain accessible
  const buy=button(page,'確認購買防禦設備'),cancel=button(page,'取消選取設備');
  await inside(buy,true);await inside(cancel,true);await inside(selector,true);
  const before=await hud.boundingBox(),bottom=await palette.boundingBox();
- await button(page,'放大戰場').click();
+ const zoomBounds=(await stage.boundingBox())!;await stage.dispatchEvent('wheel',{deltaY:-100,clientX:zoomBounds.x+zoomBounds.width/2,clientY:zoomBounds.y+zoomBounds.height/2,bubbles:true,cancelable:true});
  await expect.poll(()=>stage.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeGreaterThan(0);
  await stage.evaluate(e=>{e.scrollTop=e.scrollHeight;e.scrollLeft=e.scrollWidth;});
  expect(await hud.boundingBox()).toEqual(before);expect(await palette.boundingBox()).toEqual(bottom);

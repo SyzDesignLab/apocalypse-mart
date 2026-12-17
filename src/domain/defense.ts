@@ -1,3 +1,4 @@
+import {nightBalance} from '../config/nightBalance';
 import {yardSlots,yardMaxLevel} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
@@ -41,7 +42,7 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  const s=specFor(catalog,unit.type),base=s?.stats?.[unit.level-1];
  if(!base)return undefined;
  const b=s?.enhancements?.find(e=>e.id===unit.enhancement)?.bonus;
- return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(100,base.slowPercent+(b?.slowPercent??0))};
+ return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+(b?.slowPercent??0))};
 }
 export function defenseTransaction(state:DefenseContext,action:DefenseAction,catalog:readonly DefenseSpec[]):DefenseResult{
  const reject=(reason:string):DefenseResult=>({state,reason});

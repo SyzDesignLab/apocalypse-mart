@@ -1,29 +1,92 @@
 import {defenseStats,type DefenseBoard,type DefenseAction} from './defense';
-import {defenseCatalog} from '../data/defense';
+import {defenseCatalog,legacyDefenseCatalog} from '../data/defense';
 import {yardColumns,yardRows} from '../config/construction';
+import {nightBalance as b,dailyEnemyCount,dailyMultiplier,dailyWaveCount} from '../config/nightBalance';
 
-// Graybox tuning, deliberately separate from the equipment catalog.
 export const COMBAT_STEP_MS=100;
 export const zombieCatalog=[
- {id:'walker',name:'普通殭屍',hp:12,speed:0.62,gateDamage:3},
- {id:'runner',name:'快速殭屍',hp:9,speed:1.05,gateDamage:2},
- {id:'brute',name:'重型殭屍',hp:32,speed:0.4,gateDamage:6},
+ {id:'walker',name:'普通殭屍',hp:12,speed:.62,gateDamage:3,hpFactor:1,speedFactor:1,gateFactor:1,unlock:1,extent:.28},
+ {id:'runner',name:'疾行殭屍',hp:8,speed:1.116,gateDamage:2,hpFactor:.65,speedFactor:1.8,gateFactor:.8,unlock:3,extent:.23},
+ {id:'swarm',name:'群聚殭屍',hp:5,speed:.744,gateDamage:2,hpFactor:.45,speedFactor:1.2,gateFactor:.5,unlock:4,extent:.20},
+ {id:'brute',name:'重甲殭屍',hp:36,speed:.403,gateDamage:5,hpFactor:3,speedFactor:.65,gateFactor:1.5,unlock:5,extent:.36},
+ {id:'giant',name:'巨型殭屍',hp:96,speed:.31,gateDamage:9,hpFactor:8,speedFactor:.5,gateFactor:3,unlock:7,extent:.47},
 ] as const;
 export type ZombieKind=typeof zombieCatalog[number]['id'];
+export type CombatModel=1|2;
 type Spawn={at:number;wave:number;kind:ZombieKind;lane:number};
 export type Enemy={id:number;kind:ZombieKind;x:number;y:number;hp:number;slow:number;attackSlow:number;controlUntil:number;nextAttack:number;breachSince:number|null};
 export type CombatStats={appeared:Record<string,number>;killed:Record<string,number>;damage:Record<string,number>;controlled:number[];purchases:number;merges:number};
-export type CombatEffect={kind:'shot'|'mortar'|'shock'|'gate'|'kill';x:number;y:number;fromX:number;fromY:number;at:number};
-export type NightCombat={elapsed:number;cursor:number;wave:number;enemies:Enemy[];cooldown:Record<string,number>;stats:CombatStats;effects:CombatEffect[];outcome:'defended'|'breached'|null};
+export type CombatEffect={kind:'shot'|'mortar'|'shock'|'gate'|'kill';x:number;y:number;fromX:number;fromY:number;at:number;enemyKind?:ZombieKind;enemyId?:number};
+export type NightCombat={model?:2;elapsed:number;cursor:number;wave:number;enemies:Enemy[];cooldown:Record<string,number>;stats:CombatStats;effects:CombatEffect[];outcome:'defended'|'breached'|null};
 const emptyStats=():CombatStats=>({appeared:{},killed:{},damage:{},controlled:[],purchases:0,merges:0});
-export const createNightCombat=():NightCombat=>({elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:emptyStats(),effects:[],outcome:null});
-const spec=(kind:ZombieKind)=>zombieCatalog.find(z=>z.id===kind)!;
-export function waveSchedule(day:number):Spawn[]{
+export const createNightCombat=():NightCombat=>({model:2,elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:emptyStats(),effects:[],outcome:null});
+export const modelOf=(combat:NightCombat|undefined):CombatModel=>combat&&combat.model!==2?1:2;
+export const zombieSpec=(kind:ZombieKind,day:number,model:CombatModel=2)=>{
+ const z=zombieCatalog.find(z=>z.id===kind)!;
+ if(model===1){
+  const legacy=kind==='walker'?[12,.62,3]:kind==='runner'?[9,1.05,2]:[32,.4,6];
+  return {...z,hp:legacy[0]!,speed:legacy[1]!,gateDamage:legacy[2]!};
+ }
+ return {...z,hp:Math.max(1,Math.round(b.baseHp*dailyMultiplier(day,b.hpGrowth)*z.hpFactor)),speed:b.baseSpeed*z.speedFactor,gateDamage:Math.max(1,Math.round(b.baseGateDamage*dailyMultiplier(day,b.gateGrowth)*z.gateFactor))};
+};
+export const roadEdge=(rows:number)=>rows+2;
+export const fullyEntered=(enemy:Enemy,rows:number,model:CombatModel=2)=>model===1||enemy.y+zombieCatalog.find(z=>z.id===enemy.kind)!.extent<=roadEdge(rows)+1e-9;
+const legacySchedule=(day:number):Spawn[]=>{
  const extra=Math.min(12,Math.max(0,day-1));
- return [0,1,2].flatMap(w=>Array.from({length:8+w*3+extra},(_,i)=>({at:1500+w*15500+i*650,wave:w+1,kind:(i%7===6?'brute':i%3===2?'runner':'walker') as ZombieKind,lane:(i*5+w*2+day)%yardColumns}))).sort((a,b)=>a.at-b.at);
+ return [0,1,2].flatMap(w=>Array.from({length:8+w*3+extra},(_,i)=>({at:1500+w*15500+i*650,wave:w+1,kind:(i%7===6?'brute':i%3===2?'runner':'walker') as ZombieKind,lane:(i*5+w*2+day)%yardColumns}))).sort((a,c)=>a.at-c.at);
+};
+export const waveCount=(day:number,model:CombatModel=2)=>model===1?3:dailyWaveCount(day);
+function distribute(total:number,weights:readonly number[]):number[]{
+ const sum=weights.reduce((a,n)=>a+n,0),counts=weights.map(w=>Math.floor(total*w/sum));
+ // Stable largest remainder, preferring later waves on exact ties.
+ const rank=weights.map((w,i)=>({i,rest:total*w/sum-counts[i]!})).sort((a,c)=>c.rest-a.rest||c.i-a.i);
+ for(let n=total-counts.reduce((a,c)=>a+c,0),i=0;n>0;n--,i++)counts[rank[i]!.i]!++;
+ return counts;
+}
+function waveKinds(day:number,wave:number,waves:number,total:number):ZombieKind[][]{
+ const first=wave===1,last=wave===waves&&waves>1;
+ const weights=first?[66,17,17,0,0]:last?[42,16,17,17,8]:[48,24,22,6,0];
+ const kinds=zombieCatalog.filter(z=>z.unlock<=day);
+ const adjusted=kinds.map(z=>weights[zombieCatalog.indexOf(z)]!);
+ const counts=distribute(total,adjusted);
+ const swarm=kinds.findIndex(z=>z.id==='swarm');
+ // A swarm must be a real group, not one or two isolated enemies.
+ if(swarm>=0&&counts[swarm]!>0&&counts[swarm]!<3){
+  const extra=3-counts[swarm]!;
+  if(counts[0]!>extra){counts[0]!-=extra;counts[swarm]=3;}else{counts[0]!+=counts[swarm]!;counts[swarm]=0;}
+ }
+ const queues=kinds.map((z,i)=>{
+  const groups:ZombieKind[][]=[];let n=counts[i]!;
+  while(n>0){const size=z.id==='swarm'?n<=6?n:n===7?3:4:Math.min(n,z.id==='walker'?2:1);groups.push(Array.from({length:size},()=>z.id));n-=size;}
+  return groups;
+ });
+ const result:ZombieKind[][]=[];
+ while(queues.some(q=>q.length))for(const q of queues){const group=q.shift();if(group)result.push(group);}
+ return result;
+}
+const scheduleCache=new Map<string,Spawn[]>();
+export function waveSchedule(day:number,model:CombatModel=2):Spawn[]{
+ const key=model+':'+day,cached=scheduleCache.get(key);if(cached)return cached;
+ if(model===1)return legacySchedule(day);
+ const waves=waveCount(day),total=dailyEnemyCount(day),counts=distribute(total,Array.from({length:waves},(_,i)=>3+i));
+ const occupiedMs=b.spawnSpanMs-(waves-1)*b.waveGapMs;
+ let start=b.spawnStartMs;
+ const schedule:Spawn[]=[];
+ for(let w=0;w<waves;w++){
+  const count=counts[w]!,span=occupiedMs*count/total,groups=waveKinds(day,w+1,waves,count);
+  for(let i=0;i<groups.length;i++){
+   const group=groups[i]!,at=Math.round((start+span*i/Math.max(1,groups.length-1))/COMBAT_STEP_MS)*COMBAT_STEP_MS;
+   for(let j=0;j<group.length;j++)schedule.push({at,wave:w+1,kind:group[j]!,lane:(day+w*2+i*5+j)%yardColumns});
+  }
+  start+=span+b.waveGapMs;
+ }
+ if(scheduleCache.size>=8)scheduleCache.delete(scheduleCache.keys().next().value!);
+ scheduleCache.set(key,schedule);
+ return schedule;
 }
 const add=(r:Record<string,number>,key:string,n=1)=>{r[key]=(r[key]??0)+n;};
-const distance=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
+const roundDamage=(n:number)=>Math.round(n*10)/10;
+const distance=(a:{x:number;y:number},c:{x:number;y:number})=>Math.hypot(a.x-c.x,a.y-c.y);
 export function recordCombatAction(state:NightCombat,action:DefenseAction):NightCombat{
  const cooldown={...state.cooldown},stats={...state.stats};
  if(action.kind==='move'){cooldown[action.to]=cooldown[action.from]??state.elapsed;delete cooldown[action.from];}
@@ -34,38 +97,51 @@ export function recordCombatAction(state:NightCombat,action:DefenseAction):Night
 }
 export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:number,yardLevel:number,gateHp:number):{combat:NightCombat;gateHp:number}{
  if(previous.outcome)return {combat:previous,gateHp};
- const elapsed=previous.elapsed+COMBAT_STEP_MS,rows=yardRows(yardLevel),schedule=waveSchedule(day);
- const combat:NightCombat={...previous,elapsed,enemies:previous.enemies.map(e=>({...e})),cooldown:{...previous.cooldown},stats:{...previous.stats,appeared:{...previous.stats.appeared},killed:{...previous.stats.killed},damage:{...previous.stats.damage},controlled:[...previous.stats.controlled]},effects:previous.effects.filter(e=>elapsed-e.at<500)};
+ const model=modelOf(previous),elapsed=previous.elapsed+COMBAT_STEP_MS,rows=yardRows(yardLevel),schedule=waveSchedule(day,model);
+ const catalog=model===1?legacyDefenseCatalog:defenseCatalog;
+ const combat:NightCombat={...previous,elapsed,enemies:previous.enemies.map(e=>({...e})),cooldown:{...previous.cooldown},stats:{...previous.stats,appeared:{...previous.stats.appeared},killed:{...previous.stats.killed},damage:{...previous.stats.damage},controlled:[...previous.stats.controlled]},effects:previous.effects.filter(e=>elapsed-e.at<(model===2&&e.kind==='kill'?b.corpseMs:500))};
  const effect=(kind:CombatEffect['kind'],x:number,y:number,fromX=x,fromY=y)=>combat.effects.push({kind,x,y,fromX,fromY,at:elapsed});
  while(combat.cursor<schedule.length&&schedule[combat.cursor]!.at<=elapsed){
-  const entry=schedule[combat.cursor]!,z=spec(entry.kind);
-  combat.enemies.push({id:combat.cursor,kind:z.id,x:entry.lane+.5,y:rows+2,hp:z.hp,slow:0,attackSlow:0,controlUntil:0,nextAttack:elapsed,breachSince:null});
+  const entry=schedule[combat.cursor]!,z=zombieSpec(entry.kind,day,model);
+  combat.enemies.push({id:combat.cursor,kind:z.id,x:entry.lane+.5,y:roadEdge(rows)+(model===2?z.extent:0),hp:z.hp,slow:0,attackSlow:0,controlUntil:0,nextAttack:elapsed,breachSince:null});
   combat.cursor++;combat.wave=entry.wave;add(combat.stats.appeared,z.id);
  }
- for(const u of [...board.units].sort((a,b)=>a.slot-b.slot)){
-  const stats=defenseStats(u,defenseCatalog);if(!stats||!u.hp||!stats.damage||(combat.cooldown[u.slot]??0)>elapsed)continue;
+ const controlledIds=new Set(combat.stats.controlled);
+ const eligible=combat.enemies.filter(e=>fullyEntered(e,rows,model));
+ for(const u of [...board.units].sort((a,c)=>a.slot-c.slot)){
+  const stats=defenseStats(u,catalog);if(!stats||!u.hp||!stats.damage||(combat.cooldown[u.slot]??0)>elapsed)continue;
   const position={x:(u.slot-1)%yardColumns+.5,y:Math.floor((u.slot-1)/yardColumns)+.5};
-  const target=combat.enemies.filter(e=>e.hp>0&&(stats.globalRange||distance(e,position)<=stats.range)).sort((a,b)=>a.y-b.y||a.id-b.id)[0];
+  let target:Enemy|undefined;
+  for(const e of eligible)if(e.hp>0&&(stats.globalRange||distance(e,position)<=stats.range)&&(!target||e.y<target.y||e.y===target.y&&e.id<target.id))target=e;
   if(!target)continue;
   combat.cooldown[u.slot]=elapsed+stats.intervalMs;
   const radius=stats.targetMode==='area'?(stats.blastRadius??1.2):stats.targetMode==='small-area'?.75:0;
-  const victims=radius?combat.enemies.filter(e=>e.hp>0&&distance(e,target)<=radius):[target];
+  const victims=radius?eligible.filter(e=>e.hp>0&&distance(e,target)<=radius):[target];
   effect(u.type==='mortar-tower'?'mortar':u.type==='shock-tower'?'shock':'shot',target.x,target.y,position.x,position.y);
   for(const e of victims){
-   const damage=Math.min(e.hp,stats.damage);e.hp-=damage;add(combat.stats.damage,u.type,damage);
-   if(e.hp===0){add(combat.stats.killed,e.kind);effect('kill',e.x,e.y);}
-   else if(stats.slowPercent>0){e.slow=stats.slowPercent;e.attackSlow=stats.attackSlowPercent??0;e.controlUntil=elapsed+(stats.controlDurationMs??2000);if(!combat.stats.controlled.includes(e.id))combat.stats.controlled.push(e.id);}
+   const resistance=model===2&&e.kind==='brute'&&u.type==='prototype-turret'?b.armorMachineResistance:0;
+   const damage=Math.min(e.hp,roundDamage(stats.damage*(1-resistance)));e.hp=roundDamage(e.hp-damage);combat.stats.damage[u.type]=roundDamage((combat.stats.damage[u.type]??0)+damage);
+   if(e.hp===0){add(combat.stats.killed,e.kind);combat.effects.push({kind:'kill',x:e.x,y:e.y,fromX:e.x,fromY:e.y,at:elapsed,...(model===2?{enemyKind:e.kind,enemyId:e.id}:{})});}
+   else if(stats.slowPercent>0){
+    const slow=Math.min(b.maxSlow,stats.slowPercent);
+    if(model===1||e.controlUntil<=elapsed||slow>=e.slow){e.slow=slow;e.attackSlow=stats.attackSlowPercent??0;e.controlUntil=elapsed+(stats.controlDurationMs??2000);}
+    controlledIds.add(e.id);
+   }
   }
  }
+ combat.stats.controlled=[...controlledIds];
  combat.enemies=combat.enemies.filter(e=>e.hp>0);
  for(const e of combat.enemies){
-  const z=spec(e.kind),controlled=e.controlUntil>elapsed;
+  const z=zombieSpec(e.kind,day,model),controlled=e.controlUntil>elapsed;
   const speed=z.speed*(1-(controlled?e.slow:0)/100)*COMBAT_STEP_MS/1000;
-  if(gateHp>0&&e.y<=rows+.15){
+  // Repaired gates stop enemies outside; attackers already inside cannot be
+  // teleported back to the road or erased by paying for a repair.
+  const inside=e.y<rows+.15-1e-8;
+  if(gateHp>0&&e.y<=rows+.15&&!inside){
    if(e.nextAttack<=elapsed){gateHp=Math.max(0,gateHp-z.gateDamage);e.nextAttack=elapsed+Math.ceil(1000/(1-(controlled?e.attackSlow:0)/100));effect('gate',e.x,rows);}
   }else{
-   e.y=Math.max(0,gateHp>0?Math.max(rows+.15,e.y-speed):e.y-speed);
-   if(gateHp===0&&e.y<=1){const center=yardColumns/2;e.x=Math.abs(e.x-center)<=speed?center:e.x+Math.sign(center-e.x)*speed;}
+   e.y=Math.max(0,gateHp>0&&!inside?Math.max(rows+.15,e.y-speed):e.y-speed);
+   if((gateHp===0||inside)&&e.y<=1){const center=yardColumns/2;e.x=Math.abs(e.x-center)<=speed?center:e.x+Math.sign(center-e.x)*speed;}
    if(e.y===0&&e.x===yardColumns/2){e.breachSince??=elapsed;if(elapsed-e.breachSince>=3000)combat.outcome='breached';}
   }
  }
@@ -73,35 +149,38 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
  return {combat,gateHp};
 }
 export function combatTotals(stats:CombatStats){
- const sum=(r:Record<string,number>)=>Object.values(r).reduce((a,b)=>a+b,0);
+ const sum=(r:Record<string,number>)=>Object.values(r).reduce((a,c)=>a+c,0);
  const appeared=sum(stats.appeared),killed=sum(stats.killed);
- return {appeared,killed,damage:sum(stats.damage),killRate:appeared?killed/appeared:null};
+ return {appeared,killed,damage:roundDamage(sum(stats.damage)),killRate:appeared?killed/appeared:null};
 }
-
 const isRecord=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const integer=(v:unknown,min=0,max=Number.MAX_SAFE_INTEGER):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const real=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const kinds=zombieCatalog.map(z=>z.id);
-function countsValid(v:unknown,keys:readonly string[]):v is Record<string,number>{return isRecord(v)&&Object.entries(v).every(([k,n])=>keys.includes(k)&&integer(n));}
-export function validCombatStats(v:unknown,day:number):v is CombatStats{
- if(!isRecord(v)||!countsValid(v.appeared,kinds)||!countsValid(v.killed,kinds)||!countsValid(v.damage,defenseCatalog.map(d=>d.type))||!integer(v.purchases)||!integer(v.merges)||!Array.isArray(v.controlled))return false;
- const {appeared,killed,controlled}=v;const schedule=waveSchedule(day);
- if(!kinds.every(k=>(killed[k]??0)<=(appeared[k]??0)&&(appeared[k]??0)<=schedule.filter(s=>s.kind===k).length))return false;
- const count=Object.values(appeared).reduce((a,b)=>a+b,0);
+function countsValid(v:unknown,keys:readonly string[],decimal=false):v is Record<string,number>{return isRecord(v)&&Object.entries(v).every(([k,n])=>keys.includes(k)&&(decimal?real(n,0,Number.MAX_SAFE_INTEGER):integer(n)));}
+export function validCombatStats(v:unknown,day:number,model:CombatModel=2):v is CombatStats{
+ const validKinds=model===1?['walker','runner','brute']:kinds;
+ if(!isRecord(v)||!countsValid(v.appeared,validKinds)||!countsValid(v.killed,validKinds)||!countsValid(v.damage,defenseCatalog.map(d=>d.type),model===2)||!integer(v.purchases)||!integer(v.merges)||!Array.isArray(v.controlled))return false;
+ const {appeared,killed,controlled}=v;const schedule=waveSchedule(day,model);
+ if(!validKinds.every(k=>(killed[k]??0)<=(appeared[k]??0)&&(appeared[k]??0)<=schedule.filter(s=>s.kind===k).length))return false;
+ const count=Object.values(appeared).reduce((a,c)=>a+c,0);
  return new Set(controlled).size===controlled.length&&controlled.every(id=>integer(id,0,count-1));
 }
 export function validNightCombat(v:unknown,day:number,yardLevel:number):v is NightCombat{
- const schedule=waveSchedule(day),rows=yardRows(yardLevel);
- if(!isRecord(v)||!integer(v.elapsed)||v.elapsed%COMBAT_STEP_MS!==0||!integer(v.cursor,0,schedule.length)||!integer(v.wave,0,3)||v.outcome!==null||!validCombatStats(v.stats,day)||!isRecord(v.cooldown)||!Array.isArray(v.enemies)||!Array.isArray(v.effects))return false;
+ if(!isRecord(v)||v.model!==undefined&&v.model!==2)return false;
+ const model:CombatModel=v.model===2?2:1,schedule=waveSchedule(day,model),rows=yardRows(yardLevel);
+ if(!integer(v.elapsed)||v.elapsed%COMBAT_STEP_MS!==0||!integer(v.cursor,0,schedule.length)||!integer(v.wave,0,waveCount(day,model))||v.outcome!==null||!validCombatStats(v.stats,day,model)||!isRecord(v.cooldown)||!Array.isArray(v.enemies)||!Array.isArray(v.effects))return false;
  const {elapsed,cursor,stats,enemies,effects}=v;
  if(cursor!==schedule.filter(s=>s.at<=elapsed).length||v.wave!==(cursor?schedule[cursor-1]!.wave:0))return false;
  if(!kinds.every(k=>(stats.appeared[k]??0)===schedule.slice(0,cursor).filter(s=>s.kind===k).length))return false;
  if(!Object.entries(v.cooldown).every(([k,n])=>integer(Number(k),1,rows*yardColumns)&&String(Number(k))===k&&integer(n)))return false;
  const ids=new Set<number>();
  for(const e of enemies){
-  if(!isRecord(e)||!integer(e.id,0,cursor-1)||ids.has(e.id)||e.kind!==schedule[e.id]!.kind||!real(e.x,0,yardColumns)||!real(e.y,0,rows+2)||!real(e.hp,Number.MIN_VALUE,spec(schedule[e.id]!.kind).hp)||!real(e.slow,0,100)||!real(e.attackSlow,0,99)||!integer(e.controlUntil)||!integer(e.nextAttack)||!(e.breachSince===null||integer(e.breachSince,0,elapsed)))return false;
+  if(!isRecord(e)||!integer(e.id,0,cursor-1)||ids.has(e.id)||e.kind!==schedule[e.id]!.kind)return false;
+  const z=zombieSpec(schedule[e.id]!.kind,day,model);
+  if(!real(e.x,0,yardColumns)||!real(e.y,0,roadEdge(rows)+(model===2?z.extent:0))||!real(e.hp,Number.MIN_VALUE,z.hp)||!real(e.slow,0,model===2?b.maxSlow:100)||!real(e.attackSlow,0,99)||!integer(e.controlUntil)||!integer(e.nextAttack)||!(e.breachSince===null||integer(e.breachSince,0,elapsed)))return false;
   ids.add(e.id);
  }
  if(!kinds.every(k=>enemies.filter(e=>e.kind===k).length===(stats.appeared[k]??0)-(stats.killed[k]??0)))return false;
- return effects.every(e=>isRecord(e)&&['shot','mortar','shock','gate','kill'].includes(String(e.kind))&&real(e.x,0,yardColumns)&&real(e.y,0,rows+2)&&real(e.fromX,0,yardColumns)&&real(e.fromY,0,rows+2)&&integer(e.at,Math.max(0,elapsed-499),elapsed));
+ return effects.every(e=>isRecord(e)&&['shot','mortar','shock','gate','kill'].includes(String(e.kind))&&real(e.x,0,yardColumns)&&real(e.y,0,roadEdge(rows))&&real(e.fromX,0,yardColumns)&&real(e.fromY,0,roadEdge(rows))&&integer(e.at,Math.max(0,elapsed-(model===2&&e.kind==='kill'?b.corpseMs:500)+1),elapsed)&&(e.enemyKind===undefined&&e.enemyId===undefined||model===2&&e.kind==='kill'&&integer(e.enemyId,0,cursor-1)&&e.enemyKind===schedule[e.enemyId]!.kind));
 }

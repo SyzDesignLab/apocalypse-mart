@@ -18,7 +18,7 @@ function complete(run:Run,steps:1|2){
  }
  expect(n.phase).toBe('midnight');return n;
 }
-test('night combat real three-wave victory has identical one- and two-step results',()=>{
+test('night combat real day-one victory has identical one- and two-step results',()=>{
  const bought=actDefense(dusk(),{kind:'purchase',orders:Array.from({length:8},(_,i)=>({slot:i+1,type:'prototype-turret'}))}).run;
  const start=advanceRun(bought);expect(start.nightCombat).toEqual(createNightCombat());expect(advanceRun(start)).toBe(start);
  const a=complete(start,1),b=complete(start,2);expect(a).toEqual(b);
@@ -70,7 +70,7 @@ test('night combat UI real timer, pause and camera, saved result and daily settl
  await button(page,'暫停夜晚').click();const paused=await save(page);await page.waitForTimeout(300);expect(await save(page)).toEqual(paused);
  await page.getByTestId('defense-slot-1').click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(page.getByRole('button',{name:/出售設備/})).toHaveCount(0);await button(page,'關閉設備詳情').click();
  const hud=page.getByTestId('night-hud'),stage=page.locator('.night-stage'),before=await hud.boundingBox();
- await button(page,'放大戰場').click();await expect(page.getByRole('button',{name:'全景 1.25×'})).toBeVisible();expect(await hud.boundingBox()).toEqual(before);
+ const zoomBounds=(await stage.boundingBox())!;await stage.dispatchEvent('wheel',{deltaY:-100,clientX:zoomBounds.x+zoomBounds.width/2,clientY:zoomBounds.y+zoomBounds.height/2,bubbles:true,cancelable:true});await expect(page.getByRole('button',{name:'全景 1.25×'})).toBeVisible();expect(await hud.boundingBox()).toEqual(before);
  expect(await stage.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);await expect.poll(artAligned).toBe(true);
  await button(page,'全景 1.25×').click();await expect(page.getByRole('button',{name:'全景 1.00×'})).toBeVisible();
  const bounds=(await stage.boundingBox())!,x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
@@ -107,4 +107,52 @@ test('night combat dawn uses exactly two audible clock cue events and retains se
  await page.evaluate(()=>{const cues:unknown[]=[];Object.assign(window,{dawnCues:cues});window.addEventListener('apocalypse:clock-chime',event=>cues.push((event as CustomEvent).detail));});
  await button(page,'開啟新的一天').click();await expect(page.getByTestId('dawn-clock')).toHaveAttribute('aria-label','DAY 2 04:00 AM');await expect(page.getByTestId('market-radio')).toBeVisible({timeout:10000});
  expect(await page.evaluate(()=>(window as unknown as {dawnCues:unknown[]}).dawnCues)).toEqual([{day:2,index:1,time:'04:00 AM'},{day:2,index:2,time:'04:00 AM'}]);const pending=await save(page);expect(pending.run.day).toBe(2);expect(pending.run.economy.history).toHaveLength(1);await finishRadio(page);expect((await save(page)).run.economy.history).toEqual(pending.run.economy.history);
+});
+test('night combat camera pans diagonally, repair works live, and controls stay fixed',async({page})=>{
+ const g=newGame(undefined,42);
+ const run=advanceRun({...dusk(300),construction:{...constructionOf(g.run),gateHp:50}});
+ await page.goto('/');await page.evaluate(({key,g,run})=>localStorage.setItem(key,JSON.stringify({...g,run})),{key,g,run});await page.reload();await button(page,'繼續遊戲').click();
+ const repair=page.getByTestId('night-gate-repair');await expect(repair).toBeEnabled();await repair.click();
+ const dialog=page.getByRole('dialog',{name:'大門維修'});await expect(dialog).toBeVisible();
+ await dialog.getByRole('button',{name:'維修大門 最多 10 點',exact:true}).click();
+ await expect.poll(async()=>(await save(page)).run.construction.gateHp).toBe(60);
+ const repaired=await save(page);expect(repaired.run.money).toBe(290);expect(repaired.run.construction.repairs).toBe(10);
+ await dialog.getByRole('button',{name:'關閉',exact:true}).click();await button(page,'暫停夜晚').click();await expect(repair).toBeDisabled();
+ const stage=page.locator('.night-stage'),hud=page.getByTestId('night-hud'),palette=page.locator('.defense-palette'),rect=(await stage.boundingBox())!,x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+ const fixed=[await hud.boundingBox(),await palette.boundingBox()],saved=await save(page);
+ await expect(button(page,'放大戰場')).toHaveCount(0);await expect(button(page,'縮小戰場')).toHaveCount(0);
+ for(let i=0;i<4;i++)await stage.dispatchEvent('wheel',{deltaY:-100,clientX:x,clientY:y,bubbles:true,cancelable:true});
+ await expect(button(page,'全景 2.44×')).toBeVisible();
+ await stage.evaluate(e=>{e.scrollLeft=0;e.scrollTop=0;});
+ const scroll=()=>stage.evaluate(e=>[e.scrollLeft,e.scrollTop]);
+ await stage.dispatchEvent('pointerdown',{pointerId:51,pointerType:'touch',button:0,clientX:x,clientY:y,isPrimary:true,bubbles:true});
+ await stage.dispatchEvent('pointermove',{pointerId:51,pointerType:'touch',clientX:x-60,clientY:y-60,bubbles:true});
+ await stage.dispatchEvent('pointerup',{pointerId:51,pointerType:'touch',clientX:x-60,clientY:y-60,bubbles:true});
+ const forward=await scroll();expect(forward[0]).toBeGreaterThan(0);expect(forward[1]).toBeGreaterThan(0);
+ await stage.dispatchEvent('pointerdown',{pointerId:52,pointerType:'touch',button:0,clientX:x-60,clientY:y-60,isPrimary:true,bubbles:true});
+ await stage.dispatchEvent('pointermove',{pointerId:52,pointerType:'touch',clientX:x,clientY:y,bubbles:true});
+ await stage.dispatchEvent('pointerup',{pointerId:52,pointerType:'touch',clientX:x,clientY:y,bubbles:true});
+ const backward=await scroll();expect(backward[0]).toBeLessThan(forward[0]!);expect(backward[1]).toBeLessThan(forward[1]!);
+ // Two-finger translation when already at the zoom limit.
+ await stage.dispatchEvent('wheel',{deltaY:-100,clientX:x,clientY:y,bubbles:true,cancelable:true});
+ await expect(button(page,'全景 2.50×')).toBeVisible();
+ await stage.evaluate(e=>{e.scrollLeft=0;e.scrollTop=0;});
+ await stage.dispatchEvent('pointerdown',{pointerId:53,pointerType:'touch',button:0,clientX:x-20,clientY:y,isPrimary:true,bubbles:true});
+ await stage.dispatchEvent('pointerdown',{pointerId:54,pointerType:'touch',button:0,clientX:x+20,clientY:y,isPrimary:false,bubbles:true});
+ await stage.dispatchEvent('pointermove',{pointerId:53,pointerType:'touch',clientX:x-60,clientY:y-40,bubbles:true});
+ await stage.dispatchEvent('pointermove',{pointerId:54,pointerType:'touch',clientX:x-20,clientY:y-40,bubbles:true});
+ await stage.dispatchEvent('pointerup',{pointerId:53,pointerType:'touch',clientX:x-60,clientY:y-40,bubbles:true});
+ await stage.dispatchEvent('pointerup',{pointerId:54,pointerType:'touch',clientX:x-20,clientY:y-40,bubbles:true});
+ const diagonal=await scroll();expect(diagonal[0]).toBeGreaterThan(0);expect(diagonal[1]).toBeGreaterThan(0);
+ expect([await hud.boundingBox(),await palette.boundingBox()]).toEqual(fixed);expect(await save(page)).toEqual(saved);
+});
+test('night combat loaded legacy model equipment details show actual saved battle damage',async({page})=>{
+ const g=newGame(undefined,42);
+ const run=advanceRun({...dusk(),defense:{purchased:0,sold:0,units:[{slot:1,type:'mortar-tower',level:2,hp:160,paidCost:120}]}});
+ const {model:_model,...legacy}=run.nightCombat!;
+ const checkpoint={...run,nightCombat:legacy,defensePaused:true as const};
+ await page.goto('/');await page.evaluate(({key,g,checkpoint})=>localStorage.setItem(key,JSON.stringify({...g,run:checkpoint})),{key,g,checkpoint});await page.reload();await button(page,'繼續遊戲').click();
+ await page.getByTestId('defense-slot-1').click();
+ await expect(page.getByTestId('equipment-info')).toContainText('傷害 48');
+ expect((await save(page)).run.nightCombat.model).toBeUndefined();
 });
