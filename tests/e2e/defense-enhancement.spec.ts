@@ -61,7 +61,7 @@ test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',asy
 });
 test('night pause blocks enhancement and invalid saved choice is not overwritten',async({page})=>{
  await fixture(page,[unit(1)],'night',true);await button(page,'繼續遊戲').click();await enterDeployment(page);
- const paused=await save(page);await expect(slot(page,1)).toBeDisabled();expect(await save(page)).toEqual(paused);
+ const paused=await save(page);await expect(slot(page,1)).toBeEnabled();await slot(page,1).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定')).toHaveCount(0);await button(page,'關閉設備詳情').click();expect(await save(page)).toEqual(paused);
  await button(page,'繼續夜晚').click();await slot(page,1).click();await button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定').click();
  await expect(slot(page,1)).toContainText('射程強化');
  const bad=await save(page);bad.run.defense.units[0].enhancementLevel=4;

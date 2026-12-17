@@ -1,4 +1,4 @@
-import {enterNight} from './phaseHelpers';
+import {enterNight,finishNight} from './phaseHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame} from '../../src/domain/session';
 import {totals} from '../../src/domain/checkout';
@@ -94,7 +94,7 @@ test('survivor log final customer, scrollable details, save failure and reduced 
  await button(page,'開始戰鬥部署').click();await expect(log).toBeVisible();expect(await save(page)).toEqual(pending);
  await page.evaluate(()=>{Storage.prototype.setItem=(window as unknown as {originalSetItem:typeof Storage.prototype.setItem}).originalSetItem;});
  await button(page,'開始戰鬥部署').click();await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('dusk-clock')).toHaveCount(0);const after=await save(page);expect(after.run.money).toBe(pending.run.money);expect(after.run.economy).toEqual(pending.run.economy);
- await enterNight(page);await button(page,'測試：結束夜晚').click();await expect(page.getByRole('heading',{name:'每日財務結算'})).toBeVisible();await button(page,'開啟新的一天').click();expect((await save(page)).run.economy.history).toHaveLength(1);
+ await enterNight(page);await finishNight(page);await expect(page.getByRole('heading',{name:'每日財務結算'})).toBeVisible();await button(page,'開啟新的一天').click();expect((await save(page)).run.economy.history).toHaveLength(1);
 });
 test('survivor log expanded receipt region uses all remaining space on a tall tablet',async({page})=>{
  await page.setViewportSize({width:524,height:928});await page.emulateMedia({reducedMotion:'reduce'});await start(page);await button(page,'開始營業').click();

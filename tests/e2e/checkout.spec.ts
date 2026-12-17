@@ -1,4 +1,4 @@
-import {startDeployment,enterNight} from './phaseHelpers';
+import {startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {deliver,dragTo} from './counterHelpers';
@@ -51,13 +51,13 @@ test('reject retains stock and money even with wrong item',async({page})=>{
 });
 test('early close confirmation preserves unsold stock; tomorrow refreshes',async({page})=>{
  await start(page);await buy(page,'瓶裝水');await open(page);await scan(page,'water');
- const before=await save(page);page.once('dialog',d=>d.dismiss());await settings(page);await page.getByRole('button',{name:'提前打烊'}).click();
+ const before=await save(page);await settings(page);await page.getByRole('button',{name:'提前打烊',exact:true}).click();await page.getByRole('dialog',{name:'提前打烊確認'}).getByRole('button',{name:'取消',exact:true}).click();
  await expect.poll(()=>phaseName(page)).toBe('白天');expect(await save(page)).toEqual(before);
- page.once('dialog',d=>d.accept());await settings(page);await page.getByRole('button',{name:'提前打烊'}).click();
+ await expect(page.getByRole('dialog',{name:'營業設定'})).toBeVisible();await page.getByRole('button',{name:'提前打烊',exact:true}).click();await page.getByRole('button',{name:'確認打烊',exact:true}).click();
  await expect.poll(()=>phaseName(page)).toBe('黃昏');const after=await save(page);
  expect(after.run.trading.cart).toEqual([]);expect(after.run.inventory).toEqual(before.run.inventory);
  await expect(page.getByText('提前打烊，放棄 4 位顧客。')).toBeVisible();
- await startDeployment(page);await enterNight(page);for(const name of ['測試：結束夜晚','開啟新的一天'])await page.getByRole('button',{name}).click();await finishRadio(page);
+ await startDeployment(page);await enterNight(page);await finishNight(page);await page.getByRole('button',{name:'開啟新的一天',exact:true}).click();await finishRadio(page);
  const tomorrow=await save(page);expect(tomorrow.run.trading).toEqual(withBagOrders(generateTradingDay(tomorrow.run.seed,2,activeEvent(tomorrow.run.market.notices,2),2),tomorrow.run.seed,3));
  expect(tomorrow.run.inventory).toEqual(before.run.inventory);
 });

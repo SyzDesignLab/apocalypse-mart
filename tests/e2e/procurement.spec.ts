@@ -1,4 +1,4 @@
-import {enterNight} from './phaseHelpers';
+import {enterNight,finishNight} from './phaseHelpers';
 import {dismissReceipt,removeLine} from './terminalHelpers';
 import {settings} from './counterHelpers';
 import {finishRadio} from './radioHelpers';
@@ -43,9 +43,9 @@ test('daily supply is finite; refresh does not refill; next morning resets', asy
   while ((await save(page)).run.supplier.offers[0].remaining > 0) await purchaseUI(page,'瓶裝水',5);
   await expect(buy(page,'瓶裝水')).toBeDisabled();
   const exhausted = await save(page); await resume(page); expect(await save(page)).toEqual(exhausted);
-  for (const name of ['開始營業','提前打烊','開始戰鬥部署','測試：進入夜晚','測試：結束夜晚']) {
-    if(name==='提前打烊'){await settings(page);page.once('dialog',d=>d.accept());}
-    if(name==='測試：進入夜晚'){await enterNight(page);}else await page.getByRole('button',{name}).click();
+  for (const name of ['開始營業','提前打烊','開始戰鬥部署','部署完成','實際戰鬥結算']) {
+    if(name==='提前打烊'){await settings(page);await page.getByRole('button',{name,exact:true}).click();await page.getByRole('button',{name:'確認打烊',exact:true}).click();}
+    else if(name==='部署完成'){await enterNight(page);}else if(name==='實際戰鬥結算'){await finishNight(page);}else await page.getByRole('button',{name,exact:true}).click();
     await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
   }
   await page.getByRole('button',{name:'開啟新的一天'}).click();await finishRadio(page);

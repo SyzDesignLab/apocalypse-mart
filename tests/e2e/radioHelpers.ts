@@ -5,7 +5,7 @@ import {generateSupplier} from '../../src/domain/procurement';
 import {generateTradingDay} from '../../src/domain/checkout';
 export async function finishRadio(page:Page){
  const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('apocalypse-mart:save')??'null')?.run?.radioPending===true);
- if(pending)await page.getByRole('button',{name:'開始新的一天',exact:true}).click();
+ if(pending){const skip=page.getByRole('button',{name:'略過轉場',exact:true});if(await skip.count())await skip.click();await page.getByRole('button',{name:'開始新的一天',exact:true}).click();}
 }
 export async function phaseName(page:Page){
  return page.evaluate(()=>{const run=JSON.parse(localStorage.getItem('apocalypse-mart:save')!).run;return run.feedbackPending?'白天':({morning:'清晨',day:'白天',dusk:'黃昏',night:'夜晚',midnight:'深夜'} as Record<string,string>)[run.phase];});

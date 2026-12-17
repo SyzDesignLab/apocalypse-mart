@@ -1,4 +1,4 @@
-import {startDeployment,enterNight} from './phaseHelpers';
+import {startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {activeEvent,scheduledNoticesFor,tomorrowNotice} from '../../src/domain/market';
@@ -46,10 +46,10 @@ test('morning procurement stays 9:16 over the store and debt appears in persiste
  const g=newGame(undefined,42);await load(page,g);
  for(const width of [480,390,320]){await page.setViewportSize({width,height:900});const r=(await page.getByRole('region',{name:'清晨採購'}).boundingBox())!;expect(Math.abs(r.width/r.height-9/16)).toBeLessThan(.015);await expect(page.getByTestId('debt-status')).toHaveCount(0);await expect(page.getByRole('region',{name:'防禦設備'})).toHaveCount(0);await expect(page.getByText('商店與土地建設',{exact:true})).toHaveCount(0);}
  await button(page,'設定').click();await expect(page.getByRole('region',{name:'防禦設備'})).toHaveCount(0);await expect(page.getByText('商店與土地建設',{exact:true})).toHaveCount(0);await expect(page.getByRole('region',{name:'貨架',exact:true})).toHaveCount(0);await expect(page.getByText('歷日結算',{exact:false})).toHaveCount(0);await button(page,'返回採購').click();
- await button(page,'開始營業').click();await expect(page.getByTestId('debt-status')).toHaveCount(0);await settings(page);page.once('dialog',d=>d.accept());await button(page,'提前打烊').click();
+ await button(page,'開始營業').click();await expect(page.getByTestId('debt-status')).toHaveCount(0);await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();
  await expect(page.getByRole('heading',{name:'今日營業總結'})).toBeVisible();await expect(page.getByTestId('debt-status')).toBeVisible();const pending=await saved(page);expect(pending.run.deploymentPending).toBe(true);
- await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('heading',{name:'今日營業總結'})).toBeVisible();await startDeployment(page);await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('debt-status')).toHaveCount(0);await enterNight(page);await button(page,'測試：結束夜晚').click();
- await expect(page.getByRole('heading',{name:'夜間戰鬥總結'})).toBeVisible();await expect(page.getByTestId('debt-status')).toBeVisible();await button(page,'開啟新的一天').click();await finishRadio(page);const next=await saved(page);expect(next.run.day).toBe(2);expect(next.run.economy.history.length).toBe(1);
+ await page.reload();await button(page,'繼續遊戲').click();await expect(page.getByRole('heading',{name:'今日營業總結'})).toBeVisible();await startDeployment(page);await expect(page.getByRole('region',{name:'防禦設備'})).toBeVisible();await expect(page.getByTestId('debt-status')).toHaveCount(0);await enterNight(page);await finishNight(page);
+ await expect(page.getByRole('heading',{name:'每日經營總結'})).toBeVisible();await expect(page.getByTestId('debt-status')).toBeVisible();await button(page,'開啟新的一天').click();await finishRadio(page);const next=await saved(page);expect(next.run.day).toBe(2);expect(next.run.economy.history.length).toBe(1);
 });
 test('empty bag without agreed changes does not remove any weighted stock or charge a fine',()=>{
  const g=newGame(undefined,42);const run=advanceRun(buyPaperBags(g.run).run);

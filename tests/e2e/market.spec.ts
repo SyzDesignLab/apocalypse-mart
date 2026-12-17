@@ -1,4 +1,4 @@
-import {startDeployment,enterNight} from './phaseHelpers';
+import {startDeployment,enterNight,finishNight} from './phaseHelpers';
 import {confirmOrder} from './terminalHelpers';
 import {waitCustomer,settings} from './counterHelpers';
 import {test,expect,type Page} from '@playwright/test';
@@ -17,8 +17,8 @@ async function start(page:Page){await page.goto('/');await button(page,'開始�
 async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();}
 async function fixture(page:Page,value:unknown){await page.goto('/');await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key,value});await resume(page);}
 async function midnight(page:Page){
- await button(page,'開始營業').click();page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();
- await startDeployment(page);await enterNight(page);for(const n of ['測試：結束夜晚'])await button(page,n).click();
+ await button(page,'開始營業').click();await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();
+ await startDeployment(page);await enterNight(page);await finishNight(page);
 }
 async function nextDay(page:Page){await midnight(page);await button(page,'開啟新的一天').click();await finishRadio(page);}
 async function openNews(page:Page){await button(page,'市場消息').click();await expect(page.getByRole('dialog',{name:'市場消息'})).toBeVisible();}
@@ -75,18 +75,18 @@ test('radio with event persists after reload; morning badge and concise dialog s
  await expect(page.getByTestId('market-alert')).toBeVisible();await expect(page.getByTestId('market-active')).toHaveCount(0);
  await openNews(page);await expect(page.getByTestId('market-active')).toHaveText('今日市場：無主要事件');await expect(page.getByTestId('category-forecast')).toBeVisible();await expect(page.getByTestId('market-preview')).toContainText('罐頭補給抵達');await closeNews(page);
  await midnight(page);await button(page,'開啟新的一天').click();
- await expect(page.getByTestId('market-radio')).toBeVisible();await expect(page.getByTestId('market-announcement')).toHaveCount(0);await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
+ if(await page.getByTestId('dawn-clock').count())await page.getByRole('button',{name:'略過轉場',exact:true}).click();await expect(page.getByTestId('market-radio')).toBeVisible();await expect(page.getByTestId('market-announcement')).toHaveCount(0);await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);
  const pending=await save(page);expect(pending.run.radioPending).toBe(true);expect(pending.run.economy.history).toHaveLength(1);
- await resume(page);expect(await save(page)).toEqual(pending);await expect(page.getByTestId('market-radio')).toBeVisible();await finishRadio(page);
+ await resume(page);expect(await save(page)).toEqual(pending);if(await page.getByTestId('dawn-clock').count())await page.getByRole('button',{name:'略過轉場',exact:true}).click();await expect(page.getByTestId('market-radio')).toBeVisible();await finishRadio(page);
  const second=await save(page);expect(second.run.radioPending).toBeUndefined();expect(second.run.economy.history).toEqual(pending.run.economy.history);expect(second.run.market).toEqual(pending.run.market);expect(second.run.supplier).toEqual(pending.run.supplier);
  await expect(page.getByTestId('market-alert')).toBeVisible();await openNews(page);
  await expect(page.getByTestId('market-active')).toContainText('罐頭補給抵達');await expect(page.getByTestId('market-announcement')).toContainText('供應量增加');await expect(page.getByTestId('market-announcement')).toContainText('進價及售價下降');
  await expect(page.getByText('市場消息紀錄',{exact:false})).toHaveCount(0);await expect(page.getByTestId('customer-forecast')).toHaveCount(0);await closeNews(page);
- await expect(page.getByTestId('market-alert')).toBeVisible();await resume(page);expect(await save(page)).toEqual(second);await expect(page.getByTestId('market-radio')).toHaveCount(0);
+ await expect(page.getByTestId('market-alert')).toBeVisible();await resume(page);expect(await save(page)).toEqual(second);if(await page.getByTestId('dawn-clock').count())await page.getByRole('button',{name:'略過轉場',exact:true}).click();await expect(page.getByTestId('market-radio')).toHaveCount(0);
 });
 test('no-event day still plays radio without badge; failed acknowledgement keeps pending save',async({page})=>{
  await fixture(page,newGame(undefined,seeds.find(seed=>!activeEvent(scheduledNoticesFor(seed,1,3,1),2)&&!activeEvent(scheduledNoticesFor(seed,1,3,1),3))!));await midnight(page);await button(page,'開啟新的一天').click();
- await expect(page.getByTestId('market-radio')).toContainText('今日無新市場消息');const pending=await save(page);
+ if(await page.getByTestId('dawn-clock').count())await page.getByRole('button',{name:'略過轉場',exact:true}).click();await expect(page.getByTestId('market-radio')).toContainText('今日無新市場消息');const pending=await save(page);
  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
  await button(page,'開始新的一天').click();await expect(page.getByRole('alert')).toContainText('存檔失敗');expect(await save(page)).toEqual(pending);
  await resume(page);await finishRadio(page);await expect(page.getByTestId('market-alert')).toHaveCount(0);
@@ -130,7 +130,7 @@ test('old V8 market day retains original orders and receipt validation after rev
  const old={...first,version:8,run:{...day,trading:generateTradingDay(seed,2,event)}};
  await fixture(page,old);expect(await save(page)).toEqual({...old,version:12});await button(page,'開始營業').click();await page.getByTestId('reject-reply').click();await waitCustomer(page);
  const before=await save(page);await resume(page);expect(await save(page)).toEqual(before);
- page.once('dialog',d=>d.accept());await settings(page);await button(page,'提前打烊').click();await startDeployment(page);await enterNight(page);for(const n of ['測試：結束夜晚','開啟新的一天'])await button(page,n).click();await finishRadio(page);
+ await settings(page);await button(page,'提前打烊').click();await button(page,'確認打烊').click();await startDeployment(page);await enterNight(page);await finishNight(page);await button(page,'開啟新的一天').click();await finishRadio(page);
  expect((await save(page)).run.trading.orderModel).toBe(2);
 });
 test('legacy V11 announced event is honored exactly once on next day',async({page})=>{
