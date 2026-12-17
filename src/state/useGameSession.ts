@@ -163,7 +163,7 @@ export function useGameSession() {
     const run=advanceRun(previous.save.run);
     if(run===previous.save.run){setError('無法推進階段，請確認目前結算資料。');return;}
     const next=previous.save.run.phase==='midnight'&&!run.finished&&run.day>previous.save.run.day?{...run,radioPending:true as const}:run;
-    const prepared=next.phase==='night'?{...next,nightCombat:createNightCombat()}:next;
+    const prepared=next.phase==='night'?{...next,nightCombat:next.nightCombat??createNightCombat()}:next;
     if(commit({...previous.save,run:previous.save.run.phase==='day'&&prepared.phase==='dusk'?{...prepared,deploymentPending:true}:prepared})&&prepared.phase==='night'){setCombatSpeed(1);setCombatStalled(false);}
   }
   function returnToMenu(){setScreen('menu');setError('');setNotice('');setCombatSpeed(1);setCombatStalled(false);}

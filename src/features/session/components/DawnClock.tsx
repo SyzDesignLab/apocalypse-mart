@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import './dusk.css';
+import {StoreExterior} from '../../defense/components/DeploymentArt';
 type Stage='clock-in'|'clock-hold'|'clock-out'|'done';
 export function DawnClock({day,onComplete}:{day:number;onComplete:()=>void}){
  const [stage,setStage]=useState<Stage>('clock-in');
@@ -14,5 +15,5 @@ export function DawnClock({day,onComplete}:{day:number;onComplete:()=>void}){
  },[day,stage]);
  useEffect(()=>{if(stage==='done')onComplete();},[stage,onComplete]);
  if(stage==='done')return null;
- return <div className="dusk-clock" data-testid="dawn-clock" data-clock-stage={stage} aria-label={'DAY '+day+' 04:00 AM'}><div className="dusk-clock-copy"><strong>DAY {day}</strong><span className="dusk-clock-line"/><span className="dusk-clock-digits">04:00 AM</span></div><button className="dawn-skip action" onClick={()=>setStage('done')}>略過轉場</button></div>;
+ return <><div className={'dawn-landscape'+(stage==='clock-out'?' dawn-light':'')} aria-hidden="true"><StoreExterior/></div><div className="dusk-clock" data-testid="dawn-clock" data-clock-stage={stage} aria-label={'DAY '+day+' 04:00 AM'}><div className="dusk-clock-copy"><strong>DAY {day}</strong><span className="dusk-clock-line"/><span className="dusk-clock-digits">04:00 AM</span></div><button className="dawn-skip action" onClick={()=>setStage('done')}>略過轉場</button></div></>;
 }

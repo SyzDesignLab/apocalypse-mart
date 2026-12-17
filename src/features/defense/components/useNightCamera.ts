@@ -37,7 +37,7 @@ export function useNightCamera(enabled:boolean,stage:RefObject<HTMLDivElement|nu
    for(const id of points.current.keys())try{el.setPointerCapture(id);}catch{/* pointer already ended */}
    e.stopPropagation();e.preventDefault();
   }else if(points.current.size===1&&!(e.target instanceof Element&&e.target.closest('button'))){
-   pan.current=true;el.setPointerCapture(e.pointerId);
+   pan.current=true;try{el.setPointerCapture(e.pointerId);}catch{/* pointer is no longer active */}
   }
  }
  function move(e:PointerEvent<HTMLDivElement>){

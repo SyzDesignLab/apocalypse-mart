@@ -83,3 +83,5 @@
 @media(prefers-reduced-motion:reduce){.dusk-landscape,.dusk-shutter,.dusk-clock,.dusk-clock-digits,.voucher-particle{animation:none!important}}
 
 .dawn-skip{position:absolute;right:12px;bottom:12px;font-size:.72rem;opacity:.85}
+
+.dawn-landscape{position:fixed;inset:0;background:linear-gradient(#24323b,#48564b 58%,#354438);display:grid;align-items:center;justify-items:center;pointer-events:none}.dawn-landscape svg{width:90%;filter:brightness(.7)}.dawn-landscape.dawn-light{background:linear-gradient(#c2a488,#e7d4aa 50%,#8b9b80)}.dawn-landscape.dawn-light svg{filter:none}
