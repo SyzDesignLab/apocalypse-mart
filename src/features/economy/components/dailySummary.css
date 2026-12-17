@@ -1,13 +1,14 @@
-.game-shell:has(> .daily-summary),.game-shell:has(> .report-full){background:linear-gradient(#293c35,#566256);overflow:hidden}
-.daily-summary,.report-full{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;color:#3b4d3f;background:#e8e0c9;border:1px solid #82917a;border-radius:8px}
-.report-header{text-align:center;padding:8px;background:#405448;color:#eee7d4;border-radius:5px}.report-header h2,.report-header p{margin:4px 0}.report-header small{letter-spacing:.13em}
-.daily-scroll,.report-scroll{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+.game-shell:has(> .daily-summary),.game-shell:has(> .report-full){background:linear-gradient(#293c35,#566256);overflow:clip}
+.game-shell>.daily-summary,.game-shell>.report-full{flex:1 1 0px;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px;color:#3b4d3f;background:#e8e0c9;border:1px solid #82917a;border-radius:8px}
+.report-header{flex:none;text-align:center;padding:8px;background:#405448;color:#eee7d4;border-radius:5px}.report-header h2,.report-header p{margin:4px 0}.report-header small{letter-spacing:.13em}
+.daily-scroll,.report-scroll{flex:1 1 0px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:8px}
+.daily-scroll>*,.report-scroll>*{flex:none;min-width:0}
 .daily-scroll::-webkit-scrollbar,.report-scroll::-webkit-scrollbar{display:none}
 .daily-balance,.report-kills{display:grid;gap:4px;text-align:center;padding:12px;background:#d2d8bd;border:1px solid #8c9d7e;border-radius:5px}.daily-balance strong,.report-kills strong{font-size:1.8rem}
 .report-types{display:grid;gap:3px}.report-types>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px;border-bottom:1px solid #b5baa2;font-size:.8rem}
-.daily-summary>.action,.report-actions{flex:none}.report-actions{display:flex;gap:5px}.report-actions>.primary{flex:1}
+.daily-summary>.action,.report-actions{flex:none}.report-actions{display:flex;gap:5px}.report-actions>.action{width:auto;min-width:0;flex:none}.report-actions>.primary{flex:1 1 0px}
 .report-full{animation:report-reveal 1.5s ease both}.report-full.report-skip{animation:none}.report-full h2{margin:0}.report-full h3{margin:4px 0}.report-skip-button{font-size:.7rem}
-@keyframes report-reveal{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes report-reveal{from{opacity:.15}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.report-full{animation:none}}
 
 .report-full .report-header h2{background:transparent;color:#f1e5cd;padding:4px}

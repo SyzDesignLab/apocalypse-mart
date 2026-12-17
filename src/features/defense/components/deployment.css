@@ -1,5 +1,5 @@
 /* DEV-09.2: compact reference layout, six square columns, real HUD values. */
-.game-shell:has(> .deployment-scene){padding:0;gap:0;overflow:hidden}
+.game-shell:has(> .deployment-scene){padding:0;gap:0;overflow:clip}
 .game-shell:has(> .deployment-scene)>footer{display:none}
 .deployment-scene{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;--deployment-height:min(693.3333px,850px);height:var(--deployment-height);min-height:0;flex:none;padding:5px 7px 6px;gap:4px;color:#304438;background:linear-gradient(155deg,#c5ac8b,#a59e85 40%,#79816e);overflow:hidden}
 .deployment-scene:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 15%,#f4d59c66,transparent 45%);pointer-events:none}

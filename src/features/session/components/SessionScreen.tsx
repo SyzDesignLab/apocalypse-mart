@@ -38,7 +38,7 @@ export function SessionScreen(props:SessionProps) {
   if(run.phase==='midnight'&&!run.finished&&run.battleResult?.pending)return <BattleResultPanel run={run} onContinue={onAdvance}/>;
   if(run.phase==='midnight'&&!run.finished)return <DailySummary run={run} onAdvance={onAdvance}/>;
   if(run.phase==='night'&&!run.finished)return <DefensePanel key={run.day+'-night'} run={run} onDefense={onDefense} onPause={onPauseDefense} onMenu={onMenu} combatSpeed={props.combatSpeed} onCombatSpeed={props.onCombatSpeed} combatStalled={props.combatStalled} onRetryCombat={props.onRetryCombat}/>;
-  const legacyDeployment = <>
+  const legacyDeployment = <div className="legacy-session-scroll">
     {run.phase!=='morning'&&<GameHeader day={run.day} money={run.money} currency={gameConfig.currency} /> }
     
     {run.finished&&<DebtStatus run={run}/>}
@@ -55,7 +55,7 @@ export function SessionScreen(props:SessionProps) {
       {run.phase!=='morning'&&<button className="action" onClick={onMenu}>返回主選單</button>}
       <p className="muted small">每次成功切換立即存檔。重新整理後選擇繼續遊戲即可。</p>
     </section>
-  </>;
+  </div>;
   const deployment=run.phase==='dusk'&&!run.finished?<DefensePanel key={run.day+'-dusk-deployment'} run={run} onDefense={onDefense} onPause={onPauseDefense} onConstruct={onConstruct} buildNotice={buildNotice} onAdvance={onAdvance} onMenu={onMenu}/>:legacyDeployment;
   if(run.phase==='dusk'&&!run.finished&&(run.deploymentPending||duskHandoff))return <DuskSession key={run.day} {...props} layout={lastStoreLayout.current?.day===run.day?lastStoreLayout.current.layout:undefined} deployment={deployment} onConfirm={()=>{setDuskHandoff(true);onAdvance();}} onComplete={()=>setDuskHandoff(false)}/>;
   return deployment;

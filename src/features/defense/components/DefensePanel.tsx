@@ -45,7 +45,9 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  const stage=useRef<HTMLDivElement>(null);
  const camera=useNightCamera(night,stage,()=>{drag.current=null;suppressClick.current=true;setGhost(null);setHeldSlot(null);});
  const nightGeometry=useNightBattleGeometry(night,world,grid,camera.zoom);
- const pitch=Math.max(18,Math.min((camera.size.width-14)/6,(camera.size.height-135)/(yardRows(context.yardLevel)+2)));
+ // Fit the yard AND the fixed-height storefront, gate and street at 1×.
+ const rows=yardRows(context.yardLevel);
+ const pitch=Math.max(18,Math.min((camera.size.width-14)/6,(camera.size.height-195)/rows,(camera.size.height-130)/(rows+2)));
  const worldStyle=night?{zoom:camera.zoom,width:camera.size.width+'px',minHeight:camera.size.height+'px','--yard-width':(pitch*6+10)+'px','--night-pitch':pitch+'px'} as CSSProperties:undefined;
  const floating=useFloatingWarnings();
  const blocked=context.finished||context.paused;
