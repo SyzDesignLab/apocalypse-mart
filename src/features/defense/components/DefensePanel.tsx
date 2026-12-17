@@ -54,9 +54,9 @@ export function DefensePanel({run,onDefense,onPause,onConstruct,buildNotice='',o
  const dialogUnit=board.units.find(u=>u.slot===dialog?.slot);
  const ghostUnit=board.units.find(u=>u.slot===ghost?.slot);
  const construction=constructionOf(run),selectedSpec=kind?defenseSpec(kind):undefined;
- const rangeSlot=kind!==null?(hoverSlot??previewSlot):(heldSlot??dialogUnit?.slot??null);
- const rangeUnit=kind===null?board.units.find(u=>u.slot===rangeSlot):undefined;
- const rangeType=rangeSlot!==null?(cart.find(o=>o.slot===rangeSlot)?.type??kind):null;
+ const rangeSlot=context.paused?(dialogUnit?.slot??null):kind!==null?(hoverSlot??previewSlot):(heldSlot??dialogUnit?.slot??null);
+ const rangeUnit=kind===null||context.paused?board.units.find(u=>u.slot===rangeSlot):undefined;
+ const rangeType=rangeSlot!==null&&!context.paused?(cart.find(o=>o.slot===rangeSlot)?.type??kind):null;
  const rangeStats=rangeUnit?defenseStats(rangeUnit,defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
  const visibleRange=!context.finished&&(!context.paused||!!dialogUnit)&&!menu&&rangeSlot!==null&&rangeStats!==undefined;
  useEffect(()=>{if(!deployment||!dialog)return;grid.current?.querySelector('[data-defense-slot="'+dialog.slot+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[deployment,dialog]);
