@@ -116,7 +116,7 @@ test('night combat camera pans diagonally, repair works live, and controls stay 
  const dialog=page.getByRole('dialog',{name:'大門維修'});await expect(dialog).toBeVisible();
  await dialog.getByRole('button',{name:'維修大門 最多 10 點',exact:true}).click();
  await expect.poll(async()=>(await save(page)).run.construction.gateHp).toBe(60);
- const repaired=await save(page);expect(repaired.run.money).toBe(290);expect(repaired.run.construction.repairs).toBe(10);
+ const repaired=await save(page);expect(repaired.run.money).toBe(280);expect(repaired.run.construction.repairs).toBe(20);
  await dialog.getByRole('button',{name:'關閉',exact:true}).click();await button(page,'暫停夜晚').click();await expect(repair).toBeDisabled();
  const stage=page.locator('.night-stage'),hud=page.getByTestId('night-hud'),palette=page.locator('.defense-palette'),rect=(await stage.boundingBox())!,x=rect.x+rect.width/2,y=rect.y+rect.height/2;
  const fixed=[await hud.boundingBox(),await palette.boundingBox()],saved=await save(page);
@@ -155,4 +155,17 @@ test('night combat loaded legacy model equipment details show actual saved battl
  await page.getByTestId('defense-slot-1').click();
  await expect(page.getByTestId('equipment-info')).toContainText('傷害 48');
  expect((await save(page)).run.nightCombat.model).toBeUndefined();
+});
+
+test('night combat floating damage follows target, is independent per hit and freezes with pause',async({page})=>{
+ const g=newGame(undefined,42);
+ let run=advanceRun(actDefense(dusk(),{kind:'purchase',orders:[{slot:1,type:'prototype-turret'}]}).run);
+ for(let i=0;i<250&&run.phase==='night'&&!run.nightCombat?.effects.some(e=>e.kind==='damage');i++)run=tickDefense(run);
+ expect(run.nightCombat?.effects.some(e=>e.kind==='damage')).toBe(true);
+ run={...run,defensePaused:true};
+ await page.goto('/');await page.evaluate(({key,g,run})=>localStorage.setItem(key,JSON.stringify({...g,run})),{key,g,run});await page.reload();await button(page,'繼續遊戲').click();
+ const number=page.getByTestId('damage-number').first();
+ await expect(number).toBeVisible();await expect(number).toHaveText(String(run.nightCombat!.effects.find(e=>e.kind==='damage')!.amount));
+ const y=await number.getAttribute('y');await page.waitForTimeout(300);expect(await number.getAttribute('y')).toBe(y);
+ expect((await save(page)).run.nightCombat.elapsed).toBe(run.nightCombat!.elapsed);
 });

@@ -74,9 +74,9 @@ export function useGameSession() {
       const a=previous.save.run,b=save.run;
       if(b.trading.receipts.length>a.trading.receipts.length&&b.day===a.day){gameAudio.cue('checkout');if((b.trading.receipts.at(-1)?.tip??0)>0)gameAudio.cue('coin');}
       if(a.phase==='morning'&&b.phase==='day'||a.phase==='day'&&b.phase==='day'&&a.trading.index!==b.trading.index)gameAudio.cue('customer');
-      if(b.battleResult?.pending&&!a.battleResult)gameAudio.cue('result');
+      if(b.battleResult?.pending&&!a.battleResult)gameAudio.cue(b.battleResult.outcome==='breached'?'combat-breach':'result');
       if(b.nightCombat&&b.nightCombat.elapsed>(a.nightCombat?.elapsed??0)){
-        const kinds=new Set(b.nightCombat.effects.filter(e=>e.at>(a.nightCombat?.elapsed??0)).map(e=>e.kind));
+        const kinds=new Set(b.nightCombat.effects.filter(e=>e.amount===undefined&&e.at>(a.nightCombat?.elapsed??0)).map(e=>e.kind));
         for(const kind of kinds)gameAudio.cue(kind==='shot'?'combat-shot':kind==='mortar'?'combat-mortar':kind==='shock'?'combat-shock':kind==='gate'?'combat-gate':'combat-kill');
       }
     }

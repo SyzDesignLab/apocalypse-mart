@@ -50,7 +50,7 @@ test('deployment scene six columns and five choices, upgrades preserve existing 
 test('deployment scene legacy guard remains saved but cannot be newly purchased',async({page})=>{
  await start(page,true);const before=await save(page);await expect(page.getByTestId('defense-select-prototype-guard')).toHaveCount(0);await expect(page.getByTestId('defense-slot-3')).toContainText('舊式防護裝置');expect(await save(page)).toEqual(before);
  await page.getByTestId('defense-slot-3').click();await button(page,'關閉設備詳情').click();expect(await save(page)).toEqual(before);
- await page.getByTestId('defense-slot-3').click();await button(page,'出售設備・10 物資券').click();await button(page,'確認移除').click();const sold=await save(page);expect(sold.run.money).toBe(before.run.money+10);expect(sold.run.defense.units).toEqual([]);
+ await page.getByTestId('defense-slot-3').click();await button(page,'出售設備・20 物資券').click();await button(page,'確認移除').click();const sold=await save(page);expect(sold.run.money).toBe(before.run.money+20);expect(sold.run.defense.units).toEqual([]);
 });
 test('deployment scene retired catalog and provisional purchase costs use existing ledger',()=>{
  const g=newGame(undefined,42);const run={...g.run,phase:'dusk' as const};const retired=actDefense(run,{kind:'purchase',orders:[{type:'prototype-guard',slot:1}]});expect(retired.run).toBe(run);expect(retired.reason).toBe('設備不存在');
@@ -137,7 +137,7 @@ test('deployment scene actual breach survives refresh and daily ledger without d
  await expect(result.getByTestId('battle-before')).toHaveText('物資券 657');await expect(result.getByTestId('battle-restoration')).toHaveText('物資券 -438');await expect(result.getByTestId('battle-after')).toHaveText('物資券 219');await expect(result.getByTestId('battle-recovered')).toContainText('128 / 160');
  const breached=await save(page);expect(breached.run.finished).toBe(false);expect(breached.run.defense).toEqual(before.run.defense);expect(breached.run.inventory).toEqual(before.run.inventory);expect(breached.permanent).toEqual(before.permanent);
  await page.reload();await button(page,'繼續遊戲').click();await expect(result).toBeVisible();expect(await save(page)).toEqual(breached);
- await button(page,'進入每日結算').click();await button(page,'查看完整財務').click();await expect(page.getByTestId('daily-defense-result')).toHaveText('夜間防禦：失敗');await expect(page.getByRole('region',{name:'財務結算'})).toContainText('店面修繕費');
+ await button(page,'查看完整戰報').click();await expect(result.getByRole('heading',{name:'防禦失敗'})).toBeVisible();await button(page,'進入每日結算').click();await button(page,'查看完整財務').click();await expect(page.getByTestId('daily-defense-result')).toHaveText('夜間防禦：失敗');await expect(page.getByRole('region',{name:'財務結算'})).toContainText('店面修繕費');
  const confirmed=await save(page);expect(confirmed.run.money).toBe(219);await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(confirmed);
  await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);expect(next.run.day).toBe(2);expect(next.run.money).toBe(219);expect(next.run.battleResult).toBeUndefined();expect(next.run.construction.gateHp).toBe(128);expect(next.run.economy.history[0]).toMatchObject({defenseResult:0,storeRestoration:438,openingCash:657,closingCash:219,cashChange:-438,profit:-438});expect(next.run.defense.units).toEqual(before.run.defense.units);expect(next.permanent).toEqual(before.permanent);
  await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(next);
@@ -170,7 +170,7 @@ test('deployment scene range preview, drag and nonmodal sale preserve actual geo
  const purchased=await save(page);expect(purchased.run.money).toBe(920);
  await cell(11).click();await expect(info).toBeVisible();await expect(info).toContainText('移動緩速 25%');await expect(info).toContainText('攻速降低 20%');await expect(info).toContainText('控制時間 2 秒');await expect(info).toContainText('Lv.5');await expect(range).toHaveAttribute('data-radius','2');
  await expect(page.locator('dialog[open]')).toHaveCount(0);
- await button(page,'出售設備・10 物資券').click();await expect(range).toHaveCount(1);await button(page,'取消出售').click();await expect(info).toBeVisible();await expect(range).toHaveCount(1);expect(await save(page)).toEqual(purchased);
+ await button(page,'出售設備・20 物資券').click();await expect(range).toHaveCount(1);await button(page,'取消出售').click();await expect(info).toBeVisible();await expect(range).toHaveCount(1);expect(await save(page)).toEqual(purchased);
  await button(page,'關閉設備詳情').click();await expect(range).toHaveCount(0);
  await cell(11).scrollIntoViewIfNeeded();await cell(10).scrollIntoViewIfNeeded();
  const a=(await cell(11).boundingBox())!,b=(await cell(10).boundingBox())!,x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
@@ -178,7 +178,7 @@ test('deployment scene range preview, drag and nonmodal sale preserve actual geo
  await page.mouse.move(tx,ty,{steps:8});await expect(scene.getByTestId('deployment-range')).toHaveCount(1);
  await expect.poll(async()=>Math.abs(Number(await range.locator('circle').getAttribute('cx'))-oldCenter)).toBeGreaterThan(.8);
  await page.mouse.up();await expect(range).toHaveCount(0);await expect(cell(10)).toContainText('電擊塔');expect((await save(page)).run.money).toBe(purchased.run.money);
- await cell(10).click();await button(page,'出售設備・10 物資券').click();await button(page,'確認移除').click();await expect(info).toHaveCount(0);await expect(range).toHaveCount(0);expect((await save(page)).run.money).toBe(930);
+ await cell(10).click();await button(page,'出售設備・20 物資券').click();await button(page,'確認移除').click();await expect(info).toHaveCount(0);await expect(range).toHaveCount(0);expect((await save(page)).run.money).toBe(940);
 });
 test('deployment scene damaged gate wrench animates only below full and honors reduced motion',async({page})=>{
  const g=newGame(undefined,42),run={...g.run,phase:'dusk',money:1000,trading:{...g.run.trading,closed:true},construction:{...constructionOf(g.run),gateHp:80}};
@@ -188,5 +188,5 @@ test('deployment scene damaged gate wrench animates only below full and honors r
  await page.emulateMedia({reducedMotion:'reduce'});await expect(wrench).toHaveCSS('animation-name','none');
  await page.getByTestId('deployment-gate-repair').click();await expect(page.getByRole('dialog',{name:'大門維修'})).toBeVisible();
  await page.getByRole('dialog',{name:'大門維修'}).getByRole('button',{name:/完整維修/}).click();await button(page,'關閉').click();
- await expect(wrench).toHaveCount(0);expect((await save(page)).run.money).toBe(980);
+ await expect(wrench).toHaveCount(0);expect((await save(page)).run.money).toBe(960);
 });

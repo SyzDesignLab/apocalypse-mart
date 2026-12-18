@@ -39,14 +39,14 @@ test('drag merge, move and removal persist with cash ledger and cross-day reset'
  await drag(page,2,3);await expect(slot(page,3)).toContainText('Lv.2');
  await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();
  await button(page,'關閉設備詳情').click();await expect(slot(page,3)).toContainText('Lv.2');
- await slot(page,3).click();await button(page,'出售設備・35 物資券').click();await button(page,'確認移除').click();await expect(slot(page,3)).toContainText('空格');
+ await slot(page,3).click();await button(page,'出售設備・70 物資券').click();await button(page,'確認移除').click();await expect(slot(page,3)).toContainText('空格');
  await select(page,'shock-tower');await slot(page,4).click();await buy(page);
- const before=await save(page);expect(before.run.money).toBe(245);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(35);
+ const before=await save(page);expect(before.run.money).toBe(280);expect(before.run.defense.purchased).toBe(90);expect(before.run.defense.sold).toBe(70);
  await dusk(page);await enterNight(page);await finishNight(page);
- await expect(page.getByTestId('cash-change')).toHaveText('物資券 -55');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
+ await expect(page.getByTestId('cash-change')).toHaveText('物資券 -20');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');
  await button(page,'開啟新的一天').click();await finishRadio(page);const next=await save(page);
- expect(next.run.money).toBe(245);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
- expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:35,cashChange:-55,openingCash:300,closingCash:245,profit:0});
+ expect(next.run.money).toBe(280);expect(next.run.defense).toMatchObject({purchased:0,sold:0,units:before.run.defense.units});
+ expect(next.run.economy.history[0]).toMatchObject({defensePurchased:90,defenseSold:70,cashChange:-20,openingCash:300,closingCash:280,profit:0});
  await resume(page);expect(await save(page)).toEqual(next);await enterDeployment(page);await expect(slot(page,4)).toContainText('電擊塔');
 });
 test('placement over occupied cell warns without opening removal or changing cart',async({page})=>{

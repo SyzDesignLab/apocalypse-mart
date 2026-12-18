@@ -21,7 +21,7 @@ test('free merge preserves type, paid cost and accumulated damage even in debt',
  const s={...bought,money:-5,board:{...bought.board,units:bought.board.units.map((u,i)=>({...u,hp:i===0?80:60}))}};
  const m=merge(s,1,2);expect(m.money).toBe(-5);expect(m.board.purchased).toBe(70);
  expect(m.board.units).toEqual([{slot:2,type:'fixture-a',level:2,hp:100,paidCost:70}]);
- const sold=sell(m,2);expect(sold.money).toBe(30);expect(sold.board.sold).toBe(35);expect(sold.board.units).toEqual([]);
+ const sold=sell(m,2);expect(sold.money).toBe(65);expect(sold.board.sold).toBe(70);expect(sold.board.units).toEqual([]);
 });
 test('merge rejects mismatches, destroyed units and maximum level',()=>{
  const a=buy(initial(300),[1,2,3]).state;const b=buy(a,[4],'fixture-b').state;
@@ -32,7 +32,7 @@ test('merge rejects mismatches, destroyed units and maximum level',()=>{
  expect(merge(capped,1,2)).toBe(capped);
 });
 test('sale uses actual paid cost and free equipment has no refund',()=>{
- const s=buy(initial(),[1]).state;expect(sell(s,1).money).toBe(82);expect(sell(s,1).board.sold).toBe(17);
+ const s=buy(initial(),[1]).state;expect(sell(s,1).money).toBe(100);expect(sell(s,1).board.sold).toBe(35);const night={...s,phase:"night" as const};expect(sell(night,1).money).toBe(82);expect(sell(night,1).board.sold).toBe(17);
  const free={...initial(),board:{...emptyDefense(),units:[{slot:1,type:'fixture-a',level:1,hp:100,paidCost:0}]}};
  expect(sell(free,1).money).toBe(free.money);
 });

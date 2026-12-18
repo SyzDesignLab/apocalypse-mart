@@ -1,4 +1,4 @@
-import {constructionConfig as c,gateMax,upgradePrice,type BuildTarget} from '../config/construction';
+import {constructionConfig as c,gateMax,yardRows,upgradePrice,type BuildTarget} from '../config/construction';
 import {inventoryCapacity,maxShelfSlots,shelfPrice} from './inventory';
 import type {Run} from './session';
 export type Construction={yardLevel:number;gateLevel:number;gateHp:number;upgrades:number;repairs:number};
@@ -39,5 +39,5 @@ export function build(run:Run,action:BuildAction):{run:Run;reason:string}{
  if(points<=0)return {run,reason:'物資券不足'};
  const price=points*c.repairPerPoint;
  if(!Number.isSafeInteger(state.repairs+price))return {run,reason:'支出超出範圍'};
- return {run:{...run,money:run.money-price,construction:{...state,gateHp:hp+points,repairs:state.repairs+price}},reason:'修復 '+points+' 點，支出 物資券 '+price};
+ return {run:{...run,money:run.money-price,construction:{...state,gateHp:hp+points,repairs:state.repairs+price},...(run.phase==='night'&&run.nightCombat?{nightCombat:{...run.nightCombat,effects:[...run.nightCombat.effects,{kind:'heal',x:3,y:yardRows(state.yardLevel),fromX:3,fromY:yardRows(state.yardLevel),at:run.nightCombat.elapsed,amount:points}]}}:{})},reason:'修復 '+points+' 點，支出 物資券 '+price};
 }

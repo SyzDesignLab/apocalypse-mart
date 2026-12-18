@@ -24,3 +24,6 @@
 .night-scene .deployment-street{max-width:100%}
 
 .night-scene .night-repair-row{grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:4px}.night-repair-button.action{width:auto;min-height:24px;padding:2px 8px;font-size:.75rem;white-space:nowrap;color:#33483a;background:#ded4b5}
+
+/* The visible road shares the complete horizontal battlefield edge. */
+.night-scene .deployment-street{width:100%}

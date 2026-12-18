@@ -1,7 +1,7 @@
 // DEV-07 provisional balance. Store level is the inventory level.
 export const constructionConfig={
  maxLevel:3,yardMaxLevel:7,gateHp:[100,160,240],
- gateUpgrade:[120,200],yardUpgrade:[150,250,400,650,1000,1600],repairPerPoint:1,
+ gateUpgrade:[120,200],yardUpgrade:[150,250,400,650,1000,1600],repairPerPoint:2,
 } as const;
 export const gateMax=(level:number)=>constructionConfig.gateHp[level-1]!;
 export const yardColumns=6;

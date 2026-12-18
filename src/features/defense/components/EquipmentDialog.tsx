@@ -1,13 +1,14 @@
 import {useState} from 'react';
-import {canChooseEnhancement,defenseStats,enhancementInterval,type DefenseAction,type DefenseUnit} from '../../../domain/defense';
+import {canChooseEnhancement,defenseRefund,defenseStats,enhancementInterval,type DefenseAction,type DefenseUnit} from '../../../domain/defense';
 import {defenseCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
+import type {Phase} from '../../../domain/session';
 import {EquipmentArt} from './DeploymentArt';
 import {ExtraStats,rangeLabel,roles} from './DeploymentDetails';
-export function EquipmentDialog({unit,mode,onClose,onAction,readOnly=false,legacyStats=false}:{unit:DefenseUnit;readOnly?:boolean;legacyStats?:boolean;mode:'remove'|'enhance';onClose:()=>void;onAction:(a:DefenseAction)=>boolean}){
+export function EquipmentDialog({unit,phase,mode,onClose,onAction,readOnly=false,legacyStats=false}:{unit:DefenseUnit;phase:Phase;readOnly?:boolean;legacyStats?:boolean;mode:'remove'|'enhance';onClose:()=>void;onAction:(a:DefenseAction)=>boolean}){
  const [selling,setSelling]=useState(false);
  const spec=defenseSpec(unit.type),stats=defenseStats(unit,legacyStats?legacyDefenseCatalog:defenseCatalog),choice=canChooseEnhancement(unit);
  const next=choice?unit.level:(Math.floor(unit.level/enhancementInterval)+1)*enhancementInterval;
- const refund=Math.floor(unit.paidCost/2);
+ const refund=defenseRefund(unit,phase);
  return <section role="dialog" aria-label={mode==='enhance'?'選擇特殊強化':'設備詳情'} data-testid="equipment-info" className="equipment-info" onKeyDown={e=>{if(e.key==='Escape'){if(selling)setSelling(false);else onClose();}}}>
  <header><span className="equipment-info-art"><EquipmentArt type={unit.type}/></span><div><strong>{spec?.name} Lv.{unit.level}</strong><small>{roles[unit.type]?.role??'舊式設備'}</small></div><button type="button" aria-label="關閉設備詳情" onClick={onClose}>×</button></header>
  {stats&&<div className="equipment-info-stats" aria-label="設備屬性"><span>傷害 <strong>{stats.damage}</strong></span><span>射程 <strong>{rangeLabel(stats)}</strong></span><span>攻擊間隔 <strong>{stats.intervalMs/1000} 秒</strong></span><span>下次特殊強化 <strong>{next>(spec?.maxHp.length??0)?'已達上限':'Lv.'+next}</strong></span><span>耐久 <strong>{unit.hp} / {spec?.maxHp[unit.level-1]}</strong></span>{stats.resistancePercent>0&&<span>減傷 {stats.resistancePercent}%</span>}<ExtraStats stats={stats}/></div>}

@@ -44,6 +44,7 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  const b=s?.enhancements?.find(e=>e.id===unit.enhancement)?.bonus;
  return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+(b?.slowPercent??0))};
 }
+export const defenseRefund=(unit:DefenseUnit,phase:Phase)=>phase==='dusk'?unit.paidCost:Math.floor(unit.paidCost/2);
 export function defenseTransaction(state:DefenseContext,action:DefenseAction,catalog:readonly DefenseSpec[]):DefenseResult{
  const reject=(reason:string):DefenseResult=>({state,reason});
  const {board,money,yardLevel,phase}=state;
@@ -79,8 +80,8 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
  }
  if(action.kind==='sell'){
   const u=find(action.slot);if(!u)return reject('設備不存在');
-  // Provisional: round actual accumulated cost down once.
-  const refund=Math.floor(u.paidCost/2);
+  // Deployment allows full recovery of the actual accumulated purchase cost.
+  const refund=defenseRefund(u,phase);
   return apply(board.units.filter(x=>x.slot!==u.slot),money+refund,board.purchased,board.sold+refund);
  }
  const from=find(action.from);

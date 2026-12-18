@@ -36,19 +36,19 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
  const initial=newGame(undefined,42).run;const run={...initial,money:5,construction:{...constructionOf(initial),gateHp:0}};
  expect(build(run,{kind:'repair',target:'gate',points:'full'}).run).toBe(run);
  const next=build(run,{kind:'repair',target:'gate',points:10}).run;
- expect(next.money).toBe(0);expect(next.construction?.gateHp).toBe(5);expect(next.construction).not.toHaveProperty('storeHp');
+ expect(next.money).toBe(1);expect(next.construction?.gateHp).toBe(2);expect(next.construction).not.toHaveProperty('storeHp');
  const oldRepair={...next,money:100};expect(build(oldRepair,{kind:'repair',target:'store',points:1} as unknown as BuildAction).run).toBe(oldRepair);
  expect(build(run,{kind:'buyShelf'}).run).toBe(run);
- const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toMatchObject({money:4,construction:{gateHp:1,repairs:1}}); const paused={...night,defensePaused:true as const};expect(build(paused,{kind:'repair',target:'gate',points:1}).run).toBe(paused);expect(build(night,{kind:'upgrade',target:'gate'}).run).toBe(night);
- const dusk={...run,phase:'dusk' as const,money:100};expect(build(dusk,{kind:'repair',target:'gate',points:'full'}).run.construction?.gateHp).toBe(100);
+ const night={...run,phase:'night' as const};expect(build(night,{kind:'repair',target:'gate',points:1}).run).toMatchObject({money:3,construction:{gateHp:1,repairs:2}}); const paused={...night,defensePaused:true as const};expect(build(paused,{kind:'repair',target:'gate',points:1}).run).toBe(paused);expect(build(night,{kind:'upgrade',target:'gate'}).run).toBe(night);
+ const dusk={...run,phase:'dusk' as const,money:200};expect(build(dusk,{kind:'repair',target:'gate',points:'full'}).run.construction?.gateHp).toBe(100);
  expect(build(run,{kind:'repair',target:'gate',points:-1}).run).toBe(run);
 });
 test('upgrade and repair ledger once, only repairs reduce operating profit',()=>{
  const initial=newGame(undefined,42).run;let run={...initial,construction:{...constructionOf(initial),gateHp:80}};
  expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
  run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
- const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:10,cashChange:-160,profit:-10,closingCash:140});
- const next=close(run);expect(next.money).toBe(140);expect(next.construction).toMatchObject({yardLevel:2,gateHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
+ const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:20,cashChange:-170,profit:-20,closingCash:130});
+ const next=close(run);expect(next.money).toBe(130);expect(next.construction).toMatchObject({yardLevel:2,gateHp:90,upgrades:0,repairs:0});expect(next.economy.history[0]).toEqual(statement);expect(dailyStatement(next).cashChange).toBe(0);
 });
 test('UI construction, refresh, insufficient funds and saved daily cost',async({page})=>{
  await start(page);await enterDeployment(page);await openBuild(page,'yard');await expect(page.getByTestId('yard-cell-13')).toHaveText('未解鎖');await page.getByRole('dialog',{name:'擴建前院'}).getByRole('button',{name:'升級前院 物資券 150',exact:true}).click();
@@ -62,8 +62,8 @@ test('UI construction, refresh, insufficient funds and saved daily cost',async({
 test('UI repair fixture preserves damage across days and persists partial repair',async({page})=>{
  await start(page);const initial=await save(page);initial.run.construction={...constructionOf(initial.run),gateHp:10};initial.run.money=5;
  await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});await resume(page);
- await enterDeployment(page);await page.getByTestId('deployment-gate-repair').click();await expect(page.getByRole('dialog',{name:'大門維修'})).toBeVisible();await expect(page.getByRole('dialog',{name:'大門維修'}).getByRole('button',{name:'升級大門 物資券 120'})).toHaveCount(0);await button(page,'維修大門 最多 10 點').click();await expect(page.getByTestId('gate-hp')).toHaveText('耐久 15 / 100');
- await nextDay(page);const next=await save(page);expect(next.run.money).toBe(0);expect(next.run.construction.gateHp).toBe(15);expect(next.run.construction).not.toHaveProperty('storeHp');expect(next.run.economy.history[0].repairs).toBe(5);
+ await enterDeployment(page);await page.getByTestId('deployment-gate-repair').click();await expect(page.getByRole('dialog',{name:'大門維修'})).toBeVisible();await expect(page.getByRole('dialog',{name:'大門維修'}).getByRole('button',{name:'升級大門 物資券 120'})).toHaveCount(0);await button(page,'維修大門 最多 10 點').click();await expect(page.getByTestId('gate-hp')).toHaveText('耐久 12 / 100');
+ await nextDay(page);const next=await save(page);expect(next.run.money).toBe(1);expect(next.run.construction.gateHp).toBe(12);expect(next.run.construction).not.toHaveProperty('storeHp');expect(next.run.economy.history[0].repairs).toBe(4);
  await resume(page);expect(await save(page)).toEqual(next);
 });
 test('day 100 runs without a cap and market announcements remain deterministic',async({page})=>{
