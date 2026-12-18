@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {balanceDays,balanceProfiles,simulateBalance,mergePair,actualMergeOutput} from './nightBalanceFixtures';
-import {createNightCombat,fullyEntered,roadEdge,stepNightCombat,waveSchedule,waveCount,zombieSpec,zombieCatalog,validNightCombat,type NightCombat,type Enemy} from '../../src/domain/nightCombat';
+import {createNightCombat,entryPosition,fullyEntered,roadEdge,stepNightCombat,waveSchedule,waveCount,zombieSpec,zombieCatalog,validNightCombat,type NightCombat,type Enemy} from '../../src/domain/nightCombat';
 import {defenseCatalog} from '../../src/data/defense';
 import {defenseStats,type DefenseBoard} from '../../src/domain/defense';
 import {constructionOf,build} from '../../src/domain/construction';
@@ -45,7 +45,7 @@ test('night combat full body protection covers machine, mortar splash and shock 
   expect(next.stats.damage[u.type]??0).toBeGreaterThan(0);
  }
  const dead=stepNightCombat(scene([{...inside,hp:1}]),board([unit('prototype-turret',1)]),7,1,100).combat;
- expect(dead.enemies).toHaveLength(0);expect(dead.effects.find(e=>e.kind==='kill')).toMatchObject({enemyKind:'walker',enemyId:2});expect(dead.outcome).toBe('defended');
+ expect(dead.enemies).toHaveLength(0);expect(dead.effects.find(e=>e.kind==='kill')).toMatchObject({enemyKind:'walker',enemyId:2});expect(dead.outcome).toBeNull();let aftermath=dead;for(let i=0;i<6;i++)aftermath=stepNightCombat(aftermath,board([]),7,1,100).combat;expect(aftermath.outcome).toBe('defended');
  let entering=scene([partial]);
  for(let i=0;i<20&&entering.enemies[0]&&!fullyEntered(entering.enemies[0],2);i++)entering=stepNightCombat(entering,board([]),7,1,100).combat;
  expect(fullyEntered(entering.enemies[0]!,2)).toBe(true);
@@ -77,7 +77,7 @@ test('night combat repair after gate zero does not erase an existing intruder',(
  let run=advanceRun({...base,phase:'dusk',trading:{...base.trading,closed:true}});
  run={...run,construction:{...constructionOf(run),gateHp:0},nightCombat:{...run.nightCombat!,enemies:[{...enemy(0,'walker',3,0,12),breachSince:0}],elapsed:2900}};
  const repaired=build(run,{kind:'repair',target:'gate',points:10}).run;
- expect(repaired.money).toBe(run.money-10);expect(constructionOf(repaired).gateHp).toBe(10);
+ expect(repaired.money).toBe(run.money-20);expect(constructionOf(repaired).gateHp).toBe(10);
  const next=tickDefense(repaired);expect(next.battleResult).toMatchObject({outcome:'breached',endGateHp:10});expect(constructionOf(next).gateHp).toBe(80);
 });
 test('night combat 50 deterministic balance cases and merge output tradeoff',()=>{
@@ -94,4 +94,29 @@ test('night combat 50 deterministic balance cases and merge output tradeoff',()=
   expect(total(pair.after)).toBeLessThanOrEqual(total(pair.before));
   const actual=actualMergeOutput(type,2);expect(actual.before).toBeGreaterThan(0);expect(actual.after).toBeGreaterThan(actual.before/2);
  }
+});
+
+test('night combat three distinct outside entrances and per-victim actual damage',()=>{
+ const schedule=waveSchedule(1),rows=2,edge=roadEdge(rows),positions=schedule.map((_,i)=>entryPosition(schedule,i,rows,2));
+ expect(positions.some(p=>p.x<0)).toBe(true);expect(positions.some(p=>p.x>6)).toBe(true);expect(positions.some(p=>p.y>edge)).toBe(true);
+ for(const [i,p] of positions.entries())expect(fullyEntered(enemy(i,schedule[i]!.kind,p.x,p.y),rows)).toBe(false);
+ const pair=[enemy(0,'walker',2,2.3,12),enemy(1,'walker',2.3,2.4,12)];
+ const mg=stepNightCombat(scene(pair),board([unit('prototype-turret',8)]),7,1,100).combat;
+ expect(mg.enemies.map(e=>e.hp)).toEqual([10,12]);expect(mg.effects.filter(e=>e.kind==='damage').map(e=>e.amount)).toEqual([2]);expect(mg.effects.filter(e=>e.kind==='shot')).toHaveLength(1);
+ const mortar=stepNightCombat(scene(pair),board([unit('mortar-tower',8)]),7,1,100).combat;
+ expect(mortar.effects.filter(e=>e.kind==='damage').map(e=>e.amount)).toEqual([12,12]);expect(mortar.stats.damage['mortar-tower']).toBe(24);
+ const shock=stepNightCombat(scene(pair),board([unit('shock-tower',8)]),7,1,100).combat;
+ expect(shock.effects.filter(e=>e.kind==='damage').map(e=>e.amount)).toEqual([3,3]);
+ const armor=stepNightCombat(scene([enemy(0,'brute',2,2.3,30)]),board([unit('prototype-turret',8)]),7,1,100).combat;
+ expect(armor.effects.find(e=>e.kind==='damage')?.amount).toBe(1.4);
+ const gate=stepNightCombat(scene([enemy(0,'walker',2,2.15,12)]),board([]),7,1,1);
+ expect(gate.gateHp).toBe(0);expect(gate.combat.effects.find(e=>e.kind==='gateDamage')?.amount).toBe(1);
+});
+test('night combat new side spawns and floating effects stay save-valid',()=>{
+ let combat=createNightCombat(),hp=100;const defense=board([unit('prototype-turret',1)]);
+ for(let i=0;i<1200&&!combat.outcome;i++){
+  const next=stepNightCombat(combat,defense,1,1,hp);combat=next.combat;hp=next.gateHp;
+  if(!combat.outcome)expect(validNightCombat(combat,1,1)).toBe(true);
+ }
+ expect(combat.outcome).not.toBeNull();
 });

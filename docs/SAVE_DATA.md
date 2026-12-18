@@ -53,3 +53,6 @@ NightCombat及BattleResult新增可選 model:2，缺少表示原 DEV-10 模型�
 ## DEV-12 獨立測試資料
 正式 SAVE_VERSION=12、原 storage key apocalypse-mart:save 不變。測試 envelope v1 存於 apocalypse-mart:dev-toolbox（initial/current/previous 完整 GameSave 快照）；只接受 run.devTest===true 且通過相同結構驗證與測試專用欄位合法範圍。正式讀寫拒絕測試 marker、覆寫規則與測試歷史。所有測試交易走同一 session commit 但以測試 key 做比較後寫入，失敗不更動記憶體或正式資料；離開測試模式重新讀取正式檔。建立／複製測試覆蓋舊測試需確認。快照隨瀏覽器保存，撤銷上次消耗 previous，還原 initial 會另留當前狀態可復原。
 run.devCashDelta、DailyStatement.testCashAdjustment 將測試現金增減與現金流分開：openingCash+cashChange+testCashAdjustment=closingCash；test=true 標識測試結算、合成歷史與戰報。免費購買保留正常供應量、成本與支出記帳，再注入等額測試調整。測試戰鬥 devCombat、devSettings、spawnClock、extraSpawns 與戰報的實際 schedule/tuning 僅測試驗證接受。TradingDay.test 可調整 deterministic 訂單數、預算、滿意度及交易反應；已結算收據對應覆寫保留，重設只移除未結算覆寫。日期重建以市場生成及合法結算連續負債結構初始化，不直接竄改正式日期；原檔從未被覆寫。
+
+## DEV-13 相容擴充（V12不升版）
+夜戰model2沿原排程，敵人x允許左右入口外至種類extent；原位置及舊model1仍可讀取。effects新增damage/gateDamage/heal及正數amount，時間窗600ms，舊無amount效果保持合法；數字只是視覺事件，不重算歷史帳或造成傷害。全滅後最後damage效果消退才結算成功。攻陷畫面從已保存的battleResult呈現，重新整理回獨立損失畫面但不重扣款。修繕實付總額沿既有repairs欄位，不追溯。

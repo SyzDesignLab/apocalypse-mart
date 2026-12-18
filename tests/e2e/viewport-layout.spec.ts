@@ -41,6 +41,7 @@ for(const outcome of ['defended','breached'] as const){
   for(let i=0;i<1200&&run.phase==='night';i++)run=tickDefense(run);
   expect(run.phase).toBe('midnight');expect(run.battleResult?.outcome).toBe(outcome);
   await page.setViewportSize(sizes[0]!);await resume(page,run);
+  if(outcome==='breached'){for(const size of sizes){await page.setViewportSize(size);await fixedRoot(page);await inside(button(page,'查看完整戰報'),true);}await button(page,'查看完整戰報').click();}
   const report=page.getByTestId('battle-result'),body=report.locator('.report-scroll'),header=report.locator('.report-header'),next=button(page,'進入每日結算');
   for(const size of sizes){
    await page.setViewportSize(size);
@@ -107,4 +108,13 @@ test('viewport layout other phase transitions keep the canvas and main actions a
  await button(page,'提前打烊').click();await button(page,'確認打烊').click();
  await inside(button(page,'開始戰鬥部署'),true);await fixedRoot(page);await startDeployment(page);
  await inside(button(page,'部署完成'),true);await inside(page.getByTestId('deployment-gate-hp'));await fixedRoot(page);
+});
+
+test('viewport layout dawn skip remains completely within the fixed canvas',async({page})=>{
+ const run={...game.run,phase:'midnight' as const,trading:{...game.run.trading,closed:true}};
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await resume(page,run);await page.clock.install();
+ await button(page,'開啟新的一天').click();
+ for(const size of sizes){await page.setViewportSize(size);await inside(button(page,'略過轉場'),true);}
+ await button(page,'略過轉場').click();await expect(page.getByTestId('market-radio')).toBeVisible();
 });

@@ -33,15 +33,28 @@ export function NightBattleArt({combat,geometry,day,rows,settings}:{combat:Night
  const clip=useId();
  if(!combat||!geometry)return null;
  const model=modelOf(combat),edge=roadEdge(rows);
+ // The yard stays aligned to its cells; the road extends all the way to the
+ // actual viewport-world edges (rather than an invisible interior spawn line).
+ const point=(x:number,y:number)=>{
+  if(model===1||y<=rows)return {x,y};
+  const blend=Math.min(1,Math.max(0,(y-rows)/.8));
+  return {x:x+(geometry.x+x*(geometry.w/6)-x)*blend,y:rows+(y-rows)*(geometry.y+geometry.h-rows)/(edge-rows)};
+ };
+ const ordinals=new Map<number,number>();
+ const numbers=combat.effects.filter(e=>e.amount!==undefined).map(e=>{const ordinal=ordinals.get(e.at)??0;ordinals.set(e.at,ordinal+1);return {...e,ordinal};});
+ const motionless=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
  return <svg className="night-battle-art" data-testid="night-battle-art" aria-hidden="true" viewBox={`${geometry.x} ${geometry.y} ${geometry.w} ${geometry.h}`} preserveAspectRatio="none">
- <defs><clipPath id={clip}><rect x={geometry.x} y={geometry.y} width={geometry.w} height={Math.max(0,edge-geometry.y)}/></clipPath></defs>
- {model===2&&<path d={`M0 ${edge}H6`} stroke="#a3afa0" strokeOpacity=".45" strokeWidth=".025" strokeDasharray=".12 .1"/>}
- {combat.effects.map((e,i)=>{const age=combat.elapsed-e.at;if(e.kind==='kill'&&e.enemyKind){const z=zombieSpec(e.enemyKind,day,model,combat.tuning);return <g key={'death-'+e.enemyId} data-testid="enemy-death" opacity={Math.max(0,1-age/nightBalance.corpseMs)} transform={`translate(${e.x} ${e.y}) rotate(${Math.min(90,age/2+20)}) scale(${z.extent/.28})`}><ZombieBody kind={e.enemyKind}/></g>;}
+ <defs><clipPath id={clip}><rect x={geometry.x} y={geometry.y} width={geometry.w} height={geometry.h}/></clipPath></defs>
+
+ {combat.effects.filter(e=>e.amount===undefined).map((event,i)=>{const e={...event,...point(event.x,event.y)};const age=combat.elapsed-e.at;if(e.kind==='kill'&&e.enemyKind){const z=zombieSpec(e.enemyKind,day,model,combat.tuning);return <g key={'death-'+e.enemyId} data-testid="enemy-death" opacity={Math.max(0,1-age/nightBalance.corpseMs)} transform={`translate(${e.x} ${e.y}) rotate(${Math.min(90,age/2+20)}) scale(${z.extent/.28})`}><ZombieBody kind={e.enemyKind}/></g>;}
  return <g key={e.at+'-'+i} opacity={Math.max(.18,1-age/500)}>
- {e.kind==='shot'?<line x1={e.fromX} y1={e.fromY} x2={e.x} y2={e.y} stroke="#ffd78a" strokeWidth=".045" strokeLinecap="round"/>:e.kind==='shock'?<><path d={`M${e.fromX} ${e.fromY}L${(e.fromX+e.x)/2+.1} ${(e.fromY+e.y)/2-.16}L${e.x} ${e.y}`} fill="none" stroke="#b2f4ff" strokeWidth=".065"/><circle cx={e.x} cy={e.y} r=".52" stroke="#a6e8ff" fill="none" strokeWidth=".035"/></>:<circle cx={e.x} cy={e.y} r={e.kind==='mortar'?.75:e.kind==='gate'?.32:.24} fill={e.kind==='mortar'?'#eeab66':e.kind==='gate'?'#efb96f':'#b6b69a'} fillOpacity=".32" stroke="#f6d4a0" strokeWidth=".04"/>}</g>;})}
+ {e.kind==='shot'?<line x1={e.fromX} y1={e.fromY} x2={e.x} y2={e.y} stroke="#ffd78a" strokeWidth=".045" strokeLinecap="round"/>:e.kind==='shock'?<><path d={`M${e.fromX} ${e.fromY}L${(e.fromX+e.x)/2+.1} ${(e.fromY+e.y)/2-.16}L${e.x} ${e.y}`} fill="none" stroke="#b2f4ff" strokeWidth=".065"/><circle cx={e.x} cy={e.y} r=".52" stroke="#a6e8ff" fill="none" strokeWidth=".035"/></>:<circle cx={e.x} cy={e.y} r={e.kind==='mortar'?1.2:e.kind==='gate'?.32:.24} fill={e.kind==='mortar'?'#eeab66':e.kind==='gate'?'#efb96f':'#b6b69a'} fillOpacity=".32" stroke="#f6d4a0" strokeWidth=".04"/>}</g>;})}
  <g clipPath={model===2?'url(#'+clip+')':undefined}>
- {combat.enemies.map(e=>{const z=zombieSpec(e.kind,day,model,combat.tuning);return <g key={e.id} data-testid={'enemy-'+e.id} data-entered={fullyEntered(e,rows,model)} transform={`translate(${e.x} ${e.y}) scale(${z.extent/.28})`}><ZombieBody kind={e.kind}/>{!settings?.hideHealth&&<><rect x="-.18" y="-.34" width=".36" height=".05" rx=".02" fill="#27332b"/><rect x="-.18" y="-.34" width={.36*e.hp/z.hp} height=".05" rx=".02" fill="#dd927b"/></>}{settings?.showCollision&&<circle r=".28" fill="none" stroke={fullyEntered(e,rows,model)?"#8fff80":"#ffb27d"} strokeWidth=".025"/>}{e.controlUntil>combat.elapsed&&<circle r=".28" stroke="#92d6eb" strokeWidth=".025" strokeDasharray=".08 .04" fill="none"/>}</g>;})}
- </g></svg>;
+ {combat.enemies.map(e=>{const z=zombieSpec(e.kind,day,model,combat.tuning),p=point(e.x,e.y);return <g key={e.id} data-testid={'enemy-'+e.id} data-entered={fullyEntered(e,rows,model)} transform={`translate(${p.x} ${p.y}) scale(${z.extent/.28})`}><ZombieBody kind={e.kind}/>{!settings?.hideHealth&&<><rect x="-.18" y="-.34" width=".36" height=".05" rx=".02" fill="#27332b"/><rect x="-.18" y="-.34" width={.36*e.hp/z.hp} height=".05" rx=".02" fill="#dd927b"/></>}{settings?.showCollision&&<circle r=".28" fill="none" stroke={fullyEntered(e,rows,model)?"#8fff80":"#ffb27d"} strokeWidth=".025"/>}{e.controlUntil>combat.elapsed&&<circle r=".28" stroke="#92d6eb" strokeWidth=".025" strokeDasharray=".08 .04" fill="none"/>}</g>;})}
+ </g>
+ {numbers.map(e=>{const age=combat.elapsed-e.at,p=point(e.x,e.y),offset=(e.ordinal%5-2)*.11;return <text key={e.at+'-damage-'+e.ordinal} data-testid={e.kind==='heal'?'heal-number':'damage-number'} data-amount={e.amount} x={p.x+offset} y={p.y-.45-(motionless?0:age/600*.48)} fill={e.kind==='heal'?'#b6f5a0':e.kind==='gateDamage'?'#ff9d91':'#fff2cf'} stroke="#26332c" strokeWidth=".055" paintOrder="stroke" fontSize=".32" fontWeight="800" textAnchor="middle" opacity={motionless?1:Math.min(1,(600-age)/180)}>{e.kind==='heal'?'+':''}{e.amount}</text>;})}
+ </svg>;
 }
 export function NightHUD({run,speed,onSpeed,onPause,onSettings,zoom,onReset,stalled,onRetry}:{run:Run;speed:TestSpeed;onSpeed:(speed:TestSpeed)=>void;onPause:()=>void;onSettings:()=>void;zoom:number;onReset:()=>void;stalled:boolean;onRetry:()=>void}){
  const combat=run.nightCombat,model=modelOf(combat),schedule=combatSchedule(run.day,model,combat?.tuning,combat?.extraSpawns),killed=combat?combatTotals(combat.stats).killed:0;

@@ -1,0 +1,14 @@
+.game-shell>.breach-screen,.game-shell>.report-breached{background:#392c2c;color:#ebd8c1;border-color:#987568}
+.breach-screen .report-header,.report-breached .report-header{background:#542f30;color:#efd9c6;border:1px solid #a77669}
+.breach-screen .report-header h2,.report-breached .report-header h2{color:#f1b19c}
+.breach-art{width:100%;max-height:190px;display:block;border-radius:4px;border:1px solid #74554b}
+.breach-copy{text-align:center;font-size:.9rem;margin:2px 0}
+.breach-screen .breach-loss,.report-breached .finance-rows{background:#292827;color:#eadbc4;padding:9px;border:1px solid #79594f;border-radius:6px}
+.breach-screen .finance-negative,.report-breached .finance-negative{color:#ffa692}
+.breach-screen .battle-recovered,.report-breached .battle-recovered{background:#433c36;color:#dfd1b7}
+.breach-screen .report-actions>.primary,.report-breached .report-actions>.primary{background:#b58b77;color:#292323;border-color:#bf9480}
+.report-breached .report-kills{background:#584338;color:#f0d9c3;border-color:#987568}
+.breach-screen .report-header{animation:breach-alarm .65s ease-out both}
+@keyframes breach-alarm{from{background:#8c443b}to{background:#542f30}}
+@media(prefers-reduced-motion:reduce){.breach-screen .report-header{animation:none}}
+:root[data-dev-skip-motion] .breach-screen .report-header{animation:none}

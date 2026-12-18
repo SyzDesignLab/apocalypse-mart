@@ -1,6 +1,6 @@
 import {defenseCatalog,deploymentCatalog} from '../../src/data/defense';
 import {defenseTransaction,emptyDefense,type DefenseAction,type DefenseContext,type DefenseUnit} from '../../src/domain/defense';
-import {gateMax,yardSlots,yardRows} from '../../src/config/construction';
+import {constructionConfig,gateMax,yardSlots,yardRows} from '../../src/config/construction';
 import {createNightCombat,stepNightCombat,combatTotals,fullyEntered,waveSchedule,type NightCombat} from '../../src/domain/nightCombat';
 export const balanceDays=[1,3,5,7,10,15,20,30,47,60] as const;
 export const balanceProfiles=['low','normal','high','machine','mixed'] as const;
@@ -30,7 +30,7 @@ export function simulateBalance(day:number,profile:BalanceProfile,activeRepair=f
  const {board,budget,yardLevel,gateLevel,constructionCost}=balanceBoard(day,profile);
  let combat:NightCombat=createNightCombat(),gateHp=gateMax(gateLevel),violations=0,peakEnemies=0,peakEffects=0,repairSpend=0,totalGateDamage=0,spawnedFully=new Set<number>();
  for(let i=0;i<1800&&!combat.outcome;i++){
-  if(activeRepair&&gateHp<=gateMax(gateLevel)/2){const repair=Math.min(gateMax(gateLevel)-gateHp,budget-board.purchased-repairSpend);gateHp+=repair;repairSpend+=repair;}
+  if(activeRepair&&gateHp<=gateMax(gateLevel)/2){const repair=Math.min(gateMax(gateLevel)-gateHp,Math.max(0,Math.floor((budget-board.purchased-repairSpend)/constructionConfig.repairPerPoint)));gateHp+=repair;repairSpend+=repair*constructionConfig.repairPerPoint;}
   const before=combat,previousHp=gateHp;
   const next=stepNightCombat(combat,board,day,yardLevel,gateHp);combat=next.combat;gateHp=next.gateHp;totalGateDamage+=previousHp-gateHp;
   const byId=new Map(combat.enemies.map(e=>[e.id,e]));

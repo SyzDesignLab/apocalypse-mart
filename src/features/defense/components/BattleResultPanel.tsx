@@ -6,13 +6,16 @@ import {gateMax} from '../../../config/construction';
 import {constructionOf} from '../../../domain/construction';
 import type {Run} from '../../../domain/session';
 import {StoreExterior} from './DeploymentArt';
+import {BreachScreen} from './BreachScreen';
 export function BattleResultPanel({run,onContinue}:{run:Run;onContinue:()=>void}){
  const [skip,setSkip]=useState(false);
+ const [showReport,setShowReport]=useState(false);
  const result=run.battleResult;if(!result)return null;
  const totals=result.stats?combatTotals(result.stats):null;
  const breached=result.outcome==='breached',b=constructionOf(run);
+ if(breached&&!showReport)return <BreachScreen run={run} onReport={()=>setShowReport(true)}/>;
  const damageTypes=[...new Set([...deploymentCatalog.map(d=>d.type),...Object.keys(result.stats?.damage??{})])];
- return <section className={'panel battle-result-panel report-full'+(skip?' report-skip':'')} data-testid="battle-result" aria-label="夜間戰鬥結算">
+ return <section className={'panel battle-result-panel report-full'+(breached?' report-breached':'')+(skip?' report-skip':'')} data-testid="battle-result" aria-label="夜間戰鬥結算">
  <header className="report-header"><small>DEFENSE REPORT</small><h2>{breached?'防禦失敗':'防禦成功'}</h2><p>DAY {result.day} ・夜間戰鬥結算{result.test?' · 測試戰報':''}</p></header><div className="report-scroll">
  <div className="battle-result-art"><StoreExterior/></div>
  {breached&&<p>商店遭到殭屍攻陷，需要進行店面修繕。</p>}
