@@ -31,7 +31,12 @@ test('narrow viewport retains dialogue and controls, shelf cells stay fixed in s
   await button(page,'全部').click();const b=await page.getByTestId('shelf-fish').evaluate(el=>(el as HTMLElement).offsetHeight);expect(Math.abs(a-b)).toBeLessThan(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }
- await settings(page);await expect(button(page,'提前打烊')).toBeVisible();await expect(button(page,'返回主選單')).toBeVisible();await button(page,'關閉設定').click();await expect(button(page,'提前打烊')).toHaveCount(0);await button(page,'關閉末日終端').click();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);
+ await settings(page);await expect(button(page,'提前打烊')).toBeVisible();await expect(button(page,'返回主選單')).toBeVisible();
+ const dialog=page.getByRole('dialog',{name:'營業設定'}),bounds=(await dialog.boundingBox())!,viewport=page.viewportSize()!;
+ expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(viewport.width);
+ expect(bounds.y).toBeGreaterThanOrEqual(0);expect(bounds.y+bounds.height).toBeLessThanOrEqual(viewport.height);
+ expect(bounds.x+bounds.width/2).toBeCloseTo(viewport.width/2,0);
+ await button(page,'關閉設定').click();await expect(button(page,'提前打烊')).toHaveCount(0);await button(page,'關閉末日終端').click();await expect(page.getByTestId('terminal-overlay')).toHaveCount(0);
 });
 test('customer remains grounded and slides out while counter and shelf stay present',async({page})=>{
  await page.setViewportSize({width:480,height:900});await fixture(page,['water']);

@@ -65,7 +65,11 @@ test('dev14 gate shakes only on actual gate damage and settles without moving ba
  await open(page,{...run,defensePaused:true});
  const gate=page.getByTestId('gate-art');await expect(gate).toHaveClass(/gate-art-hit/);
  await expect(gate).toHaveCSS('animation-name','gate-hit-shake');await expect(page.locator('.deployment-world')).not.toHaveCSS('animation-name','gate-hit-shake');
- const range=await gate.evaluate(el=>{const a=el.getAnimations()[0];return (a.effect as KeyframeEffect).getKeyframes().map(f=>f.transform);});
- expect(range).toContain('translateX(-2px)');expect(range).toContain('translateX(2px)');
+ // Browsers may serialize translateX as translate or a matrix; verify the
+ // actual geometry, not the equivalent transform string spelling.
+ const range=await gate.evaluate(el=>{const a=el.getAnimations()[0];return (a.effect as KeyframeEffect).getKeyframes().map(f=>{const m=new DOMMatrixReadOnly(String(f.transform??'none'));return {x:m.e,y:m.f,a:m.a,b:m.b,c:m.c,d:m.d};});});
+ expect(Math.min(...range.map(f=>f.x))).toBe(-2);expect(Math.max(...range.map(f=>f.x))).toBe(2);
+ expect(range[0].x).toBe(0);expect(range.at(-1)?.x).toBe(0);
+ for(const f of range)expect({y:f.y,a:f.a,b:f.b,c:f.c,d:f.d}).toEqual({y:0,a:1,b:0,c:0,d:1});
  await page.emulateMedia({reducedMotion:'reduce'});await expect(gate).toHaveCSS('animation-name','none');
 });
