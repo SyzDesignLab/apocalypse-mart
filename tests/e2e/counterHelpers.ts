@@ -10,4 +10,7 @@ export async function deliver(page:Page){await dragTo(page,page.getByTestId('sca
 export async function waitCustomer(page:Page){
  await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('apocalypse-mart:save')!).run.feedbackPending);
 }
-export async function settings(page:Page){await page.getByRole('button',{name:'設定',exact:true}).click();}
+export async function settings(page:Page){
+ if(await page.getByTestId('day-screen').count())await page.getByTestId('terminal-dock').click();
+ await page.getByRole('button',{name:'設定',exact:true}).click();
+}

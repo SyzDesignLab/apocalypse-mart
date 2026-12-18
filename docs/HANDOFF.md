@@ -481,3 +481,9 @@ main基準合併後 Push CI 50006569404 已成功，deploy job 154152998035 確�
 本機 typecheck、lint、build成功；第一次局部測試30個純規則通過（含50組平衡），40個瀏覽器案例無法啟動，原因此環境 /usr/lib/chromium/chromium 不存在、預設Vite介面枚舉失敗，非產品瀏覽器驗收結果；已另用127.0.0.1臨時測試配置重跑相關純規則，不提交該配置。最新完整雙CI、預覽SHA核對及合併待完成。禁止提前Merge或宣稱可人工驗收。下一步查看同PR實際CI，修正其失敗，再精確部署核對及合併；日夜收益連接待另行確認。
 
 本機最新重跑：23/23目標純規則通過（含新增進場/逐目標與保存測試、50組平衡），lint 104 TS、TypeScript及Vite build通過；瀏覽器仍由CI承擔。
+
+## DEV-14｜2026-12-18 商店介面、歷史紀錄與攻陷動畫（已確認）
+基準 main 41d5e7ceb87004dad35e0c91c19bb66d5635ce3a，DEV-13 PR #31 已合併；Push 50226255930 / PR 50226260961 各532 passed，部署 job 154911720845 精確核對 4534d50525963d5f2c3681002ad36f6aaade412c；main 與 head 檔案 diff 空。DEV-14 分支 dev/DEV-14-shop-breach-history。
+計畫：大門有效受擊時僅微幅1–2px震動；攻陷2.5秒由慢至快全畫面震動、單次閃光與破敗灰盒；結算頁原文補充、小費式紅色帶翅物資券自餘額中央向上飛散、1.5秒視覺扣款。白天顧客左35%原高150，對話右65%及局部自動捲動，終端最左小費罐右鄰；移除三個商店階段工具列及幾何鎖定欄，白天設定移終端，等高等寬選項、右上叉。SURVIVOR LOG 平時讀取歷日結算、分類戰報/財務/營業，今日黃昏自動結算維持；歷史缺欄不補造。沿用V12可選歷史快照欄，不改經濟、戰鬥規則或測試隔離。測試：原532回歸（只更新已改位置、入口、關閉等斷言），新增存檔歷史、動畫時序與幾何驗收，完整雙CI及Pages SHA才合併。
+
+DEV-14 已實作：StoreSession/DaySettings/checkout.css/storeLayout/DuskSession 切換終端設定及左右配置，SurvivorHistory 新元件和 economy/Statement/gameSave optional 快照；DefensePanel/GateArt CSS、BreachScreen/BreachBalance 受擊、閃光及扣款效果。既有攻陷公式和經濟不改。歷日戰報保留整體統計（不逐種保存敵人和塔明細），較早存檔只能顯示原有財務及勝敗，無缺失明細補造；商店破敗沿用既有灰盒圖，不新製正式美術。操作設定同尺寸右上關閉，夜間／部署設定同樣更新；採購內原設定入口保留。四個新驗收案例×三環境，原回歸不刪，Playwright 列出544 tests / 32 files。本機 lint 107 TS、tsc/Vite build、18/18相關純規則（含新歷日保存及破損資料、50組戰鬥平衡）通過。另實際嘗試瀏覽器 UI，因 /usr/lib/chromium/chromium 缺失未能啟動，不能視為實機驗收；完整 CI、精確部署、Merge 待完成。main PR31合併後 CI 50265320196 執行中。使用者待辦：沒有，待測試部署驗證。
