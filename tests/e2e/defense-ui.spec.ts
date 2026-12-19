@@ -34,7 +34,7 @@ test('direct placement toggles previews; insufficient funds atomic and exact pay
 });
 test('drag merge, move and removal persist with cash ledger and cross-day reset',async({page})=>{
  await start(page);await select(page);await slot(page,1).click();await slot(page,2).click();await buy(page);
- await drag(page,1,2);await expect(slot(page,2)).toContainText('Lv.2');await expect(slot(page,1)).toContainText('空格');
+ await drag(page,1,2);await button(page,'確認合成').click();await expect(slot(page,2)).toContainText('Lv.2');await expect(slot(page,1)).toContainText('空格');
  await expect(page.getByRole('dialog')).toHaveCount(0);
  await drag(page,2,3);await expect(slot(page,3)).toContainText('Lv.2');
  await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();
@@ -66,7 +66,7 @@ test('night pause persists and blocks all mutations; night movement allowed',asy
  await expect(slot(page,1)).toBeDisabled();await expect(button(page,'測試：結束夜晚')).toHaveCount(0);await expect(slot(page,3)).toBeEnabled();await slot(page,3).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(page.getByRole('button',{name:/出售設備/})).toHaveCount(0);await button(page,'關閉設備詳情').click();
  await expect(page.getByTestId('defense-select-prototype-turret')).toBeDisabled();
  expect(await save(page)).toEqual(paused);await resume(page);await expect(button(page,'繼續夜晚')).toBeVisible();
- await button(page,'繼續夜晚').click();await drag(page,3,2);await expect(slot(page,2)).toContainText('Lv.2');await finishNight(page);
+ await button(page,'繼續夜晚').click();await drag(page,3,2);await button(page,'確認合成').click();await expect(slot(page,2)).toContainText('Lv.2');await finishNight(page);
 });
 test('V10 migration preserves old cash, construction and trading',async({page})=>{
  const s=newGame(undefined,42);const old={...s,version:10,run:{...legacyMarketRun(s.run,false),money:123}};
@@ -95,7 +95,7 @@ test('touch pointer drag merges without opening removal dialog',async({browser,b
  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
  await expect(page.getByTestId('defense-drag-ghost')).toBeVisible();
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- await expect(page.getByTestId('defense-drag-ghost')).toHaveCount(0);
+ await expect(page.getByTestId('defense-drag-ghost')).toHaveCount(0);await button(page,'確認合成').tap();
  await expect(slot(page,1)).toContainText('Lv.2');await expect(slot(page,2)).toContainText('空格');await expect(page.getByRole('dialog')).toHaveCount(0);
  }finally{await context.close();}
 });
@@ -125,6 +125,6 @@ test('drag ghost follows pointer, ignores hit testing and clears after valid and
  await page.mouse.move(tx,ty,{steps:8});await expect(ghost).toBeVisible();await expect(page.getByTestId('deployment-range')).toHaveAttribute('data-mode','global');await expect(ghost).toContainText('機槍塔');await expect(ghost).toContainText('Lv.1');
  await expect(ghost).toHaveCSS('opacity','0.62');await expect(ghost).toHaveCSS('pointer-events','none');
  const bounds=(await ghost.boundingBox())!;expect(Math.abs(bounds.x+bounds.width/2-tx)).toBeLessThan(2);expect(Math.abs(bounds.y+bounds.height/2-ty)).toBeLessThan(2);
- await page.mouse.up();await expect(ghost).toHaveCount(0);await expect(page.getByTestId('deployment-range')).toHaveCount(0);await expect(slot(page,2)).toContainText('Lv.2');await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.mouse.up();await expect(ghost).toHaveCount(0);await expect(page.getByTestId('deployment-range')).toHaveCount(0);await button(page,'確認合成').click();await expect(slot(page,2)).toContainText('Lv.2');await expect(page.getByRole('dialog')).toHaveCount(0);
  const before=await save(page);await page.mouse.move(tx,ty);await page.mouse.down();await page.mouse.move(3,3,{steps:8});await expect(ghost).toBeVisible();await page.mouse.up();await expect(ghost).toHaveCount(0);expect(await save(page)).toEqual(before);
 });

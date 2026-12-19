@@ -45,6 +45,35 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+(b?.slowPercent??0))};
 }
 export const defenseRefund=(unit:DefenseUnit,phase:Phase)=>phase==='dusk'?unit.paidCost:Math.floor(unit.paidCost/2);
+// Additional fee only: the material's already-paid purchase cost is not charged again.
+const mergeFeeGrowth=.20,mergeFeeRounding=5;
+export const mergeFee=(price:number,level:number)=>Math.round(price*mergeFeeGrowth*(level-1)**2/mergeFeeRounding)*mergeFeeRounding;
+type MergeQuote={material:DefenseUnit;main:DefenseUnit;upgraded:DefenseUnit;fee:number};
+export type MergePreview=({ok:true;reason:''}&MergeQuote)|({ok:false;reason:string}&Partial<MergeQuote>);
+/** Single source of truth for preview and committed transaction. */
+export function previewDefenseMerge(state:DefenseContext,fromSlot:number,toSlot:number,catalog:readonly DefenseSpec[]):MergePreview{
+ const reject=(reason:string):MergePreview=>({ok:false,reason});
+ const {money,board,yardLevel,phase}=state;
+ if(!Number.isSafeInteger(money)||!validDefenseBoard(board,yardLevel,catalog))return reject('防禦資料不合法');
+ if(state.finished||state.paused||!['morning','dusk','night'].includes(phase))return reject('目前不可操作防禦設備');
+ const material=board.units.find(u=>u.slot===fromSlot),main=board.units.find(u=>u.slot===toSlot);
+ if(!material||!main||fromSlot===toSlot)return reject('格位不合法');
+ if(material.type!==main.type)return reject('須為同種類設備');
+ if(material.level!==1)return reject('消耗設備必須為 Lv.1');
+ const spec=specFor(catalog,main.type)!;
+ if(spec.retired)return reject('舊式設備不可合成');
+ const max=spec.maxHp[main.level-1]!,nextMax=spec.maxHp[main.level];
+ if(nextMax===undefined)return reject('已達最高等級');
+ if(canChooseEnhancement(main))return reject('請先完成主設備的特殊強化選擇');
+ const hp=nextMax-(max-main.hp)-(spec.maxHp[0]!-material.hp);
+ if(material.hp===0||main.hp===0||hp<=0)return reject('損傷過重，無法合成');
+ const fee=mergeFee(spec.price,main.level);
+ const upgraded={...main,level:main.level+1,hp,paidCost:main.paidCost+material.paidCost+fee};
+ if(!int(fee)||!int(upgraded.paidCost)||!int(board.purchased+fee)||!Number.isSafeInteger(money-fee))return reject('交易超出範圍');
+ const quote={material,main,upgraded,fee};
+ // A genuinely free merge remains possible even when already in debt.
+ return fee>0&&money<fee?{...quote,ok:false,reason:'物資券不足'}:{...quote,ok:true,reason:''};
+}
 export function defenseTransaction(state:DefenseContext,action:DefenseAction,catalog:readonly DefenseSpec[]):DefenseResult{
  const reject=(reason:string):DefenseResult=>({state,reason});
  const {board,money,yardLevel,phase}=state;
@@ -90,16 +119,7 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
   if(find(action.to))return reject('目前不可移動設備');
   return apply(board.units.map(u=>u.slot===from.slot?{...u,slot:action.to}:u));
  }
- const to=find(action.to);
- if(!to||from.type!==to.type||from.level!==to.level)return reject('須為同種同級設備');
- const spec=specFor(catalog,from.type)!;
- const max=spec.maxHp[from.level-1],nextMax=spec.maxHp[from.level];
- if(max===undefined||nextMax===undefined)return reject('已達最高等級');
- // Provisional: accumulate missing HP, reject merges that would destroy the result.
- const hp=nextMax-(max-from.hp)-(max-to.hp);
- if(from.hp===0||to.hp===0||hp<=0)return reject('損傷過重，無法合成');
- // Inherit one existing direction, preferring the destination. A new milestone
- // permits replacing it; earlier choices never stack. Legacy choices remain valid.
- const inherited=to.enhancement?to:from.enhancement?from:undefined;
- return apply([...board.units.filter(u=>u.slot!==from.slot&&u.slot!==to.slot),{slot:to.slot,type:to.type,level:to.level+1,hp,paidCost:from.paidCost+to.paidCost,...(inherited?.enhancement?{enhancement:inherited.enhancement,...(inherited.enhancementLevel===undefined?{}:{enhancementLevel:inherited.enhancementLevel})}:{})}]);
+ const plan=previewDefenseMerge(state,action.from,action.to,catalog);
+ if(!plan.ok)return reject(plan.reason);
+ return apply([...board.units.filter(u=>u.slot!==action.from&&u.slot!==action.to),plan.upgraded],money-plan.fee,board.purchased+plan.fee);
 }

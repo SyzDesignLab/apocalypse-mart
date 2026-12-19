@@ -11,8 +11,8 @@ const unit=(slot:number,level=5,hp=defenseCatalog[0].maxHp[level-1]!)=>({slot,ty
 const ctx=(units:ReturnType<typeof unit>[]):DefenseContext=>({money:-5,yardLevel:1,phase:'dusk',paused:false,finished:false,board:{units,purchased:0,sold:0}});
 const choose=(s:DefenseContext,slot:number,enhancement:string)=>defenseTransaction(s,{kind:'enhance',slot,enhancement},defenseCatalog);
 const merge=(s:DefenseContext,from:number,to:number)=>defenseTransaction(s,{kind:'merge',from,to},defenseCatalog).state;
-async function fixture(page:Page,units:unknown[],phase='morning',paused=false){
- const game=newGame(undefined,42);const s={...game,run:{...game.run,phase,trading:{...game.run.trading,closed:phase!=='morning'},defense:{units,purchased:0,sold:0},...(paused?{defensePaused:true}:{})}};
+async function fixture(page:Page,units:unknown[],phase='morning',paused=false,money=300){
+ const game=newGame(undefined,42);const s={...game,run:{...game.run,phase,money,trading:{...game.run.trading,closed:phase!=='morning'},defense:{units,purchased:0,sold:0},...(paused?{defensePaused:true}:{})}};
  await page.goto('/');await page.evaluate(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});await page.reload();
 }
 async function resume(page:Page){await page.reload();await button(page,'繼續遊戲').click();await enterDeployment(page);}
@@ -32,12 +32,12 @@ test('free enhancement only every five levels, no HP, cash or cost change',()=>{
 });
 test('non milestone merge inherits one choice, next milestone can replace without stacking',()=>{
  const max=defenseCatalog[0].maxHp[4]!;
- const s=ctx([unit(1,5,max-20),unit(2,5,max-10)]);
- const a=choose(choose(s,1,'firepower').state,2,'range').state;
+ const s={...ctx([unit(1,1,80),unit(2,5,max-10)]),money:1000};
+ const a=choose(s,2,'range').state;
  const merged=merge(a,1,2);
- expect(merged.board.units).toEqual([{slot:2,type:'prototype-turret',level:6,hp:defenseCatalog[0].maxHp[5]!-30,paidCost:1120,enhancement:'range',enhancementLevel:5}]);
- expect(merged.money).toBe(s.money);expect(choose(merged,2,'firepower').state).toBe(merged);
- const nine={...ctx([unit(1,9),unit(2,9)]),board:{...s.board,units:[{...unit(1,9),enhancement:'range',enhancementLevel:5},{...unit(2,9),enhancement:'range',enhancementLevel:5}]}};
+ expect(merged.board.units).toEqual([{slot:2,type:'prototype-turret',level:6,hp:defenseCatalog[0].maxHp[5]!-30,paidCost:705,enhancement:'range',enhancementLevel:5}]);
+ expect(merged.money).toBe(s.money-110);expect(choose(merged,2,'firepower').state).toBe(merged);
+ const nine={...ctx([unit(1,1),unit(2,9)]),money:1000,board:{...s.board,units:[unit(1,1),{...unit(2,9),enhancement:'range',enhancementLevel:5}]}};
  const ten=merge(nine,1,2);expect(ten.board.units[0]!.level).toBe(10);expect(canChooseEnhancement(ten.board.units[0]!)).toBe(true);
  const upgraded=choose(ten,2,'firepower').state;expect(upgraded.board.units[0]).toMatchObject({enhancement:'firepower',enhancementLevel:10});
  expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage+5,range:2,globalRange:true});
@@ -51,11 +51,11 @@ test('validate milestones, old enhancement compatibility and prototype cap',()=>
  const capped=ctx([unit(1,prototypeMaxLevel),unit(2,prototypeMaxLevel)]);expect(merge(capped,1,2)).toBe(capped);
 });
 test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',async({page})=>{
- await fixture(page,[unit(1,4),unit(2,4)]);await button(page,'繼續遊戲').click();await enterDeployment(page);
- await slot(page,1).click();await expect(button(page,'火力強化｜原型傷害 +5')).toHaveCount(0);await button(page,'關閉設備詳情').click();
- await drag(page,1,2);await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
+ await fixture(page,[unit(1,1),unit(2,4)]);await button(page,'繼續遊戲').click();await enterDeployment(page);
+ await slot(page,2).click();await expect(button(page,'火力強化｜原型傷害 +5')).toHaveCount(0);await button(page,'關閉設備詳情').click();
+ await drag(page,1,2);await button(page,'確認合成').click();await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'火力強化｜原型傷害 +5').click();await expect(slot(page,2)).toContainText('火力強化');
- const after=await save(page);expect(after.run.money).toBe(300);expect(after.run.defense.units[0]).toMatchObject({level:5,enhancement:'firepower',enhancementLevel:5});
+ const after=await save(page);expect(after.run.money).toBe(235);expect(after.run.defense.units[0]).toMatchObject({level:5,enhancement:'firepower',enhancementLevel:5});
  await resume(page);await slot(page,2).click();await expect(page.getByTestId('defense-enhancement')).toContainText('火力強化');
  await expect(button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
@@ -70,7 +70,7 @@ test('night pause blocks enhancement and invalid saved choice is not overwritten
 });
 test('320px direct controls fit and invalid drag does not open dialog or mutate save',async({page})=>{
  await page.setViewportSize({width:320,height:720});await fixture(page,[unit(1),{slot:2,type:'prototype-guard',level:5,hp:100,paidCost:320}]);await button(page,'繼續遊戲').click();await enterDeployment(page);
- const before=await save(page);await drag(page,1,2);await expect(page.getByTestId('defense-notice')).toHaveText('須為同種同級設備');
+ const before=await save(page);await drag(page,1,2);await expect(page.getByTestId('defense-notice')).toHaveText('須為同種類設備');
  await expect(page.getByRole('dialog')).toHaveCount(0);expect(await save(page)).toEqual(before);
  const panel=page.getByRole('region',{name:'防禦設備',exact:true});await expect(panel).toBeVisible();
  const fit=await panel.evaluate(el=>{const outer=el.getBoundingClientRect();return [...el.querySelectorAll('button')].every(c=>{const r=c.getBoundingClientRect();return r.left>=outer.left-1&&r.right<=outer.right+1;});});
@@ -79,9 +79,9 @@ test('320px direct controls fit and invalid drag does not open dialog or mutate 
  await button(page,'火力強化｜原型傷害 +5').click();await expect(slot(page,1)).toContainText('火力強化');
 });
 test('old Lv2 enhancement remains; Lv10 can choose later after dismissing prompt',async({page})=>{
- await fixture(page,[{...unit(1,2),enhancement:'firepower'},{...unit(2,9),enhancement:'range',enhancementLevel:5},{...unit(3,9),enhancement:'range',enhancementLevel:5}]);
+ await fixture(page,[{...unit(1,2),enhancement:'firepower'},unit(2,1),{...unit(3,9),enhancement:'range',enhancementLevel:5}],'morning',false,1000);
  await button(page,'繼續遊戲').click();await enterDeployment(page);await expect(slot(page,1)).toContainText('火力強化');
- await drag(page,2,3);await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
+ await drag(page,2,3);await button(page,'確認合成').click();await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'稍後選擇').click();await expect(slot(page,3)).toContainText('可選強化');await resume(page);
  await slot(page,3).click();await button(page,'火力強化｜原型傷害 +5').click();
  expect((await save(page)).run.defense.units.find((u:{slot:number})=>u.slot===3)).toMatchObject({level:10,enhancement:'firepower',enhancementLevel:10});

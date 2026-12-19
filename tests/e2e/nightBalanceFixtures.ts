@@ -1,5 +1,5 @@
 import {defenseCatalog,deploymentCatalog} from '../../src/data/defense';
-import {defenseTransaction,emptyDefense,type DefenseAction,type DefenseContext,type DefenseUnit} from '../../src/domain/defense';
+import {defenseTransaction,emptyDefense,mergeFee,type DefenseAction,type DefenseContext,type DefenseUnit} from '../../src/domain/defense';
 import {constructionConfig,gateMax,yardSlots,yardRows} from '../../src/config/construction';
 import {createNightCombat,stepNightCombat,combatTotals,fullyEntered,waveSchedule,type NightCombat} from '../../src/domain/nightCombat';
 export const balanceDays=[1,3,5,7,10,15,20,30,47,60] as const;
@@ -12,7 +12,8 @@ export function balanceBoard(day:number,profile:BalanceProfile){
  const weights=low||profile==='machine'?[1,0,0]:profile==='mixed'?[.4,.45,.15]:[.6,.3,.1];
  const cap=yardSlots(yardLevel),slots=Array.from({length:cap},(_,i)=>cap-i);
  const units:DefenseUnit[]=[];
- // Equal per-unit allocation by cost; choose fewest merges until the slots fill.
+ // Historical DEV-13 equal-level cost envelope retained as an unchanged control.
+ // DEV-16/20 will compare new affordable configurations with actual shop cash flow.
  for(const i of [2,1,0]){
   const spec=deploymentCatalog[i]!,share=Math.floor(budget*weights[i]!),limit=Math.round(cap*weights[i]!);
   let left=share;const count=Math.min(limit,Math.floor(left/spec.price));
@@ -49,8 +50,8 @@ export function simulateBalance(day:number,profile:BalanceProfile,activeRepair=f
 }
 export function mergePair(type:string,level=1){
  const spec=defenseCatalog.find(s=>s.type===type)!;
- const units=[1,2].map(slot=>({slot,type,level,hp:spec.maxHp[level-1]!,paidCost:spec.price*2**(level-1)}));
- const state:DefenseContext={money:0,yardLevel:1,phase:'dusk',paused:false,finished:false,board:{...emptyDefense(),units}};
+ const units=[{slot:1,type,level:1,hp:spec.maxHp[0]!,paidCost:spec.price},{slot:2,type,level,hp:spec.maxHp[level-1]!,paidCost:spec.price*2**(level-1)}];
+ const state:DefenseContext={money:mergeFee(spec.price,level),yardLevel:1,phase:'dusk',paused:false,finished:false,board:{...emptyDefense(),units}};
  const action:DefenseAction={kind:'merge',from:1,to:2};
  return {before:state.board,after:defenseTransaction(state,action,defenseCatalog).state.board};
 }
