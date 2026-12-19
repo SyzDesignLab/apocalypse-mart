@@ -2,26 +2,13 @@ import {constructionOf} from '../../../domain/construction';
 import {gateMax} from '../../../config/construction';
 import type {Run} from '../../../domain/session';
 import {Voucher} from '../../../components/layout/Voucher';
-import {useEffect,useState} from 'react';
-import {StoreExterior} from './DeploymentArt';
-import {BreachBalance,reducedBreachMotion} from './BreachBalance';
+import {BreachBalance} from './BreachBalance';
 import './breachScreen.css';
 
 // The presentation only reads the already committed result. Refreshing cannot
 // reapply the restoration charge or change the gate or the player's inventory.
 export function BreachScreen({run,onReport}:{run:Run;onReport:()=>void}){
  const result=run.battleResult!,gate=constructionOf(run);
- const [attacking,setAttacking]=useState(()=>!reducedBreachMotion());
- useEffect(()=>{
-  if(!attacking)return;
-  const timer=window.setTimeout(()=>setAttacking(false),2500);
-  return()=>window.clearTimeout(timer);
- },[attacking]);
- if(attacking)return <section className="panel report-full breach-attack" data-testid="battle-result" aria-label="商店遭到攻擊">
-  <div className="breach-attack-world" data-testid="breach-attack-world"><div className="breach-attack-sky"><span>DAY {result.day} ・夜間</span><strong>商店遭到攻擊</strong></div><div className="breach-intact-store"><StoreExterior/></div><div className="breach-attack-ground"/></div>
-  <div className="breach-flash" data-testid="breach-flash" aria-hidden="true"/>
-  <button type="button" className="action breach-skip" onClick={()=>setAttacking(false)}>略過動畫</button>
- </section>;
  return <section className="panel report-full breach-screen" data-testid="battle-result" aria-label="商店攻陷結算">
   <header className="report-header"><small>DEFENSE FAILED</small><h2>商店遭到攻陷</h2><p>DAY {result.day} ・防禦失敗{result.test?' · 測試戰報':''}</p></header>
   <div className="report-scroll breach-scroll">

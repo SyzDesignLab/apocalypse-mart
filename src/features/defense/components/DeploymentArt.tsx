@@ -4,4 +4,20 @@ export function EquipmentArt({type}:{type:string}){
  </svg>;
 }
 export function StoreExterior(){return <svg viewBox="0 0 320 122" aria-label="便利商店外觀"><rect x="36" y="18" width="251" height="99" rx="3" fill="#6d6b59" opacity=".5"/><rect x="40" y="10" width="240" height="100" fill="#c6b28e" stroke="#786c58" strokeWidth="2"/><rect x="34" y="5" width="252" height="62" rx="3" fill="#92816c" stroke="#6e695a" strokeWidth="2"/><path d="M38 21h244M38 54h244" stroke="#796f61"/><rect x="73" y="16" width="174" height="26" rx="3" fill="#435b49" stroke="#c4b692"/><text x="160" y="34" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#f1e4c1">LAST MART</text>{Array.from({length:10},(_,i)=><rect key={i} x={40+24*i} y="53" width="24" height="16" fill={i%2?'#dfd0ac':'#ab7966'}/>)}{[55,204].map(x=><g key={x}><rect x={x} y="75" width="61" height="30" fill="#edcd8b" stroke="#7f795e" strokeWidth="2"/><path d={`M${x+30} 75v30M${x} 90h61`} stroke="#94856a"/></g>)}<rect x="138" y="74" width="44" height="36" fill="#83967c" stroke="#62705d" strokeWidth="2"/><path d="M160 74v36" stroke="#cec7a4"/><path d="M20 114h280" stroke="#a0957c" strokeWidth="5"/></svg>}
+// Same storefront footprint as the undamaged night art, with the sign dimmed,
+ // windows cracked, and the displaced entrance visible after the single flash.
+export function BreachedStoreExterior(){
+ return <svg viewBox="0 0 320 122" aria-label="破敗的便利商店">
+  <rect x="36" y="18" width="251" height="99" rx="3" fill="#4e4941" opacity=".65"/>
+  <rect x="40" y="10" width="240" height="100" fill="#8d806e" stroke="#675b50" strokeWidth="2"/>
+  <rect x="34" y="5" width="252" height="62" rx="3" fill="#635b50" stroke="#4f4940" strokeWidth="2"/>
+  <path d="M38 21h244M38 54h244" stroke="#554d43"/>
+  <g transform="rotate(-4 160 29)"><rect x="73" y="16" width="174" height="26" rx="3" fill="#384039" stroke="#857963"/><text x="160" y="34" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#a79a81">LAST MART</text></g>
+  {Array.from({length:10},(_,i)=><rect key={i} x={40+24*i} y="53" width="24" height="16" fill={i%2?'#a6977d':'#835b50'}/>)}
+  {[55,204].map(x=><g key={x}><rect x={x} y="75" width="61" height="30" fill="#323b39" stroke="#655c4e" strokeWidth="2"/><path d={'M'+x+' 75l24 16-10 14m10-14 27-11 10 25m-37-14 10 12'} fill="none" stroke="#a69888" strokeWidth="1.4"/></g>)}
+  <rect x="138" y="74" width="44" height="36" fill="#202826" stroke="#514f43" strokeWidth="2"/><path d="M139 75l28 17-28 17Z" fill="#65685c" stroke="#4d5148"/>
+  <path d="M20 114h280" stroke="#857665" strokeWidth="5"/>
+  <path d="M80 115l27-10 17 8-28 7zm113 2 28-11 24 8-35 6z" fill="#9e8d77" stroke="#63584c"/>
+ </svg>;
+}
 export function GateArt(){return <svg viewBox="0 0 320 38" preserveAspectRatio="none" aria-label="前院大門"><rect x="0" y="10" width="320" height="18" fill="#78836e" stroke="#566750"/><path d="M0 10l12 18 12-18 12 18 12-18 12 18 12-18 12 18 12-18 12 18M212 10l12 18 12-18 12 18 12-18 12 18 12-18 12 18 12-18 12 18" fill="none" stroke="#b0b49b"/><rect x="102" y="4" width="116" height="30" fill="#a19575" stroke="#63705a" strokeWidth="2"/><path d="M104 6l54 26 58-26M104 32l54-26 58 26M160 4v30" stroke="#706c56" strokeWidth="2"/></svg>}
