@@ -90,12 +90,18 @@ test('touch pointer drag merges without opening removal dialog',async({browser,b
  await slot(page,1).scrollIntoViewIfNeeded();await slot(page,2).scrollIntoViewIfNeeded();
  const a=(await slot(page,2).boundingBox())!,b=(await slot(page,1).boundingBox())!;
  const x=a.x+a.width/2,y=a.y+a.height/2,tx=b.x+b.width/2,ty=b.y+b.height/2;
- const cdp=await context.newCDPSession(page);
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
- for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
- await expect(page.getByTestId('defense-drag-ghost')).toBeVisible();
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- await expect(page.getByTestId('defense-drag-ghost')).toHaveCount(0);await button(page,'確認合成').tap();
+ const cdp=await context.newCDPSession(page),before=await save(page);
+ const openMerge=async()=>{
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/8,y:y+(ty-y)*i/8}]});
+  await expect(page.getByTestId('defense-drag-ghost')).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(page.getByTestId('defense-drag-ghost')).toHaveCount(0);
+  await expect(page.getByRole('dialog',{name:'確認設備合成'})).toBeVisible();
+  expect(await save(page)).toEqual(before);
+ };
+ await openMerge();await button(page,'取消合成').tap();await expect(page.getByRole('dialog')).toHaveCount(0);expect(await save(page)).toEqual(before);
+ await openMerge();await button(page,'確認合成').tap();
  await expect(slot(page,1)).toContainText('Lv.2');await expect(slot(page,2)).toContainText('空格');await expect(page.getByRole('dialog')).toHaveCount(0);
  }finally{await context.close();}
 });
