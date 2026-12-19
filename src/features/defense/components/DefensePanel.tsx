@@ -6,11 +6,12 @@ import {useEffect,useLayoutEffect,useRef,useState,type MouseEvent,type PointerEv
 import {createPortal} from 'react-dom';
 import {gateMax,upgradePrice,yardSlots,yardMaxLevel,yardRows} from '../../../config/construction';
 import {defenseCatalog,deploymentCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
-import {canChooseEnhancement,defenseStats,defenseTransaction,type DefenseAction} from '../../../domain/defense';
+import {canChooseEnhancement,defenseStats,defenseTransaction,previewDefenseMerge,type DefenseAction} from '../../../domain/defense';
 import {defenseContextOf} from '../../../domain/defenseSession';
 import type {Run} from '../../../domain/session';
 import {useFloatingWarnings} from '../../procurement/components/FloatingWarnings';
 import {EquipmentDialog} from './EquipmentDialog';
+import {MergeDialog} from './MergeDialog';
 import {ConstructionPanel} from '../../store/components/ConstructionPanel';
 import {constructionOf,type BuildAction} from '../../../domain/construction';
 import {DeploymentDetails,DeploymentHeader,DeploymentRange,GateDurability} from './DeploymentDetails';
@@ -52,6 +53,10 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
  const [hoverSlot,setHoverSlot]=useState<number|null>(null);
  const world=useRef<HTMLDivElement>(null);
  const [dialog,setDialog]=useState<Dialog|null>(null);
+ const [merge,setMerge]=useState<{from:number;to:number}|null>(null);
+ const mergeLock=useRef(false);
+ const [mergeError,setMergeError]=useState("");
+ const mergePreview=merge?previewDefenseMerge(defenseContextOf(run),merge.from,merge.to,defenseCatalog):null;
  const drag=useRef<Drag|null>(null),suppressClick=useRef(false),grid=useRef<HTMLDivElement>(null);
  const stage=useRef<HTMLDivElement>(null),shop=useRef<HTMLDivElement>(null);
  const camera=useNightCamera(night,stage,()=>{drag.current=null;suppressClick.current=true;setGhost(null);setHeldSlot(null);});
@@ -126,12 +131,21 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
   if(cart.some(o=>o.slot===to)){setNotice('當前位子不可重疊設備');return;}
   const target=board.units.find(u=>u.slot===to);
   const action:DefenseAction={kind:target?'merge':'move',from:d.slot,to};
-  const result=defenseTransaction(context,action,defenseCatalog);
-  if(result.state===context){setNotice(result.reason);return;}
-  if(execute(action)&&target){
-   const merged=result.state.board.units.find(u=>u.slot===to);
-   if(merged&&canChooseEnhancement(merged))setDialog({slot:to,mode:'enhance'});
+  if(target){
+   const plan=previewDefenseMerge(defenseContextOf(run),d.slot,to,defenseCatalog);
+   if(!plan.ok&&plan.fee===undefined){setNotice(plan.reason);return;}
+   mergeLock.current=false;setMergeError("");setDialog(null);setMerge({from:d.slot,to});return;
   }
+  execute(action);
+ }
+ function confirmMerge(){
+  if(!merge||!mergePreview?.ok||mergeLock.current)return;
+  mergeLock.current=true;
+  const result=onDefense({kind:'merge',...merge});setNotice(result.reason);
+  if(result.ok){
+   if(canChooseEnhancement(mergePreview.upgraded))setDialog({slot:merge.to,mode:'enhance'});
+   setMerge(null);
+  }else{mergeLock.current=false;setMergeError(result.reason);}
  }
  const gateHit=night?run.nightCombat?.effects.filter(e=>e.kind==='gateDamage').at(-1):undefined;
  return <><section inert={breachAttack} className={deployment?"defense-panel deployment-scene"+(night?" night-scene":""):"panel defense-panel"} aria-label="防禦設備" data-testid={night?"night-scene":deployment?"deployment-scene":undefined}>
@@ -160,6 +174,7 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
  {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div>
+ {merge&&mergePreview&&!context.finished&&!breachAttack&&<MergeDialog plan={mergePreview} error={mergeError} money={run.money} legacyStats={legacyStats} onConfirm={confirmMerge} onClose={()=>setMerge(null)}/> }
  {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog phase={run.phase} legacyStats={legacyStats} readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
  <div className="defense-palette" aria-label="設備種類">
  {deploymentCatalog.map(s=><button type="button" key={s.type} data-testid={'defense-select-'+s.type} aria-pressed={kind===s.type} disabled={blocked} className={'defense-option'+(kind===s.type?' selected':'')} onClick={()=>selectKind(s.type)}>

@@ -28,7 +28,7 @@ test('merge rejects mismatches, destroyed units and maximum level',()=>{
  expect(merge(b,1,4)).toBe(b);expect(merge(b,1,1)).toBe(b);
  const c=merge(b,1,2);expect(merge(c,2,3)).toBe(c);
  for(const hp of [0,1]){const d={...b,board:{...b.board,units:b.board.units.map(u=>({...u,hp}))}};expect(merge(d,1,2)).toBe(d);}
- const capped={...b,board:{...b.board,units:[1,2].map(slot=>({slot,type:'fixture-a',level:3,hp:240,paidCost:140}))}};
+ const capped={...b,board:{...b.board,units:[{slot:1,type:'fixture-a',level:1,hp:100,paidCost:35},{slot:2,type:'fixture-a',level:3,hp:240,paidCost:140}]}};
  expect(merge(capped,1,2)).toBe(capped);
 });
 test('sale uses actual paid cost and free equipment has no refund',()=>{

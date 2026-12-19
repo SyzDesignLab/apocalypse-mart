@@ -59,3 +59,6 @@ run.devCashDelta、DailyStatement.testCashAdjustment 將測試現金增減與現
 
 ## DEV-14｜V12 歷史紀錄可選補充
 既有 DailyStatement 追加可選整數群組：接待／預計顧客、成功交易與四種滿意度，實際戰績總出現／擊殺、傷害（十分之一單位）、受控制數、夜間購買合成、毫秒時長、戰終及結算時大門耐久上限。群組均不存在仍合法（舊存檔）；任一群組出現則完整校驗，不重建過往細節。沿用每日結算原子保存、測試標記及歷史不改寫。戰敗扣款動畫讀取 battleResult.beforeCash 與已存 run.money，不修改存檔。
+
+## DEV-15｜方案C
+仍為V12；DefenseUnit.paidCost沿用舊存實際累計投入，合成時加總兩台及實付額外費用；DefenseBoard.purchased計入額外費用，沿用日結帳及夜間合成次數。測試免費購買的新增單位記paidCost=0，測試gross購買紀錄與devCashDelta補償保留，不追溯改舊存；工具箱免費模式不免合成費。取消及未確認合成預覽不保存，交易提交失敗不更改存檔或畫面設備。

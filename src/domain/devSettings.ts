@@ -13,5 +13,7 @@ export function fundedRun(run:Run):Run{return freePurchase(run)?{...run,money:Ma
 export function reimburseTestPurchase(before:Run,funded:Run,after:Run):Run{
  if(funded===before||after===funded)return after===funded?before:after;
  const cost=funded.money-after.money;
- return {...after,money:before.money,devCashDelta:(before.devCashDelta??0)+cost};
+ // Reimbursed equipment is free: retain gross test accounting, not a sellable fictional investment.
+ const defense=after.defense&&after.defense!==funded.defense?{...after.defense,units:after.defense.units.map(unit=>funded.defense?.units.some(old=>old.slot===unit.slot)?unit:{...unit,paidCost:0})}:after.defense;
+ return {...after,...(defense?{defense}:{}),money:before.money,devCashDelta:(before.devCashDelta??0)+cost};
 }
