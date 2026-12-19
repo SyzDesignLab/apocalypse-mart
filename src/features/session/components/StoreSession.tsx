@@ -15,9 +15,10 @@ import {DaySettings} from '../../checkout/components/DaySettings';
 import {ProcessingPanel} from '../../processing/components/ProcessingPanel';
 import {ProcurementPanel} from '../../procurement/components/ProcurementPanel';
 import {captureStoreLayout,type StoreLayoutSnapshot} from './storeLayout';
+import {SurvivorHistory} from './SurvivorHistory';
 import './terminal.css';
 
-type Stage='closed'|'lift'|'boot'|'desktop'|'shop'|'offline'|'return-desktop'|'dark'|'lower';
+type Stage='closed'|'lift'|'boot'|'desktop'|'shop'|'offline'|'history'|'return-desktop'|'dark'|'lower';
 // Greybox timings only. The game phase, money and stock never depend on animation timers.
 const timing={lift:300,boot:180,returnDesktop:150,dark:180,lower:320};
 const morningOpening={lift:400,boot:250,launch:350};
@@ -75,7 +76,7 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
   return()=>window.clearTimeout(id);
  },[view,morning,opening]);
  useEffect(()=>{if(open){const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};}if(restoreFocus.current){restoreFocus.current=false;store.current?.querySelector<HTMLButtonElement>('[data-terminal-dock]')?.focus({preventScroll:true});}},[open]);
- useEffect(()=>{if(view==='shop'||view==='offline'||(view==='desktop'&&!preparing))frame.current?.focus({preventScroll:true});},[view,preparing]);
+ useEffect(()=>{if(view==='shop'||view==='offline'||view==='history'||(view==='desktop'&&!preparing))frame.current?.focus({preventScroll:true});},[view,preparing]);
  function capture(){if(!morning&&store.current){const layout=captureStoreLayout(store.current);if(layout)props.onCaptureLayout(layout);}}
  function advance(){capture();onAdvance();}
  function acknowledge(){capture();onAcknowledge();}
@@ -83,7 +84,7 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
  function close(){if(view==='desktop'&&!morning)setStage('dark');}
  function keys(e:KeyboardEvent<HTMLDivElement>){
   if(document.querySelector('dialog[open]'))return;
-  if(e.key==='Escape'&&!morning){if(view==='offline'){e.preventDefault();setStage('desktop');}else if(view==='desktop'){e.preventDefault();close();}}
+  if(e.key==='Escape'&&!morning){if(view==='offline'||view==='history'){e.preventDefault();setStage('desktop');}else if(view==='desktop'){e.preventDefault();close();}}
   if(e.key==='Tab'){
    const focusable=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),[tabindex="0"]')).filter(el=>el.getClientRects().length>0);
    const first=focusable[0],last=focusable.at(-1);
@@ -96,7 +97,7 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
  return <>
   <div ref={store} className="day-screen" data-testid={morning?'morning-store':'day-screen'} data-preparing={preparing} inert={open||preparing}>
    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency} preparing={preparing}/></div>
-   {preparing?<div className="day-toolbar" aria-hidden="true"><span className="action gear-button morning-gear"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></span></div>:<DaySettings pending={!!run.feedbackPending} onAdvance={advance} onMenu={onMenu}/>}
+
    {preparing?<MorningCheckout run={run}/>:<CheckoutPanel key={run.trading.index-(run.feedbackPending?1:0)} run={run} notice={notice} onScan={onScan} onPack={onPack} onDeliver={onDeliver} onNegotiate={onNegotiate} onCheckout={onCheckout} onAcknowledge={acknowledge} terminalOpen={open} onOpenTerminal={launch}/>}
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing={preparing}/>
   </div>
@@ -104,7 +105,8 @@ export function StoreSession(props:SessionProps&{onCaptureLayout:(layout:StoreLa
    <div ref={frame} className="terminal-frame" data-testid={morning?'morning-screen':'terminal-frame'} data-stage={view} role="dialog" aria-modal="true" aria-label="末日終端" tabIndex={-1} onKeyDown={keys}>
     {view==='shop'?<div className="morning-screen"><ProcurementPanel run={run} notice={notice} onBuy={onBuy} onConfirmPurchase={onConfirmPurchase} onAdvance={onAdvance} onMenu={onMenu}/></div>:
      <div className="terminal-device"><div className={'terminal-device-screen'+(view==='lift'||view==='lower'?' terminal-dark-screen':'')}>
-      {desktop&&<div className="terminal-desktop" data-testid="terminal-desktop"><header className="terminal-desktop-bar"><span>第 {run.day} 日・{preparing?'清晨':'營業中'}</span>{!preparing&&<button type="button" aria-label="關閉末日終端" className="terminal-close" onClick={close} disabled={view!=='desktop'}>×</button>}</header><div className="terminal-apps"><button type="button" className={'terminal-app'+(morning&&view==='desktop'?' auto-launch':'')} aria-label="LAST MART" disabled={preparing||view!=='desktop'} onClick={()=>setStage('offline')}><AppIcon/><span>LAST MART</span></button><button type="button" className="terminal-app" aria-label="SURVIVOR LOG" disabled><SurvivorIcon/><span>SURVIVOR LOG</span></button></div></div>}
+      {desktop&&<div className="terminal-desktop" data-testid="terminal-desktop"><header className="terminal-desktop-bar"><span>第 {run.day} 日・{preparing?'清晨':'營業中'}</span>{!preparing&&<button type="button" aria-label="關閉末日終端" className="terminal-close" onClick={close} disabled={view!=='desktop'}>×</button>}</header><div className="terminal-apps"><button type="button" className={'terminal-app'+(morning&&view==='desktop'?' auto-launch':'')} aria-label="LAST MART" disabled={preparing||view!=='desktop'} onClick={()=>setStage('offline')}><AppIcon/><span>LAST MART</span></button><button type="button" className="terminal-app" aria-label="SURVIVOR LOG" disabled={preparing||view!=='desktop'} onClick={()=>setStage('history')}><SurvivorIcon/><span>SURVIVOR LOG</span></button>{!preparing&&<DaySettings disabled={view!=='desktop'} pending={!!run.feedbackPending} onAdvance={advance} onMenu={onMenu}/>}</div></div>}
+      {view==='history'&&<SurvivorHistory run={run} onClose={()=>setStage('desktop')}/>}
       {view==='offline'&&<div className="terminal-offline" data-testid="terminal-offline"><header className="terminal-desktop-bar"><strong>LAST MART</strong><button type="button" className="terminal-close" aria-label="關閉 LAST MART" onClick={()=>setStage('desktop')}>×</button></header><div className="terminal-offline-message"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#82917d" strokeWidth="4" strokeLinecap="round"><path d="M8 22Q32 2 56 22M16 32Q32 18 48 32M25 42Q32 36 39 42"/></g><circle cx="32" cy="51" r="3.5" fill="#82917d"/><path d="M10 9L54 55" stroke="#e1dec8" strokeWidth="9"/><path d="M10 9L54 55" stroke="#ac7763" strokeWidth="4" strokeLinecap="round"/></svg><p><strong>LAST MART</strong> 離線中</p><p>營業時間：4:00am~7:00am</p></div></div>}
      </div></div>}
    </div>

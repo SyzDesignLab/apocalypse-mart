@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type RefObject,type PointerEvent} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type RefObject,type PointerEvent} from 'react';
 import {gameScale} from '../../../components/layout/gameViewport';
 type Point={x:number;y:number};
 const clamp=(value:number)=>Math.max(1,Math.min(2.5,value));
@@ -70,6 +70,6 @@ export function useNightCamera(enabled:boolean,stage:RefObject<HTMLDivElement|nu
   if(!points.current.size){pan.current=false;candidate.current=null;}else if(wasGesture)pan.current=true;
   if(wasGesture)e.stopPropagation();
  }
- function reset(){const el=stage.current;current.current=1;pending.current=null;setZoom(1);if(el){el.scrollLeft=0;el.scrollTop=0;}}
+ const reset=useCallback(()=>{const el=stage.current;current.current=1;pending.current=null;setZoom(1);if(el){el.scrollLeft=0;el.scrollTop=0;}},[stage]);
  return {zoom,size,reset,handlers:{onPointerDownCapture:down,onPointerMoveCapture:move,onPointerUpCapture:end,onPointerCancelCapture:end}};
 }

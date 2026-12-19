@@ -2,6 +2,7 @@ import {constructionOf} from '../../../domain/construction';
 import {gateMax} from '../../../config/construction';
 import type {Run} from '../../../domain/session';
 import {Voucher} from '../../../components/layout/Voucher';
+import {BreachBalance} from './BreachBalance';
 import './breachScreen.css';
 
 // The presentation only reads the already committed result. Refreshing cannot
@@ -21,7 +22,9 @@ export function BreachScreen({run,onReport}:{run:Run;onReport:()=>void}){
     <g fill="#8d8271" stroke="#51483e" strokeWidth="2"><path d="M27 136l56-18 25 12-57 17Z"/><path d="M206 139l53-22 33 11-55 18Z"/><path d="M108 145l13-15 22 8-10 14Z"/></g><path d="M40 126l61 13m111-10 67 12" stroke="#a58c70" strokeWidth="3"/>
    </svg>
    <p className="breach-copy">大門失守，殭屍突破了最後防線。</p>
-   <dl className="finance-rows breach-loss"><div><dt>戰前物資券</dt><dd data-testid="battle-before"><Voucher amount={result.beforeCash}/></dd></div><div><dt>店面修繕費</dt><dd className="finance-negative" data-testid="battle-restoration"><Voucher amount={-result.repairCost}/></dd></div><div><dt>剩餘物資券</dt><dd data-testid="battle-after"><Voucher amount={run.money}/></dd></div></dl>
+   <p className="breach-player-copy">物資券直接噴掉三分之二拿去修店，好在工班給力，大門已經修到80%，明天還能撐。</p>
+   <dl className="finance-rows breach-loss"><div><dt>戰前物資券</dt><dd data-testid="battle-before"><Voucher amount={result.beforeCash}/></dd></div><div><dt>店面修繕費</dt><dd className="finance-negative" data-testid="battle-restoration"><Voucher amount={-result.repairCost}/></dd></div></dl>
+   <BreachBalance before={result.beforeCash} after={run.money}/>
    <div className="battle-recovered" data-testid="battle-recovered"><p>大門修繕完成：{gate.gateHp} / {gateMax(gate.gateLevel)}</p><progress value={gate.gateHp} max={gateMax(gate.gateLevel)} aria-label="修繕後大門耐久"/><p>庫存、設備及經營進度均已保留。</p></div>
   </div>
   <div className="report-actions"><button className="action primary" onClick={onReport}>查看完整戰報</button></div>

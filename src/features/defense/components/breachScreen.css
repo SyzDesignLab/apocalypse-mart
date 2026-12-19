@@ -12,3 +12,13 @@
 @keyframes breach-alarm{from{background:#8c443b}to{background:#542f30}}
 @media(prefers-reduced-motion:reduce){.breach-screen .report-header{animation:none}}
 :root[data-dev-skip-motion] .breach-screen .report-header{animation:none}
+.game-shell>.breach-screen{animation:none}
+.breach-player-copy{font-size:.75rem;line-height:1.5;color:#d0bbab;text-align:center;margin:0 4px}
+.breach-balance{display:grid;text-align:center;justify-items:center;gap:1px;padding:6px 0 10px;color:#dbccba;font-size:.85rem}
+.breach-balance-number{position:relative;isolation:isolate;font-variant-numeric:tabular-nums;font-size:2rem;color:#efc4ab;line-height:1.3}
+.breach-particles{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
+.breach-voucher-particle{position:absolute;width:42px;height:23px;left:-21px;top:-11px;opacity:0;animation:breach-voucher-fly 1550ms ease-out both;overflow:visible}
+.voucher-wing{transform-box:fill-box;animation:breach-wing .18s ease-in-out alternate infinite}.left-wing{transform-origin:right center}.right-wing{transform-origin:left center;animation-direction:alternate-reverse}
+@keyframes breach-wing{from{transform:rotate(-22deg)}to{transform:rotate(25deg)}}
+@keyframes breach-voucher-fly{0%{opacity:0;transform:scale(.55)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--fly-x),var(--fly-y)) rotate(var(--fly-angle)) scale(.45)}}
+@media(prefers-reduced-motion:reduce){.breach-voucher-particle,.voucher-wing{animation:none}}

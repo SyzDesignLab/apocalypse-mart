@@ -56,3 +56,6 @@ run.devCashDelta、DailyStatement.testCashAdjustment 將測試現金增減與現
 
 ## DEV-13 相容擴充（V12不升版）
 夜戰model2沿原排程，敵人x允許左右入口外至種類extent；原位置及舊model1仍可讀取。effects新增damage/gateDamage/heal及正數amount，時間窗600ms，舊無amount效果保持合法；數字只是視覺事件，不重算歷史帳或造成傷害。全滅後最後damage效果消退才結算成功。攻陷畫面從已保存的battleResult呈現，重新整理回獨立損失畫面但不重扣款。修繕實付總額沿既有repairs欄位，不追溯。
+
+## DEV-14｜V12 歷史紀錄可選補充
+既有 DailyStatement 追加可選整數群組：接待／預計顧客、成功交易與四種滿意度，實際戰績總出現／擊殺、傷害（十分之一單位）、受控制數、夜間購買合成、毫秒時長、戰終及結算時大門耐久上限。群組均不存在仍合法（舊存檔）；任一群組出現則完整校驗，不重建過往細節。沿用每日結算原子保存、測試標記及歷史不改寫。戰敗扣款動畫讀取 battleResult.beforeCash 與已存 run.money，不修改存檔。

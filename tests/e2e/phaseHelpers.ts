@@ -21,7 +21,7 @@ export async function enterDeployment(page:Page){if(await page.getByTestId('morn
 // Deployment completion uses the bottom action and explicit confirmation.
 export async function enterNight(page:Page){
  const existing=page.locator('dialog.deployment-dialog[open]');
- if(await existing.count())await existing.getByRole('button',{name:'關閉',exact:true}).click();
+ if(await existing.count()){const close=existing.getByRole('button',{name:/^關閉(設定)?$/});await close.click();}
  await page.getByTestId('deployment-scene').getByRole('button',{name:'部署完成',exact:true}).click();
  await page.getByRole('dialog',{name:'部署完成'}).getByRole('button',{name:'確認完成',exact:true}).click();
 }

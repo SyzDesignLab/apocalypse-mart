@@ -1,7 +1,7 @@
 import {gameScale} from '../../../components/layout/gameViewport';
 import type {Category} from '../../../data/products';
 
-const regions={screen:':scope',hud:'.day-hud',toolbar:'.day-toolbar',checkout:'.checkout-panel',window:'.customer-scene',register:'.register',feedback:'.customer-feedback',tabs:'.category-tabs',shelves:'.shelf-wall',stock:'.stock-footer',workbench:'.workbench-row'} as const;
+const regions={screen:':scope',hud:'.day-hud',checkout:'.checkout-panel',window:'.customer-scene',register:'.register',feedback:'.customer-feedback',tabs:'.category-tabs',shelves:'.shelf-wall',stock:'.stock-footer',workbench:'.workbench-row'} as const;
 type Region=keyof typeof regions;
 export type StoreLayoutSnapshot={width:number;heights:Record<Region,number>;category:Category|'全部';shelfScroll:number};
 
