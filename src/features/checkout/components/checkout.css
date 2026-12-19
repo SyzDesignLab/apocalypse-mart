@@ -108,21 +108,21 @@
 /* Animate the HTML layout box, not the SVG viewport. Preserve the original art size, viewBox, overflow and counter baseline. */
 .day-screen .customer-portrait>.customer-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 
-/* DEV-08.8: reserve the far right of the counter for the physical tablet. */
+/* DEV-14: tablet at the far left, tip jar immediately to its right. */
 .customer-scene{--terminal-dock-width:clamp(32px,11%,40px)}
-.customer-scene .tip-jar{right:calc(9px + var(--terminal-dock-width))}
-.terminal-dock{position:absolute;right:6px;bottom:0;width:var(--terminal-dock-width);padding:0;border:0;background:none;z-index:2;cursor:pointer;touch-action:manipulation}
+.customer-scene .tip-jar{left:calc(9px + var(--terminal-dock-width));right:auto}
+.terminal-dock{position:absolute;left:6px;right:auto;bottom:0;width:var(--terminal-dock-width);padding:0;border:0;background:none;z-index:2;cursor:pointer;touch-action:manipulation}
 .terminal-dock svg{display:block;width:100%;height:auto;pointer-events:none}
 .terminal-dock[data-lifted=true]{opacity:0;pointer-events:none}
 .terminal-dock:focus-visible{outline:2px solid #fff3d7;outline-offset:2px}
 
-/* DEV-13: 65/35 speech and portrait columns, with the full original portrait height. */
-.game-shell .day-screen .customer-scene:not([data-testid="dusk-customer-scene"]) .customer-portrait{left:auto;right:0;width:35%;max-width:none;height:var(--portrait-height)}
-.game-shell .day-screen .customer-scene:not([data-testid="dusk-customer-scene"]) .dialogue-stack{inset:6px 35% 6px 4px;width:auto;padding-right:4px;align-content:start;grid-template-rows:minmax(0,136px);max-height:none}
+/* DEV-14: 35/65 portrait and speech columns, with the full original portrait height. */
+.game-shell .day-screen .customer-scene:not([data-testid="dusk-customer-scene"]) .customer-portrait{left:0;right:auto;width:35%;max-width:none;height:var(--portrait-height)}
+.game-shell .day-screen .customer-scene:not([data-testid="dusk-customer-scene"]) .dialogue-stack{inset:6px 4px 6px 35%;width:auto;padding-left:4px;align-content:start;grid-template-rows:minmax(0,136px);max-height:none}
 .game-shell .day-screen .customer-scene:not([data-testid="dusk-customer-scene"]) .dialogue-stack:has(.dialogue-replies>button){grid-template-rows:minmax(0,136px) auto;gap:4px}
 .game-shell .day-screen .dialogue-stack .speech{padding:4px 6px}
 .game-shell .day-screen .customer-caption{flex-wrap:wrap;gap:2px}
-.game-shell .day-screen .speech:after{left:auto;right:-7px;bottom:16px;transform:rotate(-90deg)}
+.game-shell .day-screen .speech:after{left:-7px;right:auto;bottom:16px;transform:rotate(90deg)}
 .game-shell .day-screen .dialogue-content [data-testid="order-dialogue"]{min-height:4.05em;line-height:1.35}
 .game-shell .day-screen .dialogue-replies{grid-template-columns:minmax(0,1fr)}
 .game-shell .day-screen .dialogue-replies .action{min-height:28px}

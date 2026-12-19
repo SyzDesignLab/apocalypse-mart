@@ -12,7 +12,7 @@ async function start(page:Page){
  await page.goto('/');await page.evaluate(({key,g})=>localStorage.setItem(key,JSON.stringify(g)),{key,g:newGame(undefined,42)});await page.reload();await button(page,'繼續遊戲').click();
 }
 async function closeDay(page:Page){await settings(page);await button(page,'提前打烊').click();const dialog=page.getByRole('dialog',{name:'提前打烊確認'});await expect(dialog).toBeVisible();const before=await save(page);await dialog.getByRole('button',{name:'取消',exact:true}).click();expect(await save(page)).toEqual(before);await expect(page.getByRole('dialog',{name:'營業設定'})).toBeVisible();await button(page,'提前打烊').click();await dialog.getByRole('button',{name:'確認打烊',exact:true}).click();}
-const geometrySelectors=[':scope','.day-hud','.day-toolbar','.checkout-panel','.customer-scene','.register','.scan-zone','.register-display','.tip-jar','.terminal-dock','.customer-feedback','.category-tabs','.shelf-wall','.stock-footer','.workbench-row'];
+const geometrySelectors=[':scope','.day-hud','.checkout-panel','.customer-scene','.register','.scan-zone','.register-display','.tip-jar','.terminal-dock','.customer-feedback','.category-tabs','.shelf-wall','.stock-footer','.workbench-row'];
 async function geometry(page:Page,testId:string){
  return page.getByTestId(testId).evaluate((root,selectors)=>{
   const base=root.getBoundingClientRect();

@@ -138,6 +138,15 @@ function statementValid(v:unknown,allowDev=false):v is DailyStatement {
  if(s.processingFees!==undefined&&(!Number.isSafeInteger(s.processingFees)||s.processingFees<0||s.processingFees>s.sales))return false;
  if(!['equipment','waste','construction','repairs','defensePurchased','defenseSold','bagPurchased','storeRestoration'].every(k=>v[k]===undefined||typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0))return false;
  if(s.defenseResult!==undefined&&s.defenseResult!==0&&s.defenseResult!==1)return false;
+ // DEV-14 optional grouped scalar facts. Reject partial or invalid snapshots;
+ // absent groups are legitimate legacy data and must not be fabricated.
+ const operations=['customers','expectedCustomers','transactions','verySatisfied','satisfied','neutral','dissatisfied'] as const;
+ const battle=['battleAppeared','battleKilled','battleDamageTenths','battleControlled','battlePurchases','battleMerges','battleElapsed','battleGateHp','battleGateMax'] as const;
+ const optionalGroup=(keys:readonly string[])=>keys.every(k=>v[k]===undefined)||keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0);
+ if(!optionalGroup(operations)||!optionalGroup(battle))return false;
+ if(s.customers!==undefined&&(s.customers>s.expectedCustomers!||s.transactions!>s.customers||s.verySatisfied!+s.satisfied!+s.neutral!+(s.dissatisfied!)!==s.customers))return false;
+ if(s.battleAppeared!==undefined&&(s.defenseResult===undefined||s.battleKilled!>s.battleAppeared||s.battleControlled!>s.battleAppeared||s.battleGateMax!<=0||!s.test&&s.battleGateHp!>s.battleGateMax!))return false;
+
  if((s.defenseResult===0)!==(s.storeRestoration!==undefined)||s.storeRestoration!==undefined&&!s.test&&(!Number.isSafeInteger(s.closingCash+s.storeRestoration)||s.storeRestoration!==restorationCost(s.closingCash+s.storeRestoration)))return false;
  return [s.procurement,s.sales,s.tips,s.cost,s.penalty,s.discount,s.debtDays].every(n=>n>=0)&&s.cashChange===s.sales+s.tips-s.procurement-s.penalty-(s.equipment??0)-(s.construction??0)-(s.repairs??0)-(s.defensePurchased??0)+(s.defenseSold??0)-(s.bagPurchased??0)-(s.storeRestoration??0)&&s.profit===s.sales+s.tips-s.cost-s.penalty-(s.waste??0)-(s.repairs??0)-(s.storeRestoration??0)&&s.openingCash+s.cashChange+(s.testCashAdjustment??0)===s.closingCash;
 }

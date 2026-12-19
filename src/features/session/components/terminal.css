@@ -40,3 +40,15 @@
 @keyframes terminal-shade-out{from{opacity:.32}to{opacity:0}}
 @media not all{.terminal-device{border-width:6px;padding:4px}}
 @media(prefers-reduced-motion:reduce){.terminal-frame,.terminal-desktop,.terminal-app.auto-launch svg,.terminal-overlay::before{animation:none!important}}
+.survivor-history-app{height:100%;min-height:0;display:flex;flex-direction:column;background:#eee7d4;color:#354b40}
+.history-subheader{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#cbd4bb;flex:none}
+.history-subheader h2{font-size:1rem;margin:0}.history-subheader small{font-size:.75rem}
+.history-body{flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;padding:10px;font-size:.85rem}
+.history-body::-webkit-scrollbar{display:none}
+.history-day{display:grid;grid-template-columns:1fr 1fr;text-align:left;gap:6px;width:100%;padding:10px;margin:0 0 8px;color:#354b40;background:#e0e5cf;border:1px solid #9ba78d;border-radius:5px;font:inherit;cursor:pointer}
+.history-day span:nth-child(even){text-align:right}.history-day span{font-size:.78rem}
+.history-tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;background:#d7d9bf}
+.history-tabs button,.history-back{min-height:34px;border:1px solid #81947d;border-radius:4px;background:#eee7d4;color:#354b40;font:inherit;cursor:pointer}
+.history-tabs button[aria-pressed=true]{background:#435d4d;color:#fff5df}.history-back{padding:4px 7px;font-size:.75rem}
+.history-rows{margin:0;display:grid;gap:5px}.history-rows>div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #c1c6b0}.history-rows dd{margin:0;font-weight:600}
+.survivor-history-app .finance-negative{color:#993d38}

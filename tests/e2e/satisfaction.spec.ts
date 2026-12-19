@@ -75,11 +75,11 @@ function bagFixture(kind:'only'|'with'){
   return {...g,run};
  }throw Error('no bag fixture');
 }
-test('tip jar sits at right counter edge and full budget bag purchase floats +2 once',async({page})=>{
+test('tip jar sits at left counter edge and full budget bag purchase floats +2 once',async({page})=>{
  const g=bagFixture('only');await load(page,g);
  const jar=page.getByTestId('tip-jar'),scene=page.getByTestId('customer-scene');await expect(jar).toBeVisible();await expect(page.getByTestId('tip-float')).toHaveCount(0);
  const a=(await jar.boundingBox())!,b=(await scene.boundingBox())!;
- expect(a.x+a.width/2).toBeGreaterThan(b.x+b.width*.75);expect(Math.abs(a.y+a.height-(b.y+b.height))).toBeLessThan(15);
+ expect(a.x+a.width/2).toBeLessThan(b.x+b.width*.35);expect(Math.abs(a.y+a.height-(b.y+b.height))).toBeLessThan(15);
  await page.getByRole('button',{name:'放置紙袋'}).click();await expect(page.getByTestId('cart-total')).toHaveText('預算 1｜合計 1');
  const before=await save(page);await deliver(page);await expect(page.getByTestId('tip-float')).toHaveText('小費+2');
  await expect(page.getByTestId('tip-float')).toHaveCSS('color','rgb(188, 255, 148)');

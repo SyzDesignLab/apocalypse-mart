@@ -27,3 +27,22 @@
 
 /* The visible road shares the complete horizontal battlefield edge. */
 .night-scene .deployment-street{width:100%}
+.deployment-gate .gate-art{height:100%;width:100%}
+.gate-art-hit{animation:gate-hit-shake 240ms ease-out both}
+@keyframes gate-hit-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-2px)}40%{transform:translateX(2px)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}
+@media(prefers-reduced-motion:reduce){.gate-art-hit{animation:none}}
+
+/* Storefront-only attack in the mounted night scene. No balance or report UI here. */
+.night-shop-attack,.night-shop-damaged,.night-shop-flash{position:absolute;inset:0}
+.night-shop-attack{animation:night-shop-shake 2500ms linear both}
+.night-shop-intact{height:100%;animation:night-shop-intact 2500ms step-end both}
+.night-shop-damaged{animation:night-shop-damaged 2500ms step-end both}
+.night-shop-flash{pointer-events:none;background:#fff1d3;opacity:0;animation:night-shop-flash 360ms 2320ms ease-out both}
+.night-breach-skip.action{position:absolute;bottom:11px;right:11px;width:auto;z-index:16;background:#4e5143;color:#f6e9cf}
+@keyframes night-shop-shake{
+ 0%{transform:translate(0)}15%{transform:translate(-2px,1px)}30%{transform:translate(2px,-1px)}42%{transform:translate(-4px,2px)}52%{transform:translate(4px,-3px)}60%{transform:translate(-5px,-2px)}67%{transform:translate(5px,4px)}73%{transform:translate(-6px,2px)}78%{transform:translate(7px,-5px)}82%{transform:translate(-7px,4px)}86%{transform:translate(8px,5px)}89%{transform:translate(-8px,-5px)}92%{transform:translate(8px,5px)}95%{transform:translate(-8px,5px)}98%,100%{transform:translate(0)}
+}
+@keyframes night-shop-intact{from{opacity:1}to{opacity:0}}
+@keyframes night-shop-damaged{from{opacity:0}to{opacity:1}}
+@keyframes night-shop-flash{0%,100%{opacity:0}20%{opacity:.82}}
+:root[data-dev-skip-motion] .gate-art-hit{animation:none}

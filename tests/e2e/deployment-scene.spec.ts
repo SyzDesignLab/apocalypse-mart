@@ -76,7 +76,7 @@ test('deployment scene reference HUD, selected details and completion preserve u
  await button(page,'確認購買防禦設備').click();await expect(scene.getByTestId('deployment-details')).toHaveCount(0);await expect(scene.getByTestId('deployment-money')).toHaveText('物資券 980');
  await scene.getByTestId('defense-slot-1').click();const range=scene.getByTestId('deployment-range');await expect(range).toHaveCount(1);await expect(range.locator('circle')).toHaveAttribute('r','2');await expect(range).toHaveAttribute('data-slot','1');await button(page,'關閉設備詳情').click();await expect(range).toHaveCount(0);
  const bought=await save(page);await button(page,'部署完成').click();await button(page,'繼續部署').click();expect(await save(page)).toEqual(bought);
- await button(page,'設定').click();await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'商店耐久維修'})).toHaveCount(0);await button(page,'關閉').click();
+ await button(page,'設定').click();await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'測試：進入夜晚'})).toHaveCount(0);await expect(page.getByRole('dialog',{name:'部署設定'}).getByRole('button',{name:'商店耐久維修'})).toHaveCount(0);await button(page,'關閉設定').click();
  await button(page,'部署完成').click();await button(page,'確認完成').click();expect((await save(page)).run.phase).toBe('night');expect((await save(page)).run.money).toBe(bought.run.money);expect((await save(page)).run.defense).toEqual(bought.run.defense);
 });
 

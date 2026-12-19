@@ -33,8 +33,8 @@ test('apocalypse terminal manual offline app preserves reserved goods and closes
  for(const width of [390,320]){await page.setViewportSize({width,height:844});
  await expect.poll(async()=>{const b=await page.getByTestId('game-viewport').boundingBox();return b?Math.abs(b.width-width):Infinity;}).toBeLessThan(.1);
  // Read both fixtures in the same browser evaluation after the scale update.
- const a=await jar.evaluate(el=>{const dock=el.parentElement!.querySelector('[data-terminal-dock]')??document.querySelector('[data-terminal-dock]')!;const j=el.getBoundingClientRect(),d=dock.getBoundingClientRect();return {jarRight:j.right,dockLeft:d.left,baseline:Math.abs(j.bottom-d.bottom)};});
- expect(a.jarRight).toBeLessThan(a.dockLeft);expect(a.baseline).toBeLessThan(3);
+ const a=await jar.evaluate(el=>{const dock=el.parentElement!.querySelector('[data-terminal-dock]')??document.querySelector('[data-terminal-dock]')!;const j=el.getBoundingClientRect(),d=dock.getBoundingClientRect();return {jarLeft:j.left,dockRight:d.right,baseline:Math.abs(j.bottom-d.bottom)};});
+ expect(a.jarLeft).toBeGreaterThan(a.dockRight);expect(a.baseline).toBeLessThan(3);
  await recordStages(page);await dock.click();await expect(page.getByTestId('terminal-overlay')).toHaveAttribute('data-stage','desktop');await expect(page.getByTestId('terminal-frame')).toBeFocused();await btn(page,'LAST MART').click();
  const offline=page.getByTestId('terminal-offline');await expect(offline).toContainText('LAST MART 離線中');await expect(offline).toContainText('營業時間：4:00am~7:00am');await expect(page.getByRole('region',{name:'清晨採購'})).toHaveCount(0);await expect(page.getByRole('button',{name:'確認訂購'})).toHaveCount(0);
  await expect(page.getByTestId('day-screen')).toHaveAttribute('inert','');const box=(await page.getByTestId('terminal-frame').boundingBox())!;expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width+1);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(845);

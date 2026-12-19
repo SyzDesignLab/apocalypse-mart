@@ -7,7 +7,6 @@ import {gameConfig} from '../../../config/game';
 import {ProcessingPanel} from '../../processing/components/ProcessingPanel';
 import {AppIcon,SurvivorIcon} from './StoreSession';
 import {CheckoutPanel} from '../../checkout/components/CheckoutPanel';
-import {DaySettings} from '../../checkout/components/DaySettings';
 import {lockStoreLayout,type StoreLayoutSnapshot} from './storeLayout';
 import {SurvivorLog} from './SurvivorLog';
 import './dusk.css';
@@ -62,7 +61,6 @@ export function DuskSession({run,notice,onProcess,deployment,onConfirm,onComplet
  return <div className="dusk-sequence" data-testid="dusk-sequence" data-stage={view}>
   {view==='clock-out'?<div className="dusk-deployment-preview" inert aria-hidden="true">{deployment}</div>:<div ref={store} className="day-screen dusk-store" data-testid="dusk-store" inert>
    <div className="day-hud"><GameHeader day={run.day} money={run.money} currency={gameConfig.currency}/></div>
-   <DaySettings pending onAdvance={props.onAdvance} onMenu={props.onMenu}/>
    <CheckoutPanel run={run} notice={notice} onScan={props.onScan} onPack={props.onPack} onDeliver={props.onDeliver} onNegotiate={props.onNegotiate} onCheckout={props.onCheckout} onAcknowledge={props.onAcknowledge} terminalOpen={lifted} onOpenTerminal={()=>{}} dusk initialCategory={layout?.category} initialShelfScroll={layout?.shelfScroll}/>
    <ProcessingPanel run={run} notice={notice} onProcess={onProcess} preparing/>
   </div>}

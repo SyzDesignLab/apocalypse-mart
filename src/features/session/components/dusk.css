@@ -4,7 +4,6 @@
    locked while the same viewport is in use. Reload/resize falls back to normal layout. */
 .day-screen.dusk-store[data-layout-locked=true]{height:var(--dusk-screen);min-height:var(--dusk-screen);max-height:var(--dusk-screen);flex:none}
 .day-screen.dusk-store[data-layout-locked=true]>.day-hud{height:var(--dusk-hud);min-height:var(--dusk-hud);max-height:var(--dusk-hud);flex:none}
-.day-screen.dusk-store[data-layout-locked=true]>.day-toolbar{height:var(--dusk-toolbar);min-height:var(--dusk-toolbar);max-height:var(--dusk-toolbar);flex:none}
 .day-screen.dusk-store[data-layout-locked=true]>.checkout-panel{height:var(--dusk-checkout);min-height:var(--dusk-checkout);max-height:var(--dusk-checkout);flex:none}
 .day-screen.dusk-store[data-layout-locked=true] .customer-scene{height:var(--dusk-window);min-height:var(--dusk-window);max-height:var(--dusk-window);flex:none}
 .day-screen.dusk-store[data-layout-locked=true] .register{height:var(--dusk-register);min-height:var(--dusk-register);max-height:var(--dusk-register);flex:none}
