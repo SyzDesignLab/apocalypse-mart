@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 41,
-  "revision": "combat-program-dev19-issue41-starting",
+  "revision": "combat-program-dev19-issue41-sol-xhigh",
   "claim_nonce": "combat-program-dev19-issue41-20261220T1700Z",
   "program": "combat-dev16-dev20",
-  "phase": "starting-worker",
+  "phase": "implementing",
   "authorized_main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
   "branch": "dev/issue-41-dev19-effects",
   "previous": {
@@ -18,7 +18,15 @@
     "pages_job": 156293868664
   },
   "worker": {
-    "status": "not-launched"
+    "status": "launched",
+    "launch_parameters": {
+      "task_name": "dev19_effects_sol",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "xhigh"
+    },
+    "launch_receipt": {
+      "task_name": "/root/dev19_effects_sol"
+    }
   },
   "model_selection": {
     "preferred": "gpt-6.3-astra/xhigh",
