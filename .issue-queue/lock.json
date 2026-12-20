@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-fd0a99a-ci",
+  "revision": "combat-program-dev17-issue37-fd0a99a-worker-complete",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -20,7 +20,7 @@
     "test_count_each": 580
   },
   "worker": {
-    "status": "fix-pushed",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev17_gate_sol",
       "model": "gpt-6.2-sol",
