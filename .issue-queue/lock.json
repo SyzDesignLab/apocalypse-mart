@@ -20,7 +20,7 @@
     "test_count_each": 580
   },
   "worker": {
-    "status": "launched",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev17_gate_sol",
       "model": "gpt-6.2-sol",
@@ -35,7 +35,8 @@
       "local_pure_passed": 36,
       "typescript_diagnostics": 0,
       "full_ci": "pending",
-      "verified_scope": "New nights defeat at real zero-HP hit; archived nights keep legacy route."
+      "verified_scope": "New nights defeat at real zero-HP hit; archived nights keep legacy route.",
+      "summary": "Sol xhigh worker returned final code and documentation with 36 selected tests passing; full CI pending at return."
     }
   },
   "worker_attempts": [
