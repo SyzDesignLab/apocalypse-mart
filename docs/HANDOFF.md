@@ -1,6 +1,6 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-18 [PR #40](https://github.com/SyzDesignLab/apocalypse-mart/pull/40) 已合併至 `ba8ae40`，Push／PR／Main 各 611/611；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50649739127) 核對精確合併 SHA。DEV-19 [Issue #41](https://github.com/SyzDesignLab/apocalypse-mart/issues/41) 開工。**
+> **最新：DEV-18 [PR #40](https://github.com/SyzDesignLab/apocalypse-mart/pull/40) 已合併至 `ba8ae40`，Push／PR／Main 各 611/611；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50649739127) 核對精確合併 SHA。DEV-19 [Issue #41](https://github.com/SyzDesignLab/apocalypse-mart/issues/41)／[PR #42](https://github.com/SyzDesignLab/apocalypse-mart/pull/42) 待完整 CI 驗證。**
 
 ## DEV-19 開工計畫
 - 對照 COMBAT_REVISION，先擴充候選與舊存檔兼容，然後逐項驗證共通、各塔、衍生、燃燒、感電與控制。保持基礎戰鬥、經濟及 DEV-17 大門不變；冰霜與聯合平衡留後續。
@@ -15,6 +15,8 @@
 - 戰鬥：固定 100ms 決定暴擊與二次爆炸。直擊加成、暴擊、抗性、他塔感電依單一路徑；額外最多兩個互異敵人，不再產生衍生或狀態。貫穿以格內方向判定，連鎖取鄰近未命中敵人，二次爆炸取主爆點附近且在塔射程內的新目標。這些 tie-break 固定，不引入同擊多算。
 - 燃燒每 0.5 秒、最強且同／強可延時，不延期已排定的下一跳；來源序號跨移動，售出及消耗後已存在的燃燒仍記到原塔。原始傷害型別不改；強控、攻速削弱、感電分開持續。夜戰有燃燒／感電標示及分塔類型擊殺，V12 相容欄位另存來源實傷和尾刀。
 - 測試：新增 DEV-19 純規則／存檔和 Chromium、WebKit 瀏覽器用例；歷史回歸顯式使用該代目錄／存檔，保留幾何、合成、金額與暫停斷言。本機唯讀記憶體覆層：TypeScript 零診斷、53/53 項選定純規則與存檔回歸通過。遠端完整 CI、預覽及主分支部署須另核對，不以本機替代。使用者待辦：沒有。冰霜和 DEV-20 聯合數值平衡不在本批。
+
+- 回歸修正：初版 `75d6d81` 的 [Push](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50657017708) 與 [PR](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50657021339) 各 638/641；原戰報只驗證傷害／百分比，現在核對未參戰兩塔「0 傷害、0%、0 擊殺」、全機槍隊全數擊殺、重整後同樣戰報，以及來源合計等於實傷／擊殺。未改遊戲程式、相機／計時／暫停／結算驗證或超時。修正後唯讀 TypeScript 零診斷，16/16 項針對性純規則與存檔案例通過；修正提交的完整 CI 尚待實際完成。
 
 Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07；程式開發。PR #3 已由使用者合併，main 5abcd9488f124500fa766993a584600c071fa4c9。分支 dev/DEV-03-checkout。不得代 Merge。
 ## 開工計畫
