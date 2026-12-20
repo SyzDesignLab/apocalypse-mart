@@ -5,10 +5,10 @@ import {build} from '../../src/domain/construction';
 import {gateRestoredHp,yardSlots,upgradePrice} from '../../src/config/construction';
 import {dailyStatement} from '../../src/domain/economy';
 import {finishRadio} from './radioHelpers';
-import {createNightCombat,waveSchedule,zombieCatalog} from '../../src/domain/nightCombat';
+import {validNightCombat} from '../../src/domain/nightCombat';
 import {constructionOf} from '../../src/domain/construction';
-import {defenseCatalog,deploymentCatalog} from '../../src/data/defense';
-import {actDefense} from '../../src/domain/defenseSession';
+import {defenseCatalog,deploymentCatalog,model2DefenseCatalog} from '../../src/data/defense';
+import {actDefense,tickDefense,toggleDefensePause} from '../../src/domain/defenseSession';
 import {defenseStats} from '../../src/domain/defense';
 const key='apocalypse-mart:save';
 const save=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key);
@@ -125,12 +125,39 @@ test('deployment scene V11 legacy yard migration keeps all slots and never reapp
  const empty={...game,version:11,run:{...game.run,phase:'dusk',trading:{...game.run.trading,closed:true}}};
  await page.evaluate(({key,empty})=>localStorage.setItem(key,JSON.stringify(empty)),{key,empty});await page.reload();await button(page,'繼續遊戲').click();await geometry(page,36);expect((await save(page)).run.construction.yardLevel).toBe(5);
 });
+// Run the real engine up to the last tick before the store is breached.
+function naturalBreachCheckpoint(initial:Run):Run{
+ const started=advanceRun({...initial,phase:'dusk',money:657,trading:{...initial.trading,closed:true},
+  construction:{yardLevel:3,gateLevel:2,gateHp:20,upgrades:0,repairs:0},
+  // A retired non-shooting device is still a legitimate saved asset.
+  defense:{purchased:0,sold:0,units:[{slot:24,type:'prototype-guard',level:1,hp:80,paidCost:20}]}});
+ let run=started;
+ for(let i=0;i<900&&run.phase==='night';i++){
+  const next=tickDefense(run);
+  if(next.battleResult?.outcome==='breached'){
+   const gate=constructionOf(run),combat=run.nightCombat!;
+   expect(gate.gateHp).toBe(0);expect(combat.enemies.some(e=>e.breachSince!==null&&e.x===3&&e.y===0)).toBe(true);
+   expect(validNightCombat(combat,run.day,gate.yardLevel)).toBe(true);
+   return toggleDefensePause(run);
+  }
+  run=next;
+ }
+ throw new Error('live DEV-16 engine did not generate the expected pre-breach checkpoint');
+}
+test('deployment scene real DEV-16 breach checkpoint is valid and deducts exactly once',()=>{
+ const game=newGame({encyclopedia:['old'],blueprints:['old'],story:[],unlocks:[]},42);
+ const paused=naturalBreachCheckpoint(game.run);
+ const restored=JSON.parse(JSON.stringify(paused)) as Run;
+ expect(validNightCombat(restored.nightCombat,restored.day,constructionOf(restored).yardLevel)).toBe(true);
+ expect(tickDefense(restored)).toBe(restored);
+ const breached=tickDefense(toggleDefensePause(restored));
+ expect(breached.battleResult).toMatchObject({outcome:'breached',beforeCash:657,repairCost:438,endGateHp:0});
+ expect(breached.money).toBe(219);expect(constructionOf(breached).gateHp).toBe(128);expect(finishDefense(breached,'breached')).toBe(breached);
+});
+
 test('deployment scene actual breach survives refresh and daily ledger without duplicate charge',async({page})=>{
  const game=newGame({encyclopedia:['old'],blueprints:['old'],story:[],unlocks:[]},42);
- const base=createNightCombat(),schedule=waveSchedule(1),elapsed=5000,cursor=schedule.filter(s=>s.at<=elapsed).length,kind=schedule[0]!.kind;
- const appeared=Object.fromEntries(zombieCatalog.map(z=>[z.id,schedule.slice(0,cursor).filter(e=>e.kind===z.id).length]));
- const combat={...base,elapsed,cursor,wave:1,cooldown:{24:elapsed+1000},stats:{...base.stats,appeared,killed:{...appeared,[kind]:appeared[kind]!-1}},enemies:[{id:0,kind,x:3,y:0,hp:zombieCatalog.find(z=>z.id===kind)!.hp,slow:0,attackSlow:0,controlUntil:0,nextAttack:elapsed,breachSince:elapsed-2900}]};
- const run={...game.run,phase:'night',defensePaused:true,nightCombat:combat,money:657,trading:{...game.run.trading,closed:true},construction:{yardLevel:3,gateLevel:2,gateHp:0,upgrades:0,repairs:0},defense:{purchased:0,sold:0,units:[{slot:24,type:'prototype-turret',level:1,hp:100,paidCost:35}]}};
+ const run=naturalBreachCheckpoint(game.run);
  await page.goto('/');await page.evaluate(({key,g})=>localStorage.setItem(key,JSON.stringify(g)),{key,g:{...game,run}});await page.reload();await button(page,'繼續遊戲').click();
  const before=await save(page);await expect(button(page,'繼續夜晚')).toBeVisible();await expect(button(page,'測試：模擬商店遭攻陷')).toHaveCount(0);await page.waitForTimeout(300);expect(await save(page)).toEqual(before);
  await button(page,'繼續夜晚').click();const result=page.getByTestId('battle-result');await expect(result).toBeVisible();
@@ -145,12 +172,13 @@ test('deployment scene actual breach survives refresh and daily ledger without d
 
 test('deployment scene approved level one stats, global range and control metadata',()=>{
  const stats=(type:string,enhancement?:string)=>defenseStats({type,slot:1,level:1,hp:100,paidCost:35,...(enhancement?{enhancement}:{})},defenseCatalog);
- expect(stats('prototype-turret')).toMatchObject({damage:2,intervalMs:200,globalRange:true,targetMode:'single'});
+ expect(stats('prototype-turret')).toMatchObject({damage:2,intervalMs:400,globalRange:true,targetMode:'single'});
  expect(stats('prototype-turret','range')).toMatchObject({globalRange:true,range:2});
- expect(stats('mortar-tower')).toMatchObject({damage:25,intervalMs:2200,range:3,targetMode:'area',blastRadius:1.2});
- expect(stats('shock-tower')).toMatchObject({damage:3,intervalMs:1200,range:2,targetMode:'small-area',slowPercent:25,attackSlowPercent:20,controlDurationMs:2000});
+ expect(stats('mortar-tower')).toMatchObject({damage:25,intervalMs:3000,range:3,targetMode:'area',blastRadius:1.2});
+ expect(stats('shock-tower')).toMatchObject({damage:3,intervalMs:1500,range:2,targetMode:'small-area',slowPercent:25,attackSlowPercent:20,controlDurationMs:2000});
  expect(stats('shock-tower')?.blastRadius).toBeUndefined();
  expect(deploymentCatalog.map(s=>s.price)).toEqual([35,60,20]);
+ expect([0,2,3].map(i=>model2DefenseCatalog[i]!.stats[0]!.intervalMs)).toEqual([200,2200,1200]);
 });
 test('deployment scene range preview, drag and nonmodal sale preserve actual geometry and money',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page);

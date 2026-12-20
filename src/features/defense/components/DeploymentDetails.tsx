@@ -26,7 +26,7 @@ export function DeploymentDetails({type,stats:activeStats}:{type:string;stats?:D
  const spec=defenseSpec(type),role=roles[type],stats=activeStats??spec?.stats[0];if(!spec||!role||!stats)return null;
  return <section className="deployment-details" data-testid="deployment-details" aria-label="設備詳情">
  <div className="deployment-detail-heading"><span className="deployment-detail-art"><EquipmentArt type={type}/></span><div><strong>{spec.name} Lv.1</strong><span className="deployment-detail-role">{role.role}・{role.description}</span></div><Voucher amount={spec.price}/></div>
- <div className="deployment-detail-stats"><span>傷害 {stats.damage}</span><span>耐久 {spec.maxHp[0]}</span><span>射程 {rangeLabel(stats)}</span><span>攻擊間隔 {Number((stats.intervalMs/1000).toFixed(3))} 秒</span><ExtraStats stats={stats}/></div>
+ <div className="deployment-detail-stats"><span>傷害 {stats.damage}</span><span>耐久 {spec.maxHp[0]}</span><span>射程 {rangeLabel(stats)}</span><span>攻擊間隔 {(stats.intervalMs/1000).toFixed(1)} 秒</span><ExtraStats stats={stats}/></div>
  </section>;
 }
 export const rangeLabel=(stats:DefenseStats)=>stats.globalRange?'全地圖':stats.range+' 格';
