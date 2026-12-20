@@ -1,6 +1,6 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-15 PR #34 已合併（main `eef63f0`；Main CI [562/562](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50525233576)，部署日誌核對同 SHA）。DEV-16 [#35](https://github.com/SyzDesignLab/apocalypse-mart/issues/35) 僅在本開發分支實作；本提交的 Push／PR CI 與 Pages 核對須等實際結果。詳細規格以 COMBAT_REVISION.md 為準。**
+> **最新：DEV-16 [PR #36](https://github.com/SyzDesignLab/apocalypse-mart/pull/36) 合併至 main `c4b3af3`，Push／PR／Main 各 580/580；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50605937132) 核對公開頁與同一合併 SHA。DEV-17 [Issue #37](https://github.com/SyzDesignLab/apocalypse-mart/issues/37) 開發中，以下歷史段落保留。**
 Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07；程式開發。PR #3 已由使用者合併，main 5abcd9488f124500fa766993a584600c071fa4c9。分支 dev/DEV-03-checkout。不得代 Merge。
 ## 開工計畫
 白天固定灰盒第一人稱櫃台、分類實體貨架與空貨架、點擊/桌機拖曳至收銀台、掃描/退回、免費提示；手機以點擊為主。每日清晨用既有 seed 生成並保存 4–10 位顧客訂單與售價快照，不提前公開完整訂單；以指定品、類別、情境用途、預算組合驗證，多解、替代、部分、拒絕；四級滿意度與暫定小費，記錄當日成交、收入、成本與滿意度（好感/回訪正式系統留 DEV-11）。處理訂單推進，不計現實時間；最後一位自動進黃昏，提前打烊確認後放棄剩餘收入且未成交商品回庫。購物籃只保留選取，不扣庫存，成交原子保存庫存、金錢、成本與訂單索引；進貨成本不重複扣款，負債可販售。V3 存檔保留 V1/V2 進度、供應、庫存及永久資料，遷移時生成穩定訂單；舊非營業階段視為已結束該日營業，不捏造收入。
@@ -520,3 +520,7 @@ DEV-16 唯讀前置風險：按候選合成價格，從零至 Lv.20 機槍塔154
 - 先前 HEAD `ab9ad57` 的 [Push CI](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50601359184)、[PR CI](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50601363554) 均 568/577：同三案在 Chromium dev、Chromium preview、WebKit mobile 各失敗，禁止合併或標示預覽已完成。
 - 修正：Lv.1 購買 HUD 保持一位秒數的小數格式（迫擊砲確實為 3.0 秒）；規則案例分別錨定新武器攻擊間隔 400/3000/1500ms、舊 model 2 的 200/2200/1200ms。攻陷 E2E 舊 fixture 讓新版普通殭屍帶舊版 12 HP，超過新版上限 10 HP，存檔防護正確拒絕讀取。現改由真實夜戰迴圈生成大門歸零、殭屍已抵店面且下一步將攻陷的合法暫停快照；保留原重新整理、只扣一次、財務、復原與資產斷言，另增無瀏覽器可重現的同路徑測試。未修改戰鬥數值、存檔防護或 CI。
 - 唯讀環境以記憶體載入本批程式覆蓋，執行關聯 Playwright 純邏輯斷言 5/5 通過。最新版全套瀏覽器和開發 Pages 精確 SHA 待最新雙 CI。使用者操作：沒有。
+
+## DEV-17｜大門升級與維修（Issue #37）
+- 開工基線：main `c4b3af3fc94a787404aa530e8a654b61c7a8a319`，DEV-16 [Push](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50603255771)、[PR](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50603259586)、[Main／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50605937132) 各 580/580；主分支發布時核對公開 HTML 與相同版號。正式規格 `docs/COMBAT_REVISION.md` DEV-17。
+- 本批工作計畫：檢查建設、大門戰鬥邏輯、維修操作、存檔驗證、日帳、現有 Playwright 測試。集中 Lv.1–20 耐久／升級費／減傷，保留已損耐久與合理精度；延續既有大門 2 券／HP；維修先確認實際 HP／費用，夜戰可用、不能扣成負數或跨過當前上限，修復及日帳原子保存。不得移除舊存檔或改白天經營、攻陷一次扣款／80% 復原及七日負債。當批回歸著重 Lv.4／20、部分／最後少於一點、精確費用／存檔、原夜戰與攻陷，套用完整桌機及行動瀏覽器 CI／預覽驗證後才合併。尚未完成實作與本批測試。
