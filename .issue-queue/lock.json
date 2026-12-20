@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 41,
-  "revision": "combat-program-dev19-issue41-report-ci-repair",
+  "revision": "combat-program-dev19-issue41-9c23cde-ci",
   "claim_nonce": "combat-program-dev19-issue41-20261220T1700Z",
   "program": "combat-dev16-dev20",
-  "phase": "repairing-pr-ci",
+  "phase": "validating-pr",
   "authorized_main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
   "branch": "dev/issue-41-dev19-effects",
   "previous": {
@@ -18,7 +18,7 @@
     "pages_job": 156293868664
   },
   "worker": {
-    "status": "fixing-ci",
+    "status": "fix-pushed",
     "launch_parameters": {
       "task_name": "dev19_effects_sol",
       "model": "gpt-6.2-sol",
@@ -34,6 +34,12 @@
       "typescript_diagnostics": 0,
       "full_ci": "pending",
       "completion": "Returned 53/53 selected checks; three towers reach L20 in tests; no reroll of nonempty offers; old nights preserve old rules; browser/Pages pending."
+    },
+    "ci_fix_result": {
+      "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
+      "selected_tests_passed": 16,
+      "typescript_diagnostics": 0,
+      "scope": "Exact report damage, share and kills for used/unused towers and save/reload; previous regression retained; no production changes."
     }
   },
   "model_selection": {
@@ -42,10 +48,10 @@
     "fallback": "gpt-6.2-sol/xhigh"
   },
   "pr": 42,
-  "head": "75d6d8118a86c632a70ccb741afbea7031f63ebd",
+  "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
   "observed_runs": [
-    50657017708,
-    50657021339
+    50662728194,
+    50662732331
   ],
   "ci_failure": {
     "head": "75d6d8118a86c632a70ccb741afbea7031f63ebd",
