@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-a60b5fb-ci",
+  "revision": "combat-program-dev16-issue35-a60b5fb-worker-complete",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -12,7 +12,7 @@
     "model": "gpt-6.2-sol",
     "reasoning_effort": "high",
     "launch_record": "spawn returned /root/dev16_combat",
-    "status": "fix-pushed",
+    "status": "completed",
     "result": {
       "pr": 36,
       "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
@@ -26,7 +26,8 @@
       "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
       "assertion_pass": 5,
       "typescript_diagnostics": 0,
-      "full_ci": "in progress"
+      "full_ci": "in progress",
+      "summary": "Restored one-decimal HUD, separately checked approved and legacy weapon intervals, and generated saved breach fixture via real battle loop; reload, single debit, gate recovery and ledger assertions retained."
     }
   },
   "branch": "dev/issue-35-dev16-combat",
