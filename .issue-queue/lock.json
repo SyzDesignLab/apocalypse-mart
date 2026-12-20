@@ -2,17 +2,17 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-ab9ad57-ci-repair",
+  "revision": "combat-program-dev16-issue35-a60b5fb-ci",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
-  "phase": "repairing-pr-ci",
+  "phase": "validating-pr",
   "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
   "worker": {
     "name": "/root/dev16_combat",
     "model": "gpt-6.2-sol",
     "reasoning_effort": "high",
     "launch_record": "spawn returned /root/dev16_combat",
-    "status": "fixing-ci",
+    "status": "fix-pushed",
     "result": {
       "pr": 36,
       "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
@@ -21,16 +21,22 @@
       "full_ci": "pending at worker return",
       "merged": false,
       "next_batch_started": false
+    },
+    "ci_fix_result": {
+      "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
+      "assertion_pass": 5,
+      "typescript_diagnostics": 0,
+      "full_ci": "in progress"
     }
   },
   "branch": "dev/issue-35-dev16-combat",
   "pr": 36,
-  "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
+  "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
   "observed_runs": [
-    50601359184,
-    50601363554
+    50603255771,
+    50603259586
   ],
-  "superseded_head": "e93a7e93ba7d0a929b2c62edca8c0f7c3414b77e",
+  "superseded_head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
   "ci_failure": {
     "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
     "passed": 568,
