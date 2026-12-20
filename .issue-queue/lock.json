@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 43,
-  "revision": "combat-program-dev20-issue43-sol-xhigh",
+  "revision": "combat-program-dev20-issue43-8b78792-ci",
   "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
   "program": "combat-dev16-dev20",
-  "phase": "implementing",
+  "phase": "validating-pr",
   "authorized_main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
   "branch": "dev/issue-43-dev20-balance",
   "previous": {
@@ -26,11 +26,34 @@
     },
     "launch_receipt": {
       "task_name": "/root/dev20_balance_sol"
+    },
+    "result": {
+      "pr": 44,
+      "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
+      "local_pure_passed": 52,
+      "typescript_diagnostics": 0,
+      "full_ci": "pending",
+      "matrix": {
+        "baseline_breaches": 517,
+        "candidate_breaches": 5,
+        "nights": 600,
+        "day100_all_six": "300/300",
+        "ending_vouchers": "102-671",
+        "fee_coeff": 0.12,
+        "enemy_daily_hp_growth": 0.005,
+        "enemy_daily_attack_growth": 0.005
+      }
     }
   },
   "model_selection": {
     "preferred": "gpt-6.3-astra/xhigh",
     "unavailable_evidence": "same ChatGPT account explicitly rejected Astra in DEV-17 and DEV-18; model-wide account refusal",
     "fallback": "gpt-6.2-sol/xhigh"
-  }
+  },
+  "pr": 44,
+  "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
+  "observed_runs": [
+    50676827222,
+    50676845787
+  ]
 }
