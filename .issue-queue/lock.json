@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-starting",
+  "revision": "combat-program-dev18-issue39-astra-launch",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "starting-worker",
+  "phase": "implementing",
   "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
   "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
@@ -18,6 +18,14 @@
     "pages_job": 156233947611
   },
   "worker": {
-    "status": "not-launched"
+    "status": "launched",
+    "launch_parameters": {
+      "task_name": "dev18_enhancements",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "xhigh"
+    },
+    "launch_receipt": {
+      "task_name": "/root/dev18_enhancements"
+    }
   }
 }
