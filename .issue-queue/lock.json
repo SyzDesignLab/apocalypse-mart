@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 43,
-  "revision": "combat-program-dev20-issue43-8b78792-worker-complete",
+  "revision": "combat-program-dev20-issue43-legacy-enhancement-ci-repair",
   "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "repairing-pr-ci",
   "authorized_main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
   "branch": "dev/issue-43-dev20-balance",
   "previous": {
@@ -18,7 +18,7 @@
     "pages_job": 156354184532
   },
   "worker": {
-    "status": "completed",
+    "status": "fixing-ci",
     "launch_parameters": {
       "task_name": "dev20_balance_sol",
       "model": "gpt-6.2-sol",
@@ -56,5 +56,15 @@
   "observed_runs": [
     50676827222,
     50676845787
-  ]
+  ],
+  "ci_failure": {
+    "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
+    "passed_per_run": 658,
+    "failed_per_run": 2,
+    "jobs": [
+      156373177568,
+      156373240216
+    ],
+    "case": "legacy choice retention assertion in desktop dev/preview; same worker investigating"
+  }
 }
