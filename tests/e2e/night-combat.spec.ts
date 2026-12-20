@@ -27,12 +27,17 @@ test('night combat real day-one victory has identical one- and two-step results'
  const stats=report.stats!,totals=combatTotals(stats),expected=waveSchedule(1);
  expect(totals.appeared).toBe(expected.length);expect(totals.killed).toBe(expected.length);expect(totals.killRate).toBe(1);
  expect(totals.damage).toBe(expected.reduce((n,e)=>n+zombieSpec(e.kind,1).hp,0));
+ expect(stats.killsByTower).toEqual({'prototype-turret':expected.length});
+ const attributed=Object.values(stats.sourceLedger??{});
+ expect(attributed.length).toBeGreaterThan(0);expect(attributed.every(s=>s.type==='prototype-turret')).toBe(true);
+ expect(attributed.reduce((sum,s)=>sum+s.kills,0)).toBe(expected.length);
+ expect(attributed.reduce((sum,s)=>sum+s.damage,0)).toBe(totals.damage);
  for(const z of zombieCatalog)expect(stats.killed[z.id]??0).toBe(expected.filter(e=>e.kind===z.id).length);
  expect(report.endGateHp).toBe(constructionOf(a).gateHp);expect(dailyStatement(a).defenseResult).toBe(1);
 });
 test('archived night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
  const fresh=advanceRun(dusk(300));
- const {gateRules:_gateRules,stats,...night}=fresh.nightCombat!;
+ const {gateRules:_gateRules,enhancements:_enhancements,stats,...night}=fresh.nightCombat!;
  const {gateDamage:_gateDamage,...legacyStats}=stats;
  const initial={...fresh,nightCombat:{...night,stats:legacyStats}};
  let run:Run=initial,gateBroken=false,entry=false;
@@ -89,9 +94,16 @@ test('night combat UI real timer, pause and camera, saved result and daily settl
  await page.clock.install();await button(page,'戰鬥速度').click();await expect(button(page,'戰鬥速度')).toHaveText('2×');await button(page,'繼續夜晚').click();
  await page.clock.runFor(2400);await expect.poll(async()=>{const s=await save(page);return s.run.nightCombat?.stats.appeared.walker??0;}).toBeGreaterThan(0);await expect(art).toBeVisible();await expect.poll(artAligned).toBe(true);
  await page.clock.runFor(24000);await expect(page.getByTestId('battle-result')).toBeVisible();await expect(page.getByRole('heading',{name:'防禦成功'})).toBeVisible();await expect(page.getByTestId('combat-kills')).toHaveText(String(waveSchedule(1).length));
- await expect(page.getByTestId('combat-damage-mortar-tower')).toHaveText('0 ・0%');await expect(page.getByTestId('combat-damage-shock-tower')).toHaveText('0 ・0%');await expect(page.getByTestId('combat-damage-prototype-turret')).toContainText('100%');
+ const schedule=waveSchedule(1),totalDamage=schedule.reduce((n,e)=>n+zombieSpec(e.kind,1).hp,0);
+ const checkAttribution=async()=>{
+  await expect(page.getByTestId('combat-damage-mortar-tower')).toHaveText('0 ・0% ・擊殺 0');
+  await expect(page.getByTestId('combat-damage-shock-tower')).toHaveText('0 ・0% ・擊殺 0');
+  await expect(page.getByTestId('combat-damage-prototype-turret')).toHaveText(totalDamage+' ・100% ・擊殺 '+schedule.length);
+ };
+ await checkAttribution();
  const result=await save(page);expect(result.run.money).toBe(20);expect(result.run.battleResult.stats.killed).toEqual(result.run.battleResult.stats.appeared);expect(result.run.nightCombat).toBeUndefined();
- await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(result);await button(page,'進入每日結算').click();
+ expect(result.run.battleResult.stats.killsByTower).toEqual({'prototype-turret':schedule.length});
+ await page.reload();await button(page,'繼續遊戲').click();expect(await save(page)).toEqual(result);await checkAttribution();await button(page,'進入每日結算').click();
  const summary=page.getByTestId('daily-summary');await expect(summary).toBeVisible();await expect(summary).toContainText('DAY 1');await expect(summary).toContainText('12:00 AM');await expect(page.getByRole('region',{name:'財務結算'})).toHaveCount(0);await button(page,'查看完整財務').click();await expect(page.getByTestId('cash-change')).toHaveText('物資券 -280');await expect(page.getByTestId('daily-profit')).toHaveText('物資券 0');await button(page,'收合完整財務').click();await expect(page.getByRole('region',{name:'財務結算'})).toHaveCount(0);
  await button(page,'開啟新的一天').click();await page.clock.runFor(100);await finishRadio(page);const tomorrow=await save(page);expect(tomorrow.run.day).toBe(2);expect(tomorrow.run.money).toBe(20);expect(tomorrow.run.economy.history[0]).toMatchObject({defenseResult:1,defensePurchased:280,cashChange:-280,profit:0});
 });

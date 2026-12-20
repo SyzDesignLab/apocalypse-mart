@@ -5,6 +5,7 @@ import {constructionConfig,gateMax,yardSlots} from '../config/construction';
 import {emptyDefense,enhancementIds,type DefenseUnit} from './defense';
 import {defenseSpec,deploymentCatalog,prototypeMaxLevel} from '../data/defense';
 import {defaultTuning,createNightCombat,tuningLimits,clearCombatEnemies,zombieCatalog,type ZombieKind,type CombatTuning} from './nightCombat';
+import {recordEnhancementAction} from './enhancedCombat';
 import {finishDefense} from './battleResult';
 import {debtStreak,type DailyStatement} from './economy';
 import {inventoryCapacity,maxShelfSlots,capacity,removeStock} from './inventory';
@@ -81,10 +82,10 @@ export function planDevAction(save:GameSave,action:DevAction):DevPlan{
  const editUnit=(slot:number,fn:(u:DefenseUnit)=>DefenseUnit|null)=>{
   const b=board(),u=b.units.find(u=>u.slot===slot);if(!u)reject('請選擇有效設備');
   const next=fn(u!);run.defense={...b,units:b.units.flatMap(u=>u.slot!==slot?[u]:next?[next]:[])};
-  if(!next&&run.nightCombat){delete run.nightCombat.cooldown[slot];}
+  if(!next&&run.nightCombat){delete run.nightCombat.cooldown[slot];if(run.nightCombat.enhancements)run.nightCombat.enhancements=recordEnhancementAction(run.nightCombat.enhancements,{kind:'sell',slot});}
  };
  const allLv1=()=>{const b=board();run.defense={...b,units:b.units.map(u=>leveled(u,1))};changes.push('全部 '+b.units.length+' 座設備降為 Lv.1、移除特殊強化，不退款');};
- const clearDefense=()=>{const b=board();change('防禦設備數量（測試移除，不出售）',b.units.length,0);run.defense={...b,units:[]};if(run.nightCombat)run.nightCombat.cooldown={};};
+ const clearDefense=()=>{const b=board();change('防禦設備數量（測試移除，不出售）',b.units.length,0);run.defense={...b,units:[]};if(run.nightCombat){run.nightCombat.cooldown={};if(run.nightCombat.enhancements)run.nightCombat.enhancements={...run.nightCombat.enhancements,slots:{},focus:{}};}};
  const yard=(level:number)=>{
   num(level,1,constructionConfig.yardMaxLevel);const b=constructionOf(run),old=board();
   const limit=yardSlots(level),kept=old.units.filter(u=>u.slot<=limit),overflow=old.units.filter(u=>u.slot>limit);

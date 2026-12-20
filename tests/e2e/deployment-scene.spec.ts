@@ -131,7 +131,7 @@ function naturalBreachCheckpoint(initial:Run):Run{
   construction:{yardLevel:3,gateLevel:2,gateHp:20,upgrades:0,repairs:0},
   // A retired non-shooting device is still a legitimate saved asset.
   defense:{purchased:0,sold:0,units:[{slot:24,type:'prototype-guard',level:1,hp:80,paidCost:20}]}});
- const {gateRules:_gateRules,stats,...night}=started.nightCombat!;
+ const {gateRules:_gateRules,enhancements:_enhancements,stats,...night}=started.nightCombat!;
  const {gateDamage:_gateDamage,...legacyStats}=stats;
  let run:Run={...started,nightCombat:{...night,stats:legacyStats}};
  for(let i=0;i<900&&run.phase==='night';i++){

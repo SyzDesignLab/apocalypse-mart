@@ -1,13 +1,15 @@
+import {enhancedBattle} from '../config/combatEnhancements';
 import {nightBalance} from '../config/nightBalance';
 import {yardSlots,yardMaxLevel} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
-export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number;globalRange?:boolean;targetMode?:'single'|'area'|'small-area';blastRadius?:number;attackSlowPercent?:number;controlDurationMs?:number;minIntervalMs?:number;frequencyPercent?:number;armorPierce?:number};
+export type SpecialEffects={damage:number;critical:number;giant:number;execute:number;penetration:number;pierce:number;split:number;burn:number;focus:number;radius:number;echo:number;chain:number;shock:number;duration:number};
+export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number;globalRange?:boolean;targetMode?:'single'|'area'|'small-area';blastRadius?:number;attackSlowPercent?:number;controlDurationMs?:number;minIntervalMs?:number;frequencyPercent?:number;armorPierce?:number;levelDps?:number;special?:Partial<SpecialEffects>};
 export type EnhancementCategory='performance'|'element'|'mechanism';
-export type DefenseEnhancement={id:string;name:string;description:string;category?:EnhancementCategory;bonus:Partial<DefenseStats>};
+export type DefenseEnhancement={id:string;name:string;description:string;category?:EnhancementCategory;bonus:Partial<DefenseStats>;effect?:Partial<SpecialEffects>;offer?:boolean;archived?:boolean};
 export type EarnedEnhancement={id:string;level:number};
 export type PendingEnhancement={level:number;options:readonly string[]};
-export type DefenseSpec={type:string;price:number;retired?:boolean;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
+export type DefenseSpec={type:string;price:number;retired?:boolean;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[];effects19?:true};
 export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number;enhancement?:string;enhancementLevel?:number;specials?:readonly EarnedEnhancement[];pendingSpecial?:PendingEnhancement};
 export type DefenseBoard={units:readonly DefenseUnit[];purchased:number;sold:number};
 export type DefenseContext={money:number;yardLevel:number;phase:Phase;paused:boolean;finished:boolean;board:DefenseBoard;seed?:number};
@@ -63,16 +65,31 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  const s=specFor(catalog,unit.type),base=s?.stats?.[unit.level-1];
  if(!base)return undefined;
  const selected=enhancementIds(unit),mods=s?.enhancements?.filter(e=>selected.includes(e.id))??[];
- const b=(key:'damage'|'range'|'intervalMs'|'frequencyPercent'|'resistancePercent'|'slowPercent')=>mods.reduce((sum,e)=>sum+(e.bonus[key]??0),0);
- return {...base,damage:base.damage+b('damage'),range:base.globalRange?base.range:base.range+b('range'),intervalMs:Math.max(base.minIntervalMs??1,(base.intervalMs+b('intervalMs'))/Math.max(.01,1+((base.frequencyPercent??0)+b('frequencyPercent'))/100)),resistancePercent:Math.min(100,base.resistancePercent+b('resistancePercent')),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+b('slowPercent'))};
+ const b=(key:'damage'|'range'|'intervalMs'|'frequencyPercent'|'resistancePercent'|'slowPercent'|'attackSlowPercent')=>mods.reduce((sum,e)=>sum+(e.bonus[key]??0),0);
+ const calc={...base,damage:base.damage+b('damage'),range:base.globalRange?base.range:base.range+b('range'),intervalMs:Math.max(base.minIntervalMs??1,(base.intervalMs+b('intervalMs'))/Math.max(.01,1+((base.frequencyPercent??0)+b('frequencyPercent'))/100)),resistancePercent:Math.min(100,base.resistancePercent+b('resistancePercent')),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+b('slowPercent'))};
+ if(!s?.effects19)return calc;
+ const special:Partial<SpecialEffects>={};
+ for(const e of mods)for(const key of Object.keys(e.effect??{}) as (keyof SpecialEffects)[])special[key]=(special[key]??0)+(e.effect?.[key]??0);
+ const capped=Math.min(enhancedBattle.damageBonusCap,special.damage??0);
+ if(capped)special.damage=capped;
+ if(special.critical)special.critical=Math.min(enhancedBattle.critChanceCap,special.critical);
+ if(special.penetration){
+  const pierce=base.armorPierce??0;
+  special.penetration=Math.min(special.penetration,Math.max(0,(enhancedBattle.penetrationCap-pierce)/(1-pierce)));
+ }
+ const radius=base.blastRadius;
+ return {...calc,levelDps:base.damage*1000/base.intervalMs,special,
+  ...(radius!==undefined?{blastRadius:radius*(1+(special.radius??0))}:{}),
+  ...(base.attackSlowPercent!==undefined?{attackSlowPercent:Math.min(enhancedBattle.attackSlowCap,base.attackSlowPercent+b('attackSlowPercent'))}:{}),
+  ...(base.controlDurationMs!==undefined?{controlDurationMs:Math.round(base.controlDurationMs*(1+(special.duration??0)))}:{})};
 }
-const tracked=['damage','intervalMs','range','resistancePercent','slowPercent'] as const;
+const tracked=['damage','intervalMs','range','resistancePercent','slowPercent','attackSlowPercent','blastRadius','controlDurationMs'] as const;
 function withIds(unit:DefenseUnit,ids:readonly string[]):DefenseUnit{
  return {...unit,enhancement:undefined,specials:ids.map(id=>({id,level:2}))};
 }
 function useful(unit:DefenseUnit,ids:readonly string[],id:string,catalog:readonly DefenseSpec[]):boolean{
  const base=defenseStats(withIds(unit,ids),catalog),next=defenseStats(withIds(unit,[...ids,id]),catalog);
- return !!base&&!!next&&tracked.some(k=>base[k]!==next[k]);
+ return !!base&&!!next&&(tracked.some(k=>base[k]!==next[k])||Object.keys(next.special??{}).some(k=>(base.special?.[k as keyof SpecialEffects]??0)!==(next.special?.[k as keyof SpecialEffects]??0)));
 }
 export function replacementOptions(unit:DefenseUnit,id:string,catalog:readonly DefenseSpec[]):string[]{
  const ids=enhancementIds(unit);
@@ -81,7 +98,7 @@ export function replacementOptions(unit:DefenseUnit,id:string,catalog:readonly D
 export function eligibleDefenseEnhancements(unit:DefenseUnit,catalog:readonly DefenseSpec[]):readonly DefenseEnhancement[]{
  const choices=specFor(catalog,unit.type)?.enhancements??[],ids=enhancementIds(unit);
  // Existing single-choice saves keep their outstanding legacy offer.
- if(unit.specials===undefined)return choices.filter(e=>useful(unit,[],e.id,catalog));
+ if(unit.specials===undefined)return choices.filter(e=>(e.archived===true||!specFor(catalog,unit.type)?.effects19)&&useful(unit,[],e.id,catalog));
  const p=unit.pendingSpecial;
  if(!p)return [];
  return p.options.flatMap(id=>{
@@ -97,11 +114,23 @@ function hash(s:string):number{
 function newOffer(unit:DefenseUnit,catalog:readonly DefenseSpec[],seed:number):PendingEnhancement|undefined{
  if(!milestones.some(n=>n===unit.level))return undefined;
  const ids=enhancementIds(unit),key=seed+':'+unit.slot+':'+unit.type+':'+unit.level+':';
- const legal=(specFor(catalog,unit.type)?.enhancements??[]).filter((e,i,all)=>all.findIndex(x=>x.id===e.id)===i&&!ids.includes(e.id)&&
+ const legal=(specFor(catalog,unit.type)?.enhancements??[]).filter((e,i,all)=>e.offer!==false&&all.findIndex(x=>x.id===e.id)===i&&!ids.includes(e.id)&&
   (isReplace(unit.level)?replacementOptions(unit,e.id,catalog).length>0:ids.length<4&&useful(unit,ids,e.id,catalog)));
  legal.sort((a,b)=>hash(key+a.id)-hash(key+b.id)||(a.id<b.id?-1:1));
  const first=(['performance','element','mechanism'] as const).flatMap(category=>legal.find(e=>enhancementCategory(e)===category)??[]);
  return {level:unit.level,options:[...first,...legal.filter(e=>!first.includes(e))].slice(0,3).map(e=>e.id)};
+}
+/** Only old empty drafts gain newly legal offers. Existing nonempty draws never change. */
+export function refreshEmptyEnhancements(board:DefenseBoard,catalog:readonly DefenseSpec[],seed:number):DefenseBoard{
+ let changed=false;
+ const units=board.units.map(u=>{
+  if(!u.pendingSpecial||u.pendingSpecial.options.length)return u;
+  const pending=newOffer(u,catalog,seed);
+  if(!pending?.options.length)return u;
+  changed=true;
+  return {...u,pendingSpecial:pending};
+ });
+ return changed?{...board,units}:board;
 }
 export const defenseRefund=(unit:DefenseUnit,phase:Phase)=>phase==='dusk'?unit.paidCost:Math.floor(unit.paidCost/2);
 // Additional fee only: the material's already-paid purchase cost is not charged again.

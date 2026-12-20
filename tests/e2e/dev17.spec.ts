@@ -111,7 +111,7 @@ test('DEV-17 fractional battle result and daily history round trip without alter
  expect(next.day).toBe(2);
  expect(next.economy.history[0]).toMatchObject({battleGateHp:133.74,battleGateMax:276,battleGateRawCents:0,battleGateReducedCents:0,battleGateActualCents:0,closingCash:513});
  const archivedRun=gate(dusk(100),3,172);
- const old={...advanceRun(archivedRun),nightCombat:{...createNightCombat(),gateRules:undefined,gateDamageCarry:.57,stats:{...createNightCombat().stats,gateDamage:undefined}}};
+ const old={...advanceRun(archivedRun),nightCombat:{...createNightCombat(),gateRules:undefined,enhancements:undefined,gateDamageCarry:.57,stats:{...createNightCombat().stats,gateDamage:undefined}}};
  const w=globalThis as typeof globalThis&{window?:Window};
  const prior=Object.getOwnPropertyDescriptor(w,'window');
  try{
