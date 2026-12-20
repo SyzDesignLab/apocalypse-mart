@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-87fd293-ci",
+  "revision": "combat-program-dev18-issue39-87fd293-worker-complete",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -18,7 +18,7 @@
     "pages_job": 156233947611
   },
   "worker": {
-    "status": "fix-pushed",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev18_enhancements_sol",
       "model": "gpt-6.2-sol",
