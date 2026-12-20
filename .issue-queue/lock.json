@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-20261220T0815Z-ab9ad57-ci",
+  "revision": "combat-program-dev16-issue35-20261220T0815Z-ab9ad57-worker-complete",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -11,7 +11,17 @@
     "name": "/root/dev16_combat",
     "model": "gpt-6.2-sol",
     "reasoning_effort": "high",
-    "launch_record": "spawn returned /root/dev16_combat; completion pending"
+    "launch_record": "spawn returned /root/dev16_combat",
+    "status": "completed",
+    "result": {
+      "pr": 36,
+      "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
+      "assertion_pass": 20,
+      "typescript_diagnostics": 0,
+      "full_ci": "pending at worker return",
+      "merged": false,
+      "next_batch_started": false
+    }
   },
   "branch": "dev/issue-35-dev16-combat",
   "pr": 36,
