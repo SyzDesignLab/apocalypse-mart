@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-storage-error-ci-repair",
+  "revision": "combat-program-dev17-issue37-fd0a99a-ci",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "repairing-pr-ci",
+  "phase": "validating-pr",
   "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
   "branch": "dev/issue-37-dev17-gate",
   "previous": {
@@ -20,7 +20,7 @@
     "test_count_each": 580
   },
   "worker": {
-    "status": "fixing-ci",
+    "status": "fix-pushed",
     "launch_parameters": {
       "task_name": "dev17_gate_sol",
       "model": "gpt-6.2-sol",
@@ -43,6 +43,12 @@
       "local_pure_passed": 37,
       "typescript_diagnostics": 0,
       "cause": "legacy fixture inherited new gate settings; authentic wire format, strict parsing and full browser verification retained"
+    },
+    "repair_notice_fix": {
+      "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
+      "local_pure_passed": 37,
+      "typescript_diagnostics": 0,
+      "scope": "Persist repair error through successful ticks, assert precise failing write and unchanged save, add WebKit coverage."
     }
   },
   "worker_attempts": [
@@ -63,10 +69,10 @@
     }
   ],
   "pr": 38,
-  "head": "92f22d725863cfb41d0b9f6e6bb3929f66a960a2",
+  "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
   "observed_runs": [
-    50618731476,
-    50618735101
+    50624662193,
+    50624667308
   ],
   "merge_hold": {
     "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
