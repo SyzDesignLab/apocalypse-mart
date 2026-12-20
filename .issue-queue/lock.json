@@ -1,77 +1,28 @@
 {
   "schema": 1,
   "state": "active",
-  "issue": 41,
-  "revision": "combat-program-dev19-issue41-2384af0-main-ci",
-  "claim_nonce": "combat-program-dev19-issue41-20261220T1700Z",
+  "issue": 43,
+  "revision": "combat-program-dev20-issue43-starting",
+  "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-main",
-  "authorized_main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
-  "branch": "dev/issue-41-dev19-effects",
+  "phase": "starting-worker",
+  "authorized_main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
+  "branch": "dev/issue-43-dev20-balance",
   "previous": {
-    "issue": 39,
-    "pr": 40,
-    "head": "87fd2932649c0152023f858b6fce294349104fea",
-    "main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
-    "main_run": 50649739127,
-    "test_count_each": 611,
-    "pages_job": 156293868664
+    "issue": 41,
+    "pr": 42,
+    "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
+    "main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
+    "main_run": 50669050408,
+    "test_count_each": 641,
+    "pages_job": 156354184532
   },
   "worker": {
-    "status": "completed",
-    "launch_parameters": {
-      "task_name": "dev19_effects_sol",
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "xhigh"
-    },
-    "launch_receipt": {
-      "task_name": "/root/dev19_effects_sol"
-    },
-    "result": {
-      "pr": 42,
-      "head": "75d6d8118a86c632a70ccb741afbea7031f63ebd",
-      "local_pure_passed": 53,
-      "typescript_diagnostics": 0,
-      "full_ci": "pending",
-      "completion": "Returned 53/53 selected checks; three towers reach L20 in tests; no reroll of nonempty offers; old nights preserve old rules; browser/Pages pending."
-    },
-    "ci_fix_result": {
-      "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
-      "selected_tests_passed": 16,
-      "typescript_diagnostics": 0,
-      "scope": "Exact report damage, share and kills for used/unused towers and save/reload; previous regression retained; no production changes."
-    }
+    "status": "not-launched"
   },
   "model_selection": {
     "preferred": "gpt-6.3-astra/xhigh",
-    "unavailable_evidence": "same Codex ChatGPT account explicitly rejected Astra in DEV-17 and DEV-18; model-wide account refusal",
+    "unavailable_evidence": "same ChatGPT account explicitly rejected Astra in DEV-17 and DEV-18; model-wide account refusal",
     "fallback": "gpt-6.2-sol/xhigh"
-  },
-  "pr": 42,
-  "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
-  "observed_runs": [
-    50662728194,
-    50662732331
-  ],
-  "ci_failure": {
-    "head": "75d6d8118a86c632a70ccb741afbea7031f63ebd",
-    "passed_per_run": 638,
-    "failed_per_run": 3,
-    "jobs": [
-      156311122669,
-      156311134198
-    ],
-    "case": "existing report exact text lacked new kill count; same worker revalidating semantics and original behavior"
-  },
-  "merge_commit": "2384af05af9822f4c1896df94cd84ad342e3bb01",
-  "main_runs": [
-    50669050408
-  ],
-  "pre_merge_validation": {
-    "passed_per_run": 641,
-    "push": 50662728194,
-    "pr": 50662732331,
-    "pages_sha": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
-    "pages_verified_in_ci_and_live": true
   }
 }
