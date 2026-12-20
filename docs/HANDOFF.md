@@ -1,6 +1,12 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-19 [PR #42](https://github.com/SyzDesignLab/apocalypse-mart/pull/42) 已合併至 `2384af0`，Push／PR／Main 各 641/641；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50669050408) 核對精確合併 SHA。DEV-20 [Issue #43](https://github.com/SyzDesignLab/apocalypse-mart/issues/43) 開發中。**
+> **最新：DEV-19 [PR #42](https://github.com/SyzDesignLab/apocalypse-mart/pull/42) 已合併至 `2384af0`，Push／PR／Main 各 641/641；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50669050408) 核對精確合併 SHA。DEV-20 [Issue #43](https://github.com/SyzDesignLab/apocalypse-mart/issues/43) 已提交聯合平衡候選，完整 CI／線上版本尚待驗證。**
+
+## DEV-20 聯合平衡交付候選
+- 以真實遊戲規則取得 260＋260 取樣列：[BALANCE](BALANCE.md)、[調整前資料](balance/dev20-baseline.csv)、[調整後資料](balance/dev20-candidate.csv)。先測合成係數，再用足額現金、可見夜戰紀錄、實際營業損益驗證。六種子 100 天普通可見資訊策略由 86～87 次攻陷降至 0～2，DAY100 各 300/300；可成功不是全策略相容，激進或不足投資仍可能陷入資金死循環。
+- 程式只調合成係數 0.20 → 0.12、新開夜戰生命／門傷每日成長 3%／2% → 0.5%／0.5%。原 30 天切換、大門規則、白天、攻陷和七日負債不變；選擇、波表與歷史日帳不重算。V12 選填標記保存新夜戰曲線，未標舊夜戰沿用舊曲線。在 `dev/issue-43-dev20-balance` 更新資料、存檔／測試文件、候選規則和驗收。
+- 唯讀驗證：實跑 Node 24 的基線與候選（260＋260 列）；TypeScript 零診斷，52/52 項選定規則測試通過（非瀏覽器 CI），涵蓋精確存檔、既有傷害與控制上限、低資金攻陷、現金流及合成回歸。完整瀏覽器、Push/PR/Main CI 和 Pages 目前以 GitHub 實際紀錄為準。使用者無需等待手動驗收；有興趣可在 [既有開發測試站](https://syzdesignlab.github.io/apocalypse-mart/?dev=1) 使用獨立測試存檔檢查 DAY30／100、低火力/混合與攻陷恢復，先核對版本。
+- 後續未授權自動開發新批次。階段結案後只保留既有通用協作；對外正式發布、冰霜、普通失敗後額外救濟與再平衡另議。
 
 ## DEV-20 開工計畫
 - 以既有 `domain` 交易與戰鬥規則運行固定種子、可重跑的十個檢查日與長局策略；分離等投入編隊比較與可從 DAY1 正常負擔的經濟路徑。記錄出怪／擊殺／傷害／大門減傷、維修、造塔、前院、現金流及庫存占資。

@@ -25,3 +25,7 @@ export const combat16={
   giant:{hp:80,ballistic:.15,blast:.20,shock:.10,control:.30},
  },
 } as const;
+
+/** DEV-20 measured candidate for newly started nights. Saved enhanced nights
+ * without a balance marker continue using the DEV-16 curve above. */
+export const combat20={hpGrowth:.005,gateGrowth:.005} as const;
