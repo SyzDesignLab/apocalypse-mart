@@ -1,6 +1,10 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-17 [PR #38](https://github.com/SyzDesignLab/apocalypse-mart/pull/38) 已合併至 `9f97b69`；Push／PR／Main 各 599/599，[Main CI 與 Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50630742154) 核對同一合併 SHA。DEV-18 [Issue #39](https://github.com/SyzDesignLab/apocalypse-mart/issues/39) 已實作；Push／PR CI 與部署未驗證。**
+> **最新：DEV-18 [PR #40](https://github.com/SyzDesignLab/apocalypse-mart/pull/40) 已合併至 `ba8ae40`，Push／PR／Main 各 611/611；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50649739127) 核對精確合併 SHA。DEV-19 [Issue #41](https://github.com/SyzDesignLab/apocalypse-mart/issues/41) 開工。**
+
+## DEV-19 開工計畫
+- 對照 COMBAT_REVISION，先擴充候選與舊存檔兼容，然後逐項驗證共通、各塔、衍生、燃燒、感電與控制。保持基礎戰鬥、經濟及 DEV-17 大門不變；冰霜與聯合平衡留後續。
+- 傷害順序、可視入場、額外目標限額、最強狀態、來源歸屬、固定步進及重整一致性在 domain／save 驗證，另以 Chromium／WebKit 操作已存強化與夜戰。保留歷史已選強化、付費及非空候選；只有確有新合法選項才恢復已存空候選。
 
 ## DEV-18 開工計畫
 - 範圍：只修改既有三種塔的特殊強化框架；依 COMBAT_REVISION 建立 Lv.2／4／7／10 空欄與 Lv.15／20 替換、合法候選分流、已存待選、獨立 9:16 窗口、暫停所有權。
