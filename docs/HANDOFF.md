@@ -1,6 +1,11 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-18 [PR #40](https://github.com/SyzDesignLab/apocalypse-mart/pull/40) 已合併至 `ba8ae40`，Push／PR／Main 各 611/611；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50649739127) 核對精確合併 SHA。DEV-19 [Issue #41](https://github.com/SyzDesignLab/apocalypse-mart/issues/41)／[PR #42](https://github.com/SyzDesignLab/apocalypse-mart/pull/42) 待完整 CI 驗證。**
+> **最新：DEV-19 [PR #42](https://github.com/SyzDesignLab/apocalypse-mart/pull/42) 已合併至 `2384af0`，Push／PR／Main 各 641/641；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50669050408) 核對精確合併 SHA。DEV-20 [Issue #43](https://github.com/SyzDesignLab/apocalypse-mart/issues/43) 開發中。**
+
+## DEV-20 開工計畫
+- 以既有 `domain` 交易與戰鬥規則運行固定種子、可重跑的十個檢查日與長局策略；分離等投入編隊比較與可從 DAY1 正常負擔的經濟路徑。記錄出怪／擊殺／傷害／大門減傷、維修、造塔、前院、現金流及庫存占資。
+- 先測原版，按合成費 → 敵人成長 → 門成本 → 武器倍率 → 強化 → 波次排序檢驗必要調整；資料與測試放在獨立工具／測試與 BALANCE。白天規則、7 日負債、存檔與既有戰鬥歷史不改。若仍存在無法同時達成的目標，以真實數據回報限制。
+- 驗收：可重跑的結果、保存／重開與各塔控制上限、現有白天／戰報、桌機 Chromium／手機 WebKit 全回歸；確認精確部署 SHA 後才結案。
 
 ## DEV-19 開工計畫
 - 對照 COMBAT_REVISION，先擴充候選與舊存檔兼容，然後逐項驗證共通、各塔、衍生、燃燒、感電與控制。保持基礎戰鬥、經濟及 DEV-17 大門不變；冰霜與聯合平衡留後續。
