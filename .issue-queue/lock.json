@@ -2,17 +2,17 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-20261220T0815Z-ab9ad57-worker-complete",
+  "revision": "combat-program-dev16-issue35-ab9ad57-ci-repair",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "repairing-pr-ci",
   "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
   "worker": {
     "name": "/root/dev16_combat",
     "model": "gpt-6.2-sol",
     "reasoning_effort": "high",
     "launch_record": "spawn returned /root/dev16_combat",
-    "status": "completed",
+    "status": "fixing-ci",
     "result": {
       "pr": 36,
       "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
@@ -30,5 +30,15 @@
     50601359184,
     50601363554
   ],
-  "superseded_head": "e93a7e93ba7d0a929b2c62edca8c0f7c3414b77e"
+  "superseded_head": "e93a7e93ba7d0a929b2c62edca8c0f7c3414b77e",
+  "ci_failure": {
+    "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
+    "passed": 568,
+    "failed": 9,
+    "jobs": [
+      156136810662,
+      156136824562
+    ],
+    "disposition": "same worker resumed; diagnose and fix all three deployment-scene failures before any merge"
+  }
 }
