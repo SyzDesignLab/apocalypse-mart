@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 41,
-  "revision": "combat-program-dev19-issue41-75d6d81-ci",
+  "revision": "combat-program-dev19-issue41-75d6d81-worker-complete",
   "claim_nonce": "combat-program-dev19-issue41-20261220T1700Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -18,7 +18,7 @@
     "pages_job": 156293868664
   },
   "worker": {
-    "status": "launched",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev19_effects_sol",
       "model": "gpt-6.2-sol",
@@ -32,7 +32,8 @@
       "head": "75d6d8118a86c632a70ccb741afbea7031f63ebd",
       "local_pure_passed": 53,
       "typescript_diagnostics": 0,
-      "full_ci": "pending"
+      "full_ci": "pending",
+      "completion": "Returned 53/53 selected checks; three towers reach L20 in tests; no reroll of nonempty offers; old nights preserve old rules; browser/Pages pending."
     }
   },
   "model_selection": {
