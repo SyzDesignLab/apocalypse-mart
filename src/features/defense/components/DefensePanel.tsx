@@ -169,7 +169,7 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
  <p className={deployment?"deployment-hidden":"small"} data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
  {!deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className={deployment&&!kind?"defense-cart deployment-hidden":"defense-cart"}><h3>待購買設備（{cart.length} 件）</h3>
- {deployment&&selectedSpec&&<DeploymentDetails type={selectedSpec.type}/>}
+ {deployment&&selectedSpec&&<DeploymentDetails type={selectedSpec.type} stats={statsCatalog.find(s=>s.type===selectedSpec.type)?.stats?.[0]}/>}
  <p className={!freePurchase(run)&&cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂 <Voucher amount={cost}/> / 持有 <Voucher amount={run.money}/></p>
  <button type="button" className={'action primary'+(!canBuy&&cart.length?' purchase-blocked':'')} disabled={blocked||!cart.length} onClick={e=>{if(!canBuy){floating.show(e,[preview.reason]);setNotice(preview.reason);return;}if(execute({kind:'purchase',orders:cart})){setCart([]);setKind(null);setHoverSlot(null);setPreviewSlot(null);}}}>確認購買防禦設備</button>
  {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
