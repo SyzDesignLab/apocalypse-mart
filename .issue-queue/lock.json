@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-sol-xhigh",
+  "revision": "combat-program-dev17-issue37-b758a00-ci",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "implementing",
+  "phase": "validating-pr",
   "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
   "branch": "dev/issue-37-dev17-gate",
   "previous": {
@@ -28,6 +28,13 @@
     },
     "launch_receipt": {
       "task_name": "/root/dev17_gate_sol"
+    },
+    "result": {
+      "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
+      "pr": 38,
+      "local_pure_passed": 36,
+      "typescript_diagnostics": 0,
+      "full_ci": "pending"
     }
   },
   "worker_attempts": [
@@ -46,5 +53,11 @@
       },
       "error": "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
     }
+  ],
+  "pr": 38,
+  "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
+  "observed_runs": [
+    50613548137,
+    50613563397
   ]
 }
