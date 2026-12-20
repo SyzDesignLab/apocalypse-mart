@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 43,
-  "revision": "combat-program-dev20-issue43-f237284-ci",
+  "revision": "combat-program-dev20-issue43-f237284-worker-complete",
   "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -18,7 +18,7 @@
     "pages_job": 156354184532
   },
   "worker": {
-    "status": "fix-pushed",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev20_balance_sol",
       "model": "gpt-6.2-sol",
