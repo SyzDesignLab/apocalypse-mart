@@ -158,7 +158,12 @@ export function useGameSession() {
     const previous=current.current;
     if(previous.kind!=='valid')return;
     const original=previous.save.run,funded=fundedRun(original),planned=build(funded,action);const result={...planned,run:reimburseTestPurchase(original,funded,planned.run)};
-    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run}))return;
+    if(result.run!==previous.save.run&&!commit({...previous.save,run:result.run})){
+      // A normal night tick can write again and clear the general error before
+      // the player reads it. Keep the repair outcome in the open build panel.
+      if(action.kind==='repair')setBuildNotice('存檔失敗，維修未執行，未扣物資券');
+      return;
+    }
     if(result.run!==previous.save.run)gameAudio.cue(action.kind==='repair'?'repair':'upgrade');else gameAudio.cue('error');setBuildNotice(result.reason);
   }
   function defend(action:DefenseAction):{ok:boolean;reason:string}{

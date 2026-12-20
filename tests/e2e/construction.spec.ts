@@ -30,7 +30,7 @@ test('independent upgrades preserve damage, capacity and stable grid levels',()=
  run=build(run,{kind:'buyShelf'}).run;expect(inventoryCapacity(run.inventory)).toBe(12);expect(run.construction?.gateHp).toBe(80);
  run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'upgrade',target:'gate'}).run;
  expect(run.construction).toMatchObject({yardLevel:3,gateLevel:3,gateHp:160,upgrades:720+2*shelfPrice,repairs:0});expect(run.money).toBe(1280-2*shelfPrice);
- expect(build(run,{kind:'upgrade',target:'gate'}).run).toBe(run);
+ expect(build(run,{kind:'upgrade',target:'gate'}).run).toMatchObject({money:980-2*shelfPrice,construction:{gateLevel:4,gateHp:196,upgrades:1020+2*shelfPrice}});
 });
 test('paid partial repair clamps affordability, full repair is atomic, phase gates hold',()=>{
  const initial=newGame(undefined,42).run;const run={...initial,money:5,construction:{...constructionOf(initial),gateHp:0}};
@@ -44,7 +44,7 @@ test('paid partial repair clamps affordability, full repair is atomic, phase gat
  expect(build(run,{kind:'repair',target:'gate',points:-1}).run).toBe(run);
 });
 test('upgrade and repair ledger once, only repairs reduce operating profit',()=>{
- const initial=newGame(undefined,42).run;let run={...initial,construction:{...constructionOf(initial),gateHp:80}};
+ const initial=newGame(undefined,42).run;let run:Run={...initial,construction:{...constructionOf(initial),gateHp:80}};
  expect(build(run,{kind:'upgrade',target:'yard'}).run).toBe(run);
  run=build({...run,phase:'dusk'},{kind:'upgrade',target:'yard'}).run;run=build(run,{kind:'repair',target:'gate',points:10}).run;
  const statement=dailyStatement(run);expect(statement).toMatchObject({openingCash:300,construction:150,repairs:20,cashChange:-170,profit:-20,closingCash:130});

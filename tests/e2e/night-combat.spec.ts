@@ -1,11 +1,12 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {actDefense,tickDefense,toggleDefensePause} from '../../src/domain/defenseSession';
-import {combatTotals,createNightCombat,validNightCombat,waveSchedule,zombieCatalog,zombieSpec} from '../../src/domain/nightCombat';
+import {combatTotals,createNightCombat,validNightCombat,waveSchedule,zombieCatalog,zombieSpec,type NightCombat} from '../../src/domain/nightCombat';
 import {constructionOf} from '../../src/domain/construction';
 import {dailyStatement} from '../../src/domain/economy';
 import {enterDeployment,enterNight} from './phaseHelpers';
 import {finishRadio} from './radioHelpers';
+import {readGameSave} from '../../src/services/storage/gameSave';
 const key='apocalypse-mart:save';
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 const save=(page:Page)=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
@@ -29,8 +30,12 @@ test('night combat real day-one victory has identical one- and two-step results'
  for(const z of zombieCatalog)expect(stats.killed[z.id]??0).toBe(expected.filter(e=>e.kind===z.id).length);
  expect(report.endGateHp).toBe(constructionOf(a).gateHp);expect(dailyStatement(a).defenseResult).toBe(1);
 });
-test('night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
- const initial=advanceRun(dusk(300));let run=initial,gateBroken=false,entry=false;
+test('archived night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
+ const fresh=advanceRun(dusk(300));
+ const {gateRules:_gateRules,stats,...night}=fresh.nightCombat!;
+ const {gateDamage:_gateDamage,...legacyStats}=stats;
+ const initial={...fresh,nightCombat:{...night,stats:legacyStats}};
+ let run:Run=initial,gateBroken=false,entry=false;
  for(let i=0;i<1200&&run.phase==='night';i++){
   const next=tickDefense(run);
   if(next.phase==='night'){expect(validNightCombat(next.nightCombat,next.day,constructionOf(next).yardLevel)).toBe(true);if(constructionOf(next).gateHp===0)gateBroken=true;if(next.nightCombat!.enemies.some(e=>e.breachSince!==null)){expect(gateBroken).toBe(true);entry=true;expect(next.nightCombat!.enemies.filter(e=>e.breachSince!==null).every(e=>e.x===3&&e.y===0)).toBe(true);}}
@@ -146,15 +151,37 @@ test('night combat camera pans diagonally, repair works live, and controls stay 
  const diagonal=await scroll();expect(diagonal[0]).toBeGreaterThan(0);expect(diagonal[1]).toBeGreaterThan(0);
  expect([await hud.boundingBox(),await palette.boundingBox()]).toEqual(fixed);expect(await save(page)).toEqual(saved);
 });
-test('night combat loaded legacy model equipment details show actual saved battle damage',async({page})=>{
- const g=newGame(undefined,42);
+// The model-1 checkpoint uses its original wire shape, not a copy of today's
+// constructor: its lack of model, rules and derived gate stats is significant.
+function modelOneEquipmentCheckpoint():Run{
  const run=advanceRun({...dusk(),defense:{purchased:0,sold:0,units:[{slot:1,type:'mortar-tower',level:2,hp:160,paidCost:120}]}});
- const {model:_model,rules:_rules,...legacy}=run.nightCombat!;
- const checkpoint={...run,nightCombat:legacy,defensePaused:true as const};
+ const legacy:NightCombat={elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:{appeared:{},killed:{},damage:{},controlled:[],purchases:0,merges:0},effects:[],outcome:null};
+ return {...run,nightCombat:legacy,defensePaused:true};
+}
+test('night combat serialized original model-1 mortar checkpoint loads; mixed generations are rejected',()=>{
+ const checkpoint=modelOneEquipmentCheckpoint();
+ const oldWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
+ try{
+  const read=(nightCombat:NightCombat)=>{
+   const raw=JSON.stringify({...newGame(undefined,42),run:{...checkpoint,nightCombat}});
+   Object.defineProperty(globalThis,'window',{value:{localStorage:{getItem:()=>raw}},configurable:true});
+   return {raw,result:readGameSave()};
+  };
+  const original=read(checkpoint.nightCombat!);
+  expect(original.result).toMatchObject({kind:'valid',raw:original.raw,save:{run:checkpoint}});
+  const hybrid:NightCombat={...checkpoint.nightCombat!,gateRules:17,stats:{...checkpoint.nightCombat!.stats,gateDamage:{rawCents:0,afterReductionCents:0,actualCents:0}}};
+  expect(read(hybrid).result.kind).toBe('invalid');
+ }finally{
+  if(oldWindow)Object.defineProperty(globalThis,'window',oldWindow);
+  else Reflect.deleteProperty(globalThis,'window');
+ }
+});
+test('night combat loaded legacy model equipment details show actual saved battle damage',async({page})=>{
+ const g=newGame(undefined,42),checkpoint=modelOneEquipmentCheckpoint();
  await page.goto('/');await page.evaluate(({key,g,checkpoint})=>localStorage.setItem(key,JSON.stringify({...g,run:checkpoint})),{key,g,checkpoint});await page.reload();await button(page,'繼續遊戲').click();
  await page.getByTestId('defense-slot-1').click();
  await expect(page.getByTestId('equipment-info')).toContainText('傷害 48');
- expect((await save(page)).run.nightCombat.model).toBeUndefined();
+ expect((await save(page)).run.nightCombat).toEqual(checkpoint.nightCombat);
 });
 
 test('night combat floating damage follows target, is independent per hit and freezes with pause',async({page})=>{

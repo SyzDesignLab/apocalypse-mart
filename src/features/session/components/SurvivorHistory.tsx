@@ -21,6 +21,7 @@ function Battle({s}:{s:DailyStatement}){
   <div><dt>夜間購買 / 合成</dt><dd>{s.battlePurchases} / {s.battleMerges}</dd></div>
   <div><dt>戰鬥時間</dt><dd>{(s.battleElapsed!/1000).toFixed(1)} 秒</dd></div>
   <div><dt>戰終大門耐久</dt><dd>{s.battleGateHp} / {s.battleGateMax}</dd></div>
+  {s.battleGateRawCents!==undefined&&s.battleGateReducedCents!==undefined&&s.battleGateActualCents!==undefined&&<div><dt>門傷：原始 / 減傷後 / 實扣</dt><dd>{s.battleGateRawCents/100} / {s.battleGateReducedCents/100} / {s.battleGateActualCents/100}</dd></div>}
  </dl>}{s.storeRestoration!==undefined&&<p>店面修繕費 <Voucher amount={s.storeRestoration}/></p>}</>;
 }
 export function SurvivorHistory({run,onClose}:{run:Run;onClose:()=>void}){

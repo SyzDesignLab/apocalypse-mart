@@ -52,7 +52,7 @@ test('DEV-16 100 ms cadence retains remainders after shots but never banked idle
 
 test('DEV-16 old model 2 high-HP live checkpoints keep their own rules, current checkpoints validate',()=>{
  expect(zombieSpec('walker',1,2,undefined,0).hp).toBe(12);expect(zombieSpec('walker',1).hp).toBe(10);
- let old:NightCombat={...createNightCombat(),rules:undefined};let fresh=createNightCombat();
+ let old:NightCombat={...createNightCombat(),rules:undefined,gateRules:undefined,stats:{...createNightCombat().stats,gateDamage:undefined}};let fresh=createNightCombat();
  for(let i=0;i<42;i++){
   old=stepNightCombat(old,{units:[],purchased:0,sold:0},1,1,100).combat;
   fresh=stepNightCombat(fresh,{units:[unit('prototype-turret',3)],purchased:0,sold:0},1,1,100).combat;
@@ -67,8 +67,9 @@ test('DEV-16 old model 2 high-HP live checkpoints keep their own rules, current 
  expect(start.nightCombat?.rules).toBe(16);
 });
 
-test('DEV-16 integer gate health carries fractional attack residue until DEV-17',()=>{
- let c=isolated(enemy('swarm'));let hp=100;const hit=zombieSpec('swarm',7).gateDamage;
+test('DEV-16 archived integer gate health retains its fractional attack residue',()=>{
+ const archived=isolated(enemy('swarm'));
+ let c:NightCombat={...archived,gateRules:undefined,stats:{...archived.stats,gateDamage:undefined}};let hp=100;const hit=zombieSpec('swarm',7).gateDamage;
  for(let i=0;i<11;i++){const result=step(c,[],hp);c=result.combat;hp=result.gateHp;}
  expect(100-hp).toBe(Math.floor(Math.round(hit*200)/100));
  expect(c.gateDamageCarry).toBeCloseTo(2*hit-Math.floor(Math.round(hit*200)/100));
