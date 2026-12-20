@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-ci-repair",
+  "revision": "combat-program-dev18-issue39-87fd293-ci",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "repairing-pr-ci",
+  "phase": "validating-pr",
   "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
   "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
@@ -18,7 +18,7 @@
     "pages_job": 156233947611
   },
   "worker": {
-    "status": "fixing-ci",
+    "status": "fix-pushed",
     "launch_parameters": {
       "task_name": "dev18_enhancements_sol",
       "model": "gpt-6.2-sol",
@@ -35,6 +35,12 @@
       "full_ci": "pending",
       "known_limit": "Existing catalog: machine waits at Lv4, mortar and shock Lv7; DEV-19 needs one-time recovery for persisted empty offers, not rerolls of nonempty offers.",
       "completion": "Returned DEV-18 implementation, 32/32 selected checks and exact Push/PR IDs; browser/Pages pending."
+    },
+    "ci_fix_result": {
+      "head": "87fd2932649c0152023f858b6fce294349104fea",
+      "local_pure_passed": 44,
+      "typescript_diagnostics": 0,
+      "scope": "Adjusted old assertions for expected Lv2 chooser and exact pending choices while preserving old drag/geometry/ledger/pause assertions; test/doc only."
     }
   },
   "worker_attempts": [
@@ -52,10 +58,10 @@
     }
   ],
   "pr": 40,
-  "head": "a15950100187bff1550a97cc4e26ea69dd846377",
+  "head": "87fd2932649c0152023f858b6fce294349104fea",
   "observed_runs": [
-    50637492779,
-    50637505322
+    50643404881,
+    50643409566
   ],
   "ci_failure": {
     "head": "a15950100187bff1550a97cc4e26ea69dd846377",
