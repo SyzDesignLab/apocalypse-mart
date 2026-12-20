@@ -145,12 +145,24 @@ test('DEV-17 live night quote and fractional repair survive reload with no doubl
  await page.evaluate(k=>{
   const original=Storage.prototype.setItem;
   Storage.prototype.setItem=function(name,value){
-   if(name===k&&JSON.parse(value).run.construction?.repairs===1)throw new DOMException('test quota','QuotaExceededError');
+   if(name===k){
+    const proposed=JSON.parse(value).run;
+    if(proposed.construction?.repairs===1){
+     document.documentElement.dataset.failedRepairWrite=JSON.stringify({elapsed:proposed.nightCombat.elapsed,money:proposed.money,hp:proposed.construction.gateHp});
+     throw new DOMException('test quota','QuotaExceededError');
+    }
+   }
    return original.call(this,name,value);
   };
  },key);
  await repair.click();
- await expect(page.getByText(/存檔失敗，進度未推進/)).toBeVisible();
+ const failedWrite=()=>page.evaluate(()=>JSON.parse(document.documentElement.dataset.failedRepairWrite??'null'));
+ await expect.poll(failedWrite).toMatchObject({money:0,hp:276});
+ const attemptedAt=(await failedWrite()).elapsed;
+ // The next ordinary combat checkpoint must not dismiss the repair notice
+ // or accidentally commit the transaction that the storage layer rejected.
+ await expect.poll(async()=>(await save(page)).run.nightCombat.elapsed).toBeGreaterThan(attemptedAt);
+ await expect(dialog.getByText('存檔失敗，維修未執行，未扣物資券',{exact:true})).toBeVisible();
  expect((await save(page)).run).toMatchObject({money:1,construction:{gateHp:275.52,repairs:0}});
  // Reload also restores the normal Storage implementation.
  await page.reload();await button(page,'繼續遊戲').click();
