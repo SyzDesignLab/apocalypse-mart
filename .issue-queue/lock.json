@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-a60b5fb-worker-complete",
+  "revision": "combat-program-dev16-issue35-c4b3af3-main-ci",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "validating-main",
   "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
   "worker": {
     "name": "/root/dev16_combat",
@@ -47,5 +47,14 @@
       156136824562
     ],
     "disposition": "same worker resumed; diagnose and fix all three deployment-scene failures before any merge"
-  }
+  },
+  "pre_merge_validation": {
+    "passed": 580,
+    "push": 50603255771,
+    "pr": 50603259586,
+    "pages_sha": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
+    "pages_verified_in_ci_and_live": true
+  },
+  "merge_commit": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
+  "main_runs": []
 }
