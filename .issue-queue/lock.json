@@ -1,124 +1,23 @@
 {
   "schema": 1,
   "state": "active",
-  "issue": 37,
-  "revision": "combat-program-dev17-issue37-9f97b69-main-ci",
-  "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
+  "issue": 39,
+  "revision": "combat-program-dev18-issue39-starting",
+  "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-main",
-  "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
-  "branch": "dev/issue-37-dev17-gate",
+  "phase": "starting-worker",
+  "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
+  "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
-    "issue": 35,
-    "pr": 36,
-    "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
-    "main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
-    "push": 50603255771,
-    "pr_run": 50603259586,
-    "main_run": 50605937132,
-    "pages_job": 156155931645,
-    "test_count_each": 580
+    "issue": 37,
+    "pr": 38,
+    "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
+    "main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
+    "main_run": 50630742154,
+    "test_count_each": 599,
+    "pages_job": 156233947611
   },
   "worker": {
-    "status": "completed",
-    "launch_parameters": {
-      "task_name": "dev17_gate_sol",
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "xhigh"
-    },
-    "launch_receipt": {
-      "task_name": "/root/dev17_gate_sol"
-    },
-    "result": {
-      "pr": 38,
-      "head": "4c21bb4eb6dd08f6771929135b9dc20c1831c318",
-      "local_pure_passed": 36,
-      "typescript_diagnostics": 0,
-      "full_ci": "pending",
-      "verified_scope": "New nights defeat at real zero-HP hit; archived nights keep legacy route.",
-      "summary": "Sol xhigh worker returned final code and documentation with 36 selected tests passing; full CI pending at return."
-    },
-    "ci_fix_result": {
-      "head": "92f22d725863cfb41d0b9f6e6bb3929f66a960a2",
-      "local_pure_passed": 37,
-      "typescript_diagnostics": 0,
-      "cause": "legacy fixture inherited new gate settings; authentic wire format, strict parsing and full browser verification retained"
-    },
-    "repair_notice_fix": {
-      "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
-      "local_pure_passed": 37,
-      "typescript_diagnostics": 0,
-      "scope": "Persist repair error through successful ticks, assert precise failing write and unchanged save, add WebKit coverage."
-    }
-  },
-  "worker_attempts": [
-    {
-      "status": "failed-before-work",
-      "planned_name": "dev17_gate",
-      "model": "gpt-6.3-astra",
-      "reasoning_effort": "xhigh",
-      "launch_parameters": {
-        "task_name": "dev17_gate",
-        "model": "gpt-6.3-astra",
-        "reasoning_effort": "xhigh"
-      },
-      "launch_receipt": {
-        "task_name": "/root/dev17_gate"
-      },
-      "error": "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
-    }
-  ],
-  "pr": 38,
-  "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
-  "observed_runs": [
-    50624662193,
-    50624667308
-  ],
-  "merge_hold": {
-    "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
-    "reason": "Revising latest gate HP<=0 defeat precedence; retain legacy and DEV-14 animation verifications. Wait for new exact head."
-  },
-  "ci_failure": {
-    "head": "4c21bb4eb6dd08f6771929135b9dc20c1831c318",
-    "passed_per_run": 591,
-    "failed_per_run": 3,
-    "jobs": [
-      156175658927,
-      156175674311
-    ],
-    "cause_pending": "legacy saved fight Continue disabled across all three projects; same worker investigating"
-  },
-  "ci_failures": [
-    {
-      "head": "4c21bb4eb6dd08f6771929135b9dc20c1831c318",
-      "passed_per_run": 591,
-      "failed_per_run": 3,
-      "jobs": [
-        156175658927,
-        156175674311
-      ],
-      "cause_pending": "legacy saved fight Continue disabled across all three projects; same worker investigating"
-    },
-    {
-      "head": "92f22d725863cfb41d0b9f6e6bb3929f66a960a2",
-      "passed_per_run": 596,
-      "failed_per_run": 1,
-      "jobs": [
-        156191278825,
-        156191289942
-      ],
-      "case": "dev live-night fractional repair: simulated failed-save notice not visible"
-    }
-  ],
-  "merge_commit": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
-  "main_runs": [
-    50630742154
-  ],
-  "pre_merge_validation": {
-    "passed_per_run": 599,
-    "push": 50624662193,
-    "pr": 50624667308,
-    "pages_sha": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
-    "pages_verified_in_ci_and_live": true
+    "status": "not-launched"
   }
 }
