@@ -1,5 +1,6 @@
 import type {DefenseSpec,DefenseStats} from '../domain/defense';
 import {nightBalance,combat16} from '../config/nightBalance';
+import {extendEnhancements,machineSpecials,mortarSpecials,shockSpecials} from './defenseEnhancements';
 // Adjustable prototype cap, not a final game design limit.
 export const prototypeMaxLevel=20;
 const extend=(initial:number[],factor:number)=>{const values=[...initial];while(values.length<prototypeMaxLevel)values.push(Math.round(values[values.length-1]!*factor));return values;};
@@ -29,11 +30,17 @@ const {machine,mortar,shock}=combat16.weapon;
 const scale=(weapon:typeof machine|typeof mortar|typeof shock,i:number)=>({
  damage:weapon.damage*(1+weapon.damageGrowth)**i,intervalMs:weapon.intervalMs/(1+weapon.frequencyGrowth)**i,minIntervalMs:weapon.minIntervalMs,
 });
-export const defenseCatalog=[
+export const combat16DefenseCatalog=[
  {...model2DefenseCatalog[0],stats:levels(i=>({...turret(0),...scale(machine,i),armorPierce:Math.min(machine.pierceMax,i*machine.pierceStep)}))},
  model2DefenseCatalog[1],
  {...model2DefenseCatalog[2],stats:levels(i=>({...model2DefenseCatalog[2].stats[0]!,...scale(mortar,i),blastRadius:Math.min(mortar.radiusMax,mortar.radius*(1+mortar.radiusGrowth)**i)}))},
  {...model2DefenseCatalog[3],stats:levels(i=>({...model2DefenseCatalog[3].stats[0]!,...scale(shock,i),slowPercent:Math.min(shock.slowMax,shock.slow+i*shock.slowStep),controlDurationMs:shock.controlMs+i*shock.controlStepMs}))},
+] as const satisfies readonly (DefenseSpec&{name:string})[];
+export const defenseCatalog=[
+ {...combat16DefenseCatalog[0],effects19:true,enhancements:extendEnhancements(combat16DefenseCatalog[0].enhancements,machineSpecials)},
+ combat16DefenseCatalog[1],
+ {...combat16DefenseCatalog[2],effects19:true,enhancements:extendEnhancements(combat16DefenseCatalog[2].enhancements,mortarSpecials,true)},
+ {...combat16DefenseCatalog[3],effects19:true,enhancements:extendEnhancements(combat16DefenseCatalog[3].enhancements,shockSpecials)},
 ] as const satisfies readonly (DefenseSpec&{name:string})[];
 // Keep retired IDs readable and sellable; never create new copies.
 export const deploymentCatalog=[defenseCatalog[0],defenseCatalog[2],defenseCatalog[3]] as const;

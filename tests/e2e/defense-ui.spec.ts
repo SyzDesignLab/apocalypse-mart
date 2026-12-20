@@ -17,7 +17,9 @@ async function deferLv2Enhancement(page:Page,target:number,touch=false){
  await expect(modal.getByRole('button',{name:'確認特殊強化',exact:true})).toBeDisabled();
  await expect(page.getByTestId('equipment-info')).toHaveCount(0);
  const before=await save(page);
- expect(before.run.defense.units.find((u:{slot:number})=>u.slot===target)).toMatchObject({specials:[],pendingSpecial:{level:2,options:['firepower']}});
+ const upgraded=before.run.defense.units.find((u:{slot:number})=>u.slot===target);
+ expect(upgraded).toMatchObject({specials:[],pendingSpecial:{level:2}});
+ expect(upgraded.pendingSpecial.options).toHaveLength(3);expect(upgraded.pendingSpecial.options).toContain('machine-burn');expect(upgraded.pendingSpecial.options).not.toContain('range');
  const defer=modal.getByRole('button',{name:'稍後選擇',exact:true});
  if(touch)await defer.tap();else await defer.click();
  await expect(modal).toHaveCount(0);

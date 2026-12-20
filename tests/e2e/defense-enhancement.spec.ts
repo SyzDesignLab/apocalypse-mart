@@ -40,8 +40,9 @@ test('legacy choices carry forward; a new slot does not replace a grandfathered 
  expect(merged.money).toBe(s.money-110);expect(choose(merged,2,'firepower').state).toBe(merged);
  const nine={...ctx([unit(1,1),unit(2,9)]),money:1000,board:{...s.board,units:[unit(1,1),{...unit(2,9),enhancement:'range',enhancementLevel:5}]}};
  const ten=merge(nine,1,2);expect(ten.board.units[0]!.level).toBe(10);expect(canChooseEnhancement(ten.board.units[0]!)).toBe(true);
- const upgraded=choose(ten,2,'firepower').state;expect(upgraded.board.units[0]).toMatchObject({enhancement:'range',enhancementLevel:5,specials:[{id:'firepower',level:10}]});
- expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage+5,range:2,globalRange:true});
+ const pending=ten.board.units[0]!.pendingSpecial!;expect(pending.options).toContain('machine-burn');expect(pending.options).not.toContain('firepower');
+ const upgraded=choose(ten,2,'machine-burn').state;expect(upgraded.board.units[0]).toMatchObject({enhancement:'range',enhancementLevel:5,specials:[{id:'machine-burn',level:10}]});
+ expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage,range:2,globalRange:true,special:{burn:1}});
  expect(choose(upgraded,2,'range').state).toBe(upgraded);
 });
 test('validate milestones, old enhancement compatibility and prototype cap',()=>{
@@ -56,9 +57,9 @@ test('drag to Lv2 opens a new choice; confirmation and cost persist after refres
  await slot(page,2).click();await expect(button(page,'選擇特殊強化')).toHaveCount(0);await button(page,'關閉設備詳情').click();
  await drag(page,1,2);await button(page,'確認合成').click();await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await expect(button(page,'確認特殊強化')).toBeDisabled();
- await button(page,'火力強化｜原型傷害 +5').click();await button(page,'確認特殊強化').click();await expect(slot(page,2)).toContainText('火力強化');
- const after=await save(page);expect(after.run.money).toBe(300);expect(after.run.defense.units[0]).toMatchObject({level:2,paidCost:70,specials:[{id:'firepower',level:2}]});
- await resume(page);await slot(page,2).click();await expect(page.getByTestId('defense-enhancement')).toContainText('火力強化');
+ await button(page,'燃燒彈｜點燃主目標 3 秒，每秒造成基礎 DPS 的 10%').click();await button(page,'確認特殊強化').click();await expect(slot(page,2)).toContainText('燃燒彈');
+ const after=await save(page);expect(after.run.money).toBe(300);expect(after.run.defense.units[0]).toMatchObject({level:2,paidCost:70,specials:[{id:'machine-burn',level:2}]});
+ await resume(page);await slot(page,2).click();await expect(page.getByTestId('defense-enhancement')).toContainText('燃燒彈');
  await expect(button(page,'選擇特殊強化')).toHaveCount(0);expect(await save(page)).toEqual(after);
 });
 test('night pause blocks enhancement and invalid saved choice is not overwritten',async({page})=>{
@@ -85,6 +86,6 @@ test('old Lv2 enhancement remains; Lv10 can choose later after dismissing prompt
  await button(page,'繼續遊戲').click();await enterDeployment(page);await expect(slot(page,1)).toContainText('火力強化');
  await drag(page,2,3);await button(page,'確認合成').click();await expect(page.getByRole('dialog',{name:'選擇特殊強化'})).toBeVisible();
  await button(page,'稍後選擇').click();await expect(slot(page,3)).toContainText('可選強化');await resume(page);
- await slot(page,3).click();await button(page,'選擇特殊強化').click();await button(page,'火力強化｜原型傷害 +5').click();await button(page,'確認特殊強化').click();
- expect((await save(page)).run.defense.units.find((u:{slot:number})=>u.slot===3)).toMatchObject({level:10,enhancement:'range',enhancementLevel:5,specials:[{id:'firepower',level:10}]});
+ await slot(page,3).click();await button(page,'選擇特殊強化').click();await button(page,'燃燒彈｜點燃主目標 3 秒，每秒造成基礎 DPS 的 10%').click();await button(page,'確認特殊強化').click();
+ expect((await save(page)).run.defense.units.find((u:{slot:number})=>u.slot===3)).toMatchObject({level:10,enhancement:'range',enhancementLevel:5,specials:[{id:'machine-burn',level:10}]});
 });

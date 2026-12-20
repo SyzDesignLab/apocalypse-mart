@@ -31,7 +31,7 @@ export function balanceBoard(day:number,profile:BalanceProfile){
 export function simulateBalance(day:number,profile:BalanceProfile,activeRepair=false,rules:0|16=16){
  const {board,budget,yardLevel,gateLevel,constructionCost}=balanceBoard(day,profile);
  const fresh=createNightCombat();
- let combat:NightCombat=rules===16?fresh:{...fresh,rules:undefined,gateRules:undefined,stats:{...fresh.stats,gateDamage:undefined}},gateHp=gateMax(gateLevel),violations=0,peakEnemies=0,peakEffects=0,repairSpend=0,totalGateDamage=0,spawnedFully=new Set<number>();
+ let combat:NightCombat=rules===16?fresh:{...fresh,rules:undefined,gateRules:undefined,enhancements:undefined,stats:{...fresh.stats,gateDamage:undefined}},gateHp=gateMax(gateLevel),violations=0,peakEnemies=0,peakEffects=0,repairSpend=0,totalGateDamage=0,spawnedFully=new Set<number>();
  for(let i=0;i<1800&&!combat.outcome;i++){
   if(activeRepair&&gateHp<=gateMax(gateLevel)/2){const quote=gateRepairQuote({gateLevel,gateHp,yardLevel,repairs:0,upgrades:0},budget-board.purchased-repairSpend,'affordable');gateHp=(gateCents(gateHp)+gateCents(quote.points))/100;repairSpend+=quote.price;}
   const before=combat,previousHp=gateHp;

@@ -63,7 +63,7 @@ test('night combat machine armor resistance and shock effects do not stack',()=>
  expect(controlled.enemies[0]!.slow).toBeLessThanOrEqual(70);
 });
 test('night combat legacy active save retains old schedule and rules',()=>{
- const {model:_model,rules:_rules,gateRules:_gateRules,stats,...base}=createNightCombat();
+ const {model:_model,rules:_rules,gateRules:_gateRules,enhancements:_enhancements,stats,...base}=createNightCombat();
  const {gateDamage:_gateDamage,...legacyStats}=stats;
  const legacy={...base,stats:legacyStats};
  expect(validNightCombat(legacy,1,1)).toBe(true);expect(waveSchedule(1,1)).toHaveLength(33);
@@ -77,7 +77,7 @@ test('night combat legacy active save retains old schedule and rules',()=>{
 test('night combat repair after gate zero does not erase an existing intruder',()=>{
  const base=newGame(undefined,42).run;
  let run=advanceRun({...base,phase:'dusk',trading:{...base.trading,closed:true}});
- const {gateRules:_gateRules,stats,...night}=run.nightCombat!;
+ const {gateRules:_gateRules,enhancements:_enhancements,stats,...night}=run.nightCombat!;
  const {gateDamage:_gateDamage,...legacyStats}=stats;
  run={...run,construction:{...constructionOf(run),gateHp:0},nightCombat:{...night,stats:legacyStats,enemies:[{...enemy(0,'walker',3,0,12),breachSince:0}],elapsed:2900}};
  const repaired=build(run,{kind:'repair',target:'gate',points:10}).run;

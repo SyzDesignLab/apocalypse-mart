@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {defenseCatalog} from '../../src/data/defense';
+import {defenseCatalog,combat16DefenseCatalog} from '../../src/data/defense';
 import {canChooseEnhancement,defenseTransaction,defenseStats,validDefenseBoard,enhancementIds,type DefenseUnit,type DefenseContext,type DefenseSpec,type DefenseAction,type DefenseEnhancement} from '../../src/domain/defense';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {readGameSave} from '../../src/services/storage/gameSave';
@@ -18,11 +18,11 @@ test('DEV-18 cap with temporary real catalog and no invented or zero-benefit can
  const trial=(type:string,expected:number)=>{
   let u=unit(1,type);
   for(let next=2;next<=expected;next++){
-   const start=context(u),up=apply(start,merge);
+   const start=context(u),up=apply(start,merge,combat16DefenseCatalog);
    expect(up).not.toBe(start);
    u=up.board.units[0]!;
    const p=u.pendingSpecial;
-   if(p?.options[0])u=apply(up,choose(p.options[0])).board.units[0]!;
+   if(p?.options[0])u=apply(up,choose(p.options[0]),combat16DefenseCatalog).board.units[0]!;
   }
   expect(u.level).toBe(expected);expect(u.pendingSpecial).toEqual({level:expected,options:[]});
   expect(canChooseEnhancement(u)).toBe(true);
@@ -30,7 +30,7 @@ test('DEV-18 cap with temporary real catalog and no invented or zero-benefit can
   expect(apply(b,{kind:'sell',slot:2}).money).toBeGreaterThan(b.money);
  };
  trial('prototype-turret',4);trial('mortar-tower',7);trial('shock-tower',7);
- const a=context(unit(1)),up=apply(a,merge);
+ const a=context(unit(1)),up=apply(a,merge,combat16DefenseCatalog);
  expect(up.board.units[0]!.pendingSpecial?.options).toEqual(['firepower']);
  expect(apply(up,choose('range'))).toBe(up);
  const old={...unit(5),enhancement:'range',enhancementLevel:5};
@@ -115,7 +115,8 @@ test('DEV-18 UI persisted choices, narrow dialog, failed write and explicit repl
 });
 test('DEV-18 UI night modal preserves manual pause and auto-resumes selected speed; no-options stays dismissible',async({page})=>{
  const a:DefenseUnit={...unit(4),specials:[{id:'firepower',level:2}],pendingSpecial:{level:4,options:[]}};
- await resume(page,{...advanceRun(dusk([a])),defensePaused:true});
+ const archived=advanceRun(dusk([a]));
+ await resume(page,{...archived,nightCombat:{...archived.nightCombat!,enhancements:undefined},defensePaused:true});
  let modal=await shop(page);await expect(modal.getByTestId('enhancement-empty')).toBeVisible();await expect(button(page,'確認特殊強化')).toBeDisabled();
  const paused=await save(page);await button(page,'稍後選擇').click();
  expect(await save(page)).toEqual(paused);await expect(button(page,'繼續夜晚')).toBeVisible();

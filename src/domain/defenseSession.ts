@@ -1,10 +1,16 @@
 import {constructionOf} from './construction';
-import {defenseTransaction,emptyDefense,type DefenseAction,type DefenseContext} from './defense';
+import {defenseTransaction,emptyDefense,refreshEmptyEnhancements,type DefenseAction,type DefenseContext} from './defense';
 import {battleDefenseCatalog,createNightCombat,recordCombatAction,stepNightCombat} from './nightCombat';
 import {finishDefense} from './battleResult';
 import type {Run} from './session';
 export function defenseContextOf(run:Run):DefenseContext{
  return {seed:run.seed,money:run.money,yardLevel:constructionOf(run).yardLevel,phase:run.phase,paused:!!run.defensePaused,finished:run.finished||run.feedbackPending,board:run.defense??emptyDefense()};
+}
+export function restoreNewEnhancementOptions(run:Run):Run{
+ if(!run.defense||run.finished||run.phase==='night'&&run.nightCombat&&!run.nightCombat.enhancements)return run;
+ const catalog=battleDefenseCatalog(run.phase==='night'?run.nightCombat:undefined);
+ const defense=refreshEmptyEnhancements(run.defense,catalog,run.seed);
+ return defense===run.defense?run:{...run,defense};
 }
 export function actDefense(run:Run,action:DefenseAction):{run:Run;reason:string}{
  const before=defenseContextOf(run),result=defenseTransaction(before,action,battleDefenseCatalog(run.phase==='night'?run.nightCombat:undefined));

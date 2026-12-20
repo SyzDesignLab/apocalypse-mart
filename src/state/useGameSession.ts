@@ -1,6 +1,6 @@
 import {fundedRun,reimburseTestPurchase,freePurchase,type TestSpeed} from '../domain/devSettings';
 import {gameAudio} from '../services/audio/gameAudio';
-import {actDefense,toggleDefensePause,tickDefense} from '../domain/defenseSession';
+import {actDefense,restoreNewEnhancementOptions,toggleDefensePause,tickDefense} from '../domain/defenseSession';
 import {createNightCombat} from '../domain/nightCombat';
 import type {DefenseAction} from '../domain/defense';
 import {build,type BuildAction} from '../domain/construction';
@@ -43,7 +43,9 @@ export function useGameSession() {
     if(mode==='resume'){
       if(!saved.ok||!saved.state){setError(saved.ok?'沒有測試存檔':saved.reason);return;}
       dev.current={state:saved.state,raw:saved.raw!};
-      const next:ReadResult={kind:'valid',raw:saved.raw!,save:saved.state.current};current.current=next;setLoaded(next);
+      const run=restoreNewEnhancementOptions(saved.state.current.run);
+      if(run!==saved.state.current.run){if(!storeTest({...saved.state,current:{...saved.state.current,run}},saved.raw!))return;}
+      else{const next:ReadResult={kind:'valid',raw:saved.raw!,save:saved.state.current};current.current=next;setLoaded(next);}
     }else{
       if(!saved.ok&&saved.raw===undefined){setError(saved.reason);return;}
       if((saved.ok?saved.state:saved.raw)&&!window.confirm('以獨立新測試覆蓋既有測試進度及快照？正式存檔不會修改。'))return;
@@ -67,7 +69,8 @@ export function useGameSession() {
     if(!storeTest({...d.state,current:restored,previous:which==='previous'?undefined:d.state.current},d.raw))return false;
     setDevRevision(v=>v+1);setBaseSpeed(1);setCombatStalled(false);setNotice('');setBuildNotice('');return true;
   }
-  const commit=useCallback((save: GameSave): boolean=>{
+  const commit=useCallback((candidate: GameSave): boolean=>{
+    const run=restoreNewEnhancementOptions(candidate.run),save=run===candidate.run?candidate:{...candidate,run};
     const previous = current.current;
     if (previous.kind === 'unavailable') { setError(previous.reason); return false; }
     const d=dev.current;
@@ -118,7 +121,7 @@ export function useGameSession() {
   function resume() {
     const previous = current.current;
     if (previous.kind !== 'valid') return;
-    if (previous.migrated && !commit(previous.save)) return;
+    if ((previous.migrated||restoreNewEnhancementOptions(previous.save.run)!==previous.save.run) && !commit(previous.save)) return;
     setNotice('');setBuildNotice(''); setError(''); setScreen('game');
   }
   function buy(id:string,delta:number):string[]{

@@ -32,7 +32,7 @@ test('night combat real day-one victory has identical one- and two-step results'
 });
 test('archived night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
  const fresh=advanceRun(dusk(300));
- const {gateRules:_gateRules,stats,...night}=fresh.nightCombat!;
+ const {gateRules:_gateRules,enhancements:_enhancements,stats,...night}=fresh.nightCombat!;
  const {gateDamage:_gateDamage,...legacyStats}=stats;
  const initial={...fresh,nightCombat:{...night,stats:legacyStats}};
  let run:Run=initial,gateBroken=false,entry=false;
