@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-gate-loss-follow-up",
+  "revision": "combat-program-dev17-issue37-4c21bb4-ci",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "implementing",
+  "phase": "validating-pr",
   "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
   "branch": "dev/issue-37-dev17-gate",
   "previous": {
@@ -30,11 +30,12 @@
       "task_name": "/root/dev17_gate_sol"
     },
     "result": {
-      "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
       "pr": 38,
+      "head": "4c21bb4eb6dd08f6771929135b9dc20c1831c318",
       "local_pure_passed": 36,
       "typescript_diagnostics": 0,
-      "full_ci": "pending"
+      "full_ci": "pending",
+      "verified_scope": "New nights defeat at real zero-HP hit; archived nights keep legacy route."
     }
   },
   "worker_attempts": [
@@ -55,10 +56,10 @@
     }
   ],
   "pr": 38,
-  "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
+  "head": "4c21bb4eb6dd08f6771929135b9dc20c1831c318",
   "observed_runs": [
-    50613548137,
-    50613563397
+    50613723992,
+    50613728947
   ],
   "merge_hold": {
     "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
