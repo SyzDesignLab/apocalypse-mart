@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-a159501-ci",
+  "revision": "combat-program-dev18-issue39-a159501-worker-complete",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -18,7 +18,7 @@
     "pages_job": 156233947611
   },
   "worker": {
-    "status": "launched",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev18_enhancements_sol",
       "model": "gpt-6.2-sol",
@@ -33,7 +33,8 @@
       "local_pure_passed": 32,
       "typescript_diagnostics": 0,
       "full_ci": "pending",
-      "known_limit": "Existing catalog: machine waits at Lv4, mortar and shock Lv7; DEV-19 needs one-time recovery for persisted empty offers, not rerolls of nonempty offers."
+      "known_limit": "Existing catalog: machine waits at Lv4, mortar and shock Lv7; DEV-19 needs one-time recovery for persisted empty offers, not rerolls of nonempty offers.",
+      "completion": "Returned DEV-18 implementation, 32/32 selected checks and exact Push/PR IDs; browser/Pages pending."
     }
   },
   "worker_attempts": [
