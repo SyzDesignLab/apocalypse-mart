@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-20261220T0815Z-pr36-ab9ad57",
+  "revision": "combat-program-dev16-issue35-20261220T0815Z-ab9ad57-ci",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -17,6 +17,7 @@
   "pr": 36,
   "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
   "observed_runs": [
+    50601359184,
     50601363554
   ],
   "superseded_head": "e93a7e93ba7d0a929b2c62edca8c0f7c3414b77e"
