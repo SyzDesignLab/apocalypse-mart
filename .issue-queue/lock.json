@@ -2,10 +2,16 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-20261220T0815Z",
+  "revision": "combat-program-dev16-issue35-20261220T0815Z-worker",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
-  "phase": "starting",
+  "phase": "implementing",
   "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
-  "worker": null
+  "worker": {
+    "name": "/root/dev16_combat",
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high",
+    "launch_record": "spawn returned /root/dev16_combat; completion pending"
+  },
+  "branch": "dev/issue-35-dev16-combat"
 }
