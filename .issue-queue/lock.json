@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-starting",
+  "revision": "combat-program-dev17-issue37-launched",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "starting-worker",
+  "phase": "implementing",
   "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
   "branch": "dev/issue-37-dev17-gate",
   "previous": {
@@ -20,9 +20,17 @@
     "test_count_each": 580
   },
   "worker": {
-    "status": "not-launched",
+    "status": "running",
     "planned_name": "dev17_gate",
     "model": "gpt-6.3-astra",
-    "reasoning_effort": "xhigh"
+    "reasoning_effort": "xhigh",
+    "launch_parameters": {
+      "task_name": "dev17_gate",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "xhigh"
+    },
+    "launch_receipt": {
+      "task_name": "/root/dev17_gate"
+    }
   }
 }
