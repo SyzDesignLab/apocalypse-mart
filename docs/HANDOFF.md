@@ -1,6 +1,6 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-17 [PR #38](https://github.com/SyzDesignLab/apocalypse-mart/pull/38) 已合併至 `9f97b69`；Push／PR／Main 各 599/599，[Main CI 與 Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50630742154) 核對同一合併 SHA。DEV-18 [Issue #39](https://github.com/SyzDesignLab/apocalypse-mart/issues/39) 開發中。**
+> **最新：DEV-17 [PR #38](https://github.com/SyzDesignLab/apocalypse-mart/pull/38) 已合併至 `9f97b69`；Push／PR／Main 各 599/599，[Main CI 與 Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50630742154) 核對同一合併 SHA。DEV-18 [Issue #39](https://github.com/SyzDesignLab/apocalypse-mart/issues/39) 已實作；Push／PR CI 與部署未驗證。**
 
 ## DEV-18 開工計畫
 - 範圍：只修改既有三種塔的特殊強化框架；依 COMBAT_REVISION 建立 Lv.2／4／7／10 空欄與 Lv.15／20 替換、合法候選分流、已存待選、獨立 9:16 窗口、暫停所有權。
@@ -535,3 +535,11 @@ DEV-16 唯讀前置風險：按候選合成價格，從零至 Lv.20 機槍塔154
 - 本機唯讀工作環境以實際分支內容及待提交改動作記憶體疊加驗證：專案原始碼及 DEV-17 測試 TypeScript 0 個診斷，選定可直接執行的工程測試 36/36（含新增 5 個純規則／存檔及既有 50 組歷史模擬所在案例）。尚須 [PR 檢查](https://github.com/SyzDesignLab/apocalypse-mart/pulls) 的 Chromium 開發／預覽與行動 WebKit 全套結果及 Pages SHA；不以純規則測試代替三環境的兩個新增瀏覽器案例。使用者待辦：沒有。
 - 全套 CI 首次失敗的處置（舊版存檔驗證）：`4c21bb4` [Push](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50613723992) 與 [PR](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50613728947) 各 591/594。失敗皆為同一項歷史迫擊砲瀏覽器案例：測試用新版引擎建構器假扮舊 model 1，留下 `gateRules:17` 與新門傷統計，組成真實舊版從未寫出的混合存檔，因此「繼續遊戲」正確拒絕之。改成原版明確固定的 wire shape，保留實際重新整理、繼續、舊迫擊砲傷害 48，並檢查保存的夜戰沒有被升格；新增正式存檔讀取接受舊版、拒絕混合格式的案例。未放寬驗證、未改產品程式或 CI。修正後重新執行唯讀 TypeScript 檢查零診斷、同一批門與存檔回歸加新增案例 37/37；完整 CI 與同版 Pages 仍待查。
 - 第二次完整 CI（`92f22d7`）：[Push](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50618731476)、[PR](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50618735101) 各 596/597，舊 model 1 已修復。唯一失敗為 dev Chromium 的夜間維修存檔失敗提示：正常夜戰每 100 ms 成功寫回時會清全域錯誤，原錯誤可能來不及讀。維修失敗現在在原對話框留明確通知，後續正常戰鬥保存不會蓋掉；未改正常遊戲節奏或允許失敗寫入扣款。瀏覽器測試保留真正拒寫，另外核對拒絕了預期 1 券／0.48 HP 交易、有後續成功的夜戰快照、錯誤仍可見、扣款和耐久未改；重整後正常付款仍只收一次。補入 WebKit 的兩項 DEV-17 操作測試，舊 allowlist 並未執行新案例；未更動重試或超時。修正後本機唯讀 TypeScript 零診斷、37/37 相關案例通過，另核對 WebKit 已選入兩項新操作案例；雙 CI 與 Pages 仍待實際驗證。
+
+## DEV-18｜特殊強化框架交付
+- 以 DEV-15 既有付費與耗材合成為基礎，Lv.2／4／7／10 取得候選，Lv.15／20 只允許選擇待移除的強化，不增加欄位。以已存 seed 與合成時設備資料固定排序；原子保存待選候選，關閉／重整不重抽，不套用無收益、重複、非適用選項。預設優先挑出性能、元素、機制各一；短缺才補其他合法候選。本批沒有新效果或新元素。
+- V12 無不可逆遷移：舊單欄、舊等級、實付、已選與原本就已到達的尚未完成舊里程碑保留，未追溯補獎。舊射程即使無效果也保留原紀錄，但不會再列入新候選；新版合成後才附加 `specials`、`pendingSpecial`。賣出設備及退款照舊。
+- 9:16 獨立選擇窗提供效果、類型、四欄、自選替換對象與保存錯誤；空候選可關閉但不能跳過待選去合成。夜戰彈窗持有暫停權限，不寫入手動暫停或改動速度；手動暫停、開發工具與存檔中斷的阻擋不會被彈窗解除。
+- **暫時限制（DEV-19 擴充前）**：全新機槍只有火力一項，至 Lv.4 卡在等待；迫擊與電擊各兩項，至 Lv.7。這些是守住「不重複、不補零收益、空候選不得略過」的結果，不是最終設計。DEV-19 補齊已核准效果時，須一併測試如何以明確版本規則對既有**空**候選一次補齊並保存，非空候選不可重抽；再測此限制解除與舊存檔。DEV-20 尚未開始。
+- 本機唯讀 overlay：TypeScript 0 診斷；32/32 選定規則與存檔測試通過。新增兩項真實瀏覽器流程的 dev、preview、WebKit 設定；完整 GitHub 檢查及 Pages SHA 尚待驗證，未宣稱手機與線上版通過。
+- 使用者必須操作：沒有。後續可選擇使用獨立測試檔在黃昏購買兩座機槍，拖曳一座至另一座，確認合成至 Lv.2。應看到一項火力候選、其餘欄空、未選禁確認；先「稍後選擇」，再進設備詳情重開，候選相同。

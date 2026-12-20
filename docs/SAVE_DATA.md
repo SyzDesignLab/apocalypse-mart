@@ -68,3 +68,6 @@ V12 與正式鍵不變；只有新開夜戰寫入可選的 `rules:16`。既有�
 
 ## DEV-17｜大門耐久相容擴充
 V12 保持。建設 `gateLevel` 接受 1–20；`gateHp`、戰終及歷日大門 HP 精確到百分位，舊 V10/V11 的舊建設格式仍是 1–3／整數。新開夜戰帶 `gateRules:17` 及 `stats.gateDamage` 的整數百分位原始／減傷後／實扣總量；新版實際受擊降至零即結算，既有活動夜戰按原入侵規則延續，DEV-16 `gateDamageCarry` 不追回或重算。結果可選歷日 `battleGateRawCents`、`battleGateReducedCents`、`battleGateActualCents`（須三者齊全、依序不增），不為舊戰報補造數字。維修與升級支出仍為整數、既有攻陷交易不變。
+
+## DEV-18｜V12 特殊強化框架
+保持存檔版本與舊 `DefenseUnit.enhancement`／`enhancementLevel` 規則。新版合成可附加 `specials: {id,level}[]`，按主設備保存，不接收耗材選擇，與舊單欄一併計最多四個且 ID 不重複。`pendingSpecial: {level,options:string[]}` 與合成一筆成功保存；關閉、重開、重整不重新抽選。替換僅由明確確認的交易移除一項。如果候選為空，保留空陣列，不轉成已選、不重套舊獎勵；未完成無法再次合成。窗口夜戰暫停為介面狀態，不改手動 `defensePaused`；失敗拒寫不可更改金額或強化欄。沒有自動重算交易或寫回舊資料。

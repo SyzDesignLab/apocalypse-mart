@@ -1,0 +1,30 @@
+.game-shell dialog.enhancement-dialog[open] {
+ inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) scale(var(--game-scale,1));
+ box-sizing:border-box;width:356px;max-width:none;max-height:654px;overflow:hidden;
+ padding:16px;display:grid;gap:7px;border:2px solid #7b8d73;border-radius:14px;
+ background:#ebe7d4;color:#29372e;box-shadow:0 12px 36px #1726196b;
+}
+.enhancement-dialog::backdrop {background:#1c261eb0}
+.enhancement-heading,.enhancement-weapon {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.enhancement-heading span {font-size:.68rem;letter-spacing:.12em;color:#4e6553;font-weight:700}
+.enhancement-heading h2 {margin:1px 0;font-size:1.25rem}
+.enhancement-heading button {min-width:40px}
+.enhancement-weapon {justify-content:flex-start;padding:4px 7px;background:#cdd6c2;border-radius:8px}
+.enhancement-weapon svg {width:58px;height:42px}
+.enhancement-weapon small,.enhancement-slots small {display:block;font-size:.68rem}
+.enhancement-dialog p {margin:0;font-size:.78rem}
+.enhancement-slots {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.enhancement-slots li {text-align:center;padding:4px;border-radius:6px;background:#d7deca;font-size:.73rem;min-height:35px}
+.enhancement-slots [data-removing=true] {color:#862d22;text-decoration:line-through;background:#efcab6}
+.enhancement-choices {display:grid;gap:4px}
+.enhancement-card {display:flex;align-items:center;gap:8px;text-align:left;padding:5px 8px;border:1px solid #93a086;min-height:51px;
+ border-radius:8px;background:#f8f1dd;color:inherit;cursor:pointer}
+.enhancement-card svg {width:23px;height:23px;flex:none}
+.enhancement-card span span,.enhancement-card small,.enhancement-card strong {display:block}
+.enhancement-card span span,.enhancement-card small {font-size:.68rem}
+.enhancement-card[aria-pressed=true],.enhancement-replacement [aria-pressed=true] {background:#bfd1b9;outline:2px solid #4a6b52;outline-offset:-2px}
+.enhancement-replacement {display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:.72rem}
+.enhancement-replacement .action {min-height:30px;padding:2px 4px;font-size:.68rem}
+.enhancement-dialog .enhancement-warning {color:#842b23}
+.enhancement-dialog footer {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.enhancement-dialog footer .action {min-height:42px}

@@ -91,11 +91,14 @@ export function useGameSession() {
     }
     current.current = next; setLoaded(next); setError(''); return true;
   },[screen]);
-  const combatActive=!devOpen&&screen==='game'&&loaded.kind==='valid'&&loaded.save.run.phase==='night'&&!loaded.save.run.defensePaused&&!loaded.save.run.finished;
+  const [enhancementOpen,setEnhancementOpen]=useState(false);
+  const enhancementRef=useRef(false);
+  const setEnhancementBlocked=useCallback((open:boolean)=>{enhancementRef.current=open;setEnhancementOpen(open);},[]);
+  const combatActive=!enhancementOpen&&!devOpen&&screen==='game'&&loaded.kind==='valid'&&loaded.save.run.phase==='night'&&!loaded.save.run.defensePaused&&!loaded.save.run.finished;
   useEffect(()=>{
     if(!combatActive||combatStalled)return;
     const timer=window.setInterval(()=>{
-      if(document.hidden||devOpen)return;
+      if(document.hidden||devOpen||enhancementRef.current)return;
       const previous=current.current;if(previous.kind!=='valid')return;
       const run=tickDefense(previous.save.run,combatSpeed);
       if(run!==previous.save.run&&!commit({...previous.save,run})){window.clearInterval(timer);setCombatStalled(true);}
@@ -231,5 +234,5 @@ export function useGameSession() {
     if(commit({...previous.save,run:previous.save.run.phase==='day'&&prepared.phase==='dusk'?{...prepared,deploymentPending:true}:prepared})&&prepared.phase==='night'){setBaseSpeed(1);setCombatStalled(false);}
   }
   function returnToMenu(){dismissBreachScene();if(dev.current){dev.current=null;const formal=readGameSave();current.current=formal;setLoaded(formal);setDevMode(false);setDevOpen(false);}setScreen('menu');setError('');setNotice('');setBaseSpeed(1);setCombatStalled(false);}
-  return {devMode,devOpen,setDevOpen,devRevision,startTest,previewDev,applyDev,restoreDev,canUndo:!!dev.current?.state.previous,loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,breachScene,dismissBreachScene,combatSpeed,setCombatSpeed,combatStalled,retryCombat:()=>setCombatStalled(false),scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
+  return {devMode,devOpen,setDevOpen,devRevision,startTest,previewDev,applyDev,restoreDev,canUndo:!!dev.current?.state.previous,loaded,screen,error,notice,buildNotice,buy,buyBags,pack,deliver,negotiateCustomer,confirmPurchase,process,construct,defend,pauseDefense,setEnhancementBlocked,breachScene,dismissBreachScene,combatSpeed,setCombatSpeed,combatStalled,retryCombat:()=>setCombatStalled(false),scan,checkout,acknowledgeCustomer,startNew,resume,advance,returnToMenu};
 }

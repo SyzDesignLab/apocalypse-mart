@@ -1,7 +1,7 @@
 import {useEffect,useRef,type PointerEvent,type MouseEvent} from 'react';
 import {Voucher} from '../../../components/layout/Voucher';
 import {gameScale} from '../../../components/layout/gameViewport';
-import {canChooseEnhancement,defenseStats,type MergePreview,type DefenseStats,type DefenseSpec} from '../../../domain/defense';
+import {canChooseEnhancement,enhancementIds,defenseStats,type MergePreview,type DefenseStats,type DefenseSpec} from '../../../domain/defense';
 import {defenseCatalog,defenseSpec} from '../../../data/defense';
 import {EquipmentArt} from './DeploymentArt';
 import {rangeLabel} from './DeploymentDetails';
@@ -61,8 +61,8 @@ export function MergeDialog({plan,error,money,statsCatalog=defenseCatalog,onConf
    <div className="merge-stats">{before&&after&&stats(before,after)}
     <div className="merge-stat"><span>耐久</span><span>{main.hp}/{spec.maxHp[main.level-1]}</span><span aria-hidden="true">→</span><strong>{upgraded.hp}/{spec.maxHp[upgraded.level-1]}</strong></div>
    </div>
-   {main.enhancement&&<p>保留強化：{spec.enhancements.find(e=>e.id===main.enhancement)?.name}</p>}
-   <p className="merge-milestone">{canChooseEnhancement(upgraded)?'解鎖特殊強化（現行每五級）':'本次不解鎖特殊強化'}</p>
+   {enhancementIds(main).length>0&&<p>保留強化：{enhancementIds(main).map(id=>spec.enhancements.find(e=>e.id===id)?.name??id).join('、')}</p>}
+   <p className="merge-milestone">{canChooseEnhancement(upgraded)?'解鎖特殊強化':'本次不解鎖特殊強化'}</p>
    <div className="merge-cost"><div><span>額外合成費</span><strong><Voucher amount={fee}/></strong></div><div><span>持有物資券</span><Voucher amount={money}/></div><div><span>合成後餘額</span><span className={!plan.ok?'merge-warning':undefined}><Voucher amount={money-fee}/></span></div></div>
   </>}
   {(!plan.ok||error)&&<p className="merge-warning" role="alert">{!plan.ok?plan.reason:error}</p>}
