@@ -2,7 +2,7 @@ import {validDevSettings} from '../../domain/devSettings';
 import {offerOf,isSupply} from '../../domain/purchaseCart';
 import {validDefenseBoard,type DefenseBoard} from '../../domain/defense';
 import {defenseCatalog} from '../../data/defense';
-import {gateMax,gateRestoredHp,yardMaxLevel} from '../../config/construction';
+import {constructionConfig,gateMax,gateRestoredHp,hasGatePrecision,yardMaxLevel} from '../../config/construction';
 import {restorationCost} from '../../domain/battleResult';
 import {validCombatStats,validNightCombat,validTuning,validExtraSpawns} from '../../domain/nightCombat';
 import {processingConfig as pc} from '../../data/processing';
@@ -141,9 +141,12 @@ function statementValid(v:unknown,allowDev=false):v is DailyStatement {
  // DEV-14 optional grouped scalar facts. Reject partial or invalid snapshots;
  // absent groups are legitimate legacy data and must not be fabricated.
  const operations=['customers','expectedCustomers','transactions','verySatisfied','satisfied','neutral','dissatisfied'] as const;
- const battle=['battleAppeared','battleKilled','battleDamageTenths','battleControlled','battlePurchases','battleMerges','battleElapsed','battleGateHp','battleGateMax'] as const;
+ const battle=['battleAppeared','battleKilled','battleDamageTenths','battleControlled','battlePurchases','battleMerges','battleElapsed','battleGateMax'] as const;
  const optionalGroup=(keys:readonly string[])=>keys.every(k=>v[k]===undefined)||keys.every(k=>typeof v[k]==='number'&&Number.isSafeInteger(v[k])&&Number(v[k])>=0);
  if(!optionalGroup(operations)||!optionalGroup(battle))return false;
+ if(s.battleAppeared===undefined?s.battleGateHp!==undefined:!hasGatePrecision(s.battleGateHp)||s.battleGateHp<0)return false;
+ const gateDamage=['battleGateRawCents','battleGateReducedCents','battleGateActualCents'] as const;
+ if(!optionalGroup(gateDamage)||s.battleGateRawCents!==undefined&&(s.battleAppeared===undefined||s.battleGateReducedCents!>s.battleGateRawCents||s.battleGateActualCents!>s.battleGateReducedCents!))return false;
  if(s.customers!==undefined&&(s.customers>s.expectedCustomers!||s.transactions!>s.customers||s.verySatisfied!+s.satisfied!+s.neutral!+(s.dissatisfied!)!==s.customers))return false;
  if(s.battleAppeared!==undefined&&(s.defenseResult===undefined||s.battleKilled!>s.battleAppeared||s.battleControlled!>s.battleAppeared||s.battleGateMax!<=0||!s.test&&s.battleGateHp!>s.battleGateMax!))return false;
 
@@ -200,7 +203,7 @@ function runValid(v:unknown,legacy=false,oldYard=false,allowDev=false):v is Run 
  // The removed storeHp field belongs only to the legacy wire format.
  const b=v.construction as (NonNullable<Run['construction']>&{storeHp?:unknown})|undefined;
  if(b!==undefined){
-  if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>(oldYard?3:yardMaxLevel)||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>3||(oldYard?(typeof b.storeHp!=='number'||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>[100,160,240][Math.min(3,Math.max(1,v.inventory.level))-1]!):b.storeHp!==undefined)||!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
+  if(legacy||historical||!record(b)||!Number.isSafeInteger(b.yardLevel)||b.yardLevel<1||b.yardLevel>(oldYard?3:yardMaxLevel)||!Number.isSafeInteger(b.gateLevel)||b.gateLevel<1||b.gateLevel>(oldYard?3:constructionConfig.maxLevel)||(oldYard?(typeof b.storeHp!=='number'||!Number.isSafeInteger(b.storeHp)||b.storeHp<0||b.storeHp>[100,160,240][Math.min(3,Math.max(1,v.inventory.level))-1]!):b.storeHp!==undefined)||!hasGatePrecision(b.gateHp)||oldYard&&!Number.isSafeInteger(b.gateHp)||b.gateHp<0||b.gateHp>gateMax(b.gateLevel)||!Number.isSafeInteger(b.upgrades)||b.upgrades<0||!Number.isSafeInteger(b.repairs)||b.repairs<0)return false;
  }
  const defense=v.defense;
  if(defense!==undefined){
@@ -215,7 +218,7 @@ function runValid(v:unknown,legacy=false,oldYard=false,allowDev=false):v is Run 
   if(oldYard||legacy||historical||!record(battle)||battle.model!==undefined&&(battle.model!==2||battle.stats===undefined)||(battle.test!==undefined&&(!allowDev||battle.test!==true))||(battle.tuning!==undefined&&(!allowDev||!validTuning(battle.tuning)))||(battle.extraSpawns!==undefined&&(!allowDev||!validExtraSpawns(battle.extraSpawns,v.day)))||battle.day!==v.day||v.phase!=='midnight'||(battle.outcome!=='breached'&&battle.outcome!=='defended')||typeof battle.beforeCash!=='number'||!Number.isSafeInteger(battle.beforeCash)||typeof battle.repairCost!=='number'||battle.repairCost!==(battle.outcome==='breached'?restorationCost(battle.beforeCash):0)||!allowDev&&v.money!==battle.beforeCash-battle.repairCost||(battle.pending!==undefined&&(battle.pending!==true||v.finished))||(!allowDev&&battle.outcome==='breached'&&(!b||b.gateHp!==gateRestoredHp(b.gateLevel))))return false;
  }
  if(battle!==undefined&&(battle.stats!==undefined||battle.elapsed!==undefined||battle.endGateHp!==undefined)){
-  if(battle.model!==undefined&&battle.model!==2||!validCombatStats(battle.stats,v.day,battle.model===2?2:1,battle.tuning,battle.extraSpawns)||typeof battle.elapsed!=='number'||!Number.isSafeInteger(battle.elapsed)||battle.elapsed<0||battle.elapsed%100!==0||typeof battle.endGateHp!=='number'||!Number.isSafeInteger(battle.endGateHp)||battle.endGateHp<0||battle.endGateHp>(allowDev?gateMax(3):gateMax(b?.gateLevel??1))||!allowDev&&battle.outcome==='defended'&&battle.endGateHp!==(b?.gateHp??100)||battle.outcome==='breached'&&battle.endGateHp!==0&&!(b&&b.repairs>0))return false;
+  if(battle.model!==undefined&&battle.model!==2||!validCombatStats(battle.stats,v.day,battle.model===2?2:1,battle.tuning,battle.extraSpawns)||typeof battle.elapsed!=='number'||!Number.isSafeInteger(battle.elapsed)||battle.elapsed<0||battle.elapsed%100!==0||!hasGatePrecision(battle.endGateHp)||battle.endGateHp<0||battle.endGateHp>(allowDev?gateMax(constructionConfig.maxLevel):gateMax(b?.gateLevel??1))||!allowDev&&battle.outcome==='defended'&&battle.endGateHp!==(b?.gateHp??100)||battle.outcome==='breached'&&battle.endGateHp!==0&&!(b&&b.repairs>0))return false;
  }
  const p=v.processing;
  if(p===undefined)return v.trading.orderModel!==3&&v.trading.orderModel!==4;

@@ -65,3 +65,6 @@ run.devCashDelta、DailyStatement.testCashAdjustment 將測試現金增減與現
 
 ## DEV-16｜夜戰快照相容規則
 V12 與正式鍵不變；只有新開夜戰寫入可選的 `rules:16`。既有持續戰鬥無欄位即用原 model 1／2 數值、整數冷卻和原排程驗證；門攻防、日結戰報、設備投入不追溯。新規則快照接受有限非負的絕對冷卻時間（支援小數餘量），可選 `gateDamageCarry` 保留 0～0.99 的尚未結算攻擊小數；唯新規則接受此欄位，不改整數大門耐久。完成／退出該夜後不跨日殘留。
+
+## DEV-17｜大門耐久相容擴充
+V12 保持。建設 `gateLevel` 接受 1–20；`gateHp`、戰終及歷日大門 HP 精確到百分位，舊 V10/V11 的舊建設格式仍是 1–3／整數。新開夜戰帶 `gateRules:17` 及 `stats.gateDamage` 的整數百分位原始／減傷後／實扣總量；既有活動夜戰按原規則延續，DEV-16 `gateDamageCarry` 不追回或重算。結果可選歷日 `battleGateRawCents`、`battleGateReducedCents`、`battleGateActualCents`（須三者齊全、依序不增），不為舊戰報補造數字。維修與升級支出仍為整數、既有攻陷交易不變。

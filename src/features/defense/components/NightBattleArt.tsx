@@ -1,4 +1,5 @@
 import type {DevSettings,TestSpeed} from '../../../domain/devSettings';
+import {gateFloatingAmount} from '../../../config/construction';
 import {useId,useLayoutEffect,useState,type RefObject} from 'react';
 import {combatTotals,combatSchedule,zombieSpec,modelOf,waveCount,roadEdge,fullyEntered,type NightCombat,type ZombieKind} from '../../../domain/nightCombat';
 import {nightBalance} from '../../../config/nightBalance';
@@ -53,7 +54,7 @@ export function NightBattleArt({combat,geometry,day,rows,settings}:{combat:Night
  <g clipPath={model===2?'url(#'+clip+')':undefined}>
  {combat.enemies.map(e=>{const z=zombieSpec(e.kind,day,model,combat.tuning,combat.rules??0),p=point(e.x,e.y);return <g key={e.id} data-testid={'enemy-'+e.id} data-entered={fullyEntered(e,rows,model)} transform={`translate(${p.x} ${p.y}) scale(${z.extent/.28})`}><ZombieBody kind={e.kind}/>{!settings?.hideHealth&&<><rect x="-.18" y="-.34" width=".36" height=".05" rx=".02" fill="#27332b"/><rect x="-.18" y="-.34" width={.36*e.hp/z.hp} height=".05" rx=".02" fill="#dd927b"/></>}{settings?.showCollision&&<circle r=".28" fill="none" stroke={fullyEntered(e,rows,model)?"#8fff80":"#ffb27d"} strokeWidth=".025"/>}{e.controlUntil>combat.elapsed&&<circle r=".28" stroke="#92d6eb" strokeWidth=".025" strokeDasharray=".08 .04" fill="none"/>}</g>;})}
  </g>
- {numbers.map(e=>{const age=combat.elapsed-e.at,p=point(e.x,e.y),offset=(e.ordinal%5-2)*.11;return <text key={e.at+'-damage-'+e.ordinal} data-testid={e.kind==='heal'?'heal-number':'damage-number'} data-amount={e.amount} data-kind={e.kind} x={p.x+offset} y={p.y-.45-(motionless?0:age/600*.48)} fill={e.kind==='heal'?'#b6f5a0':e.kind==='gateDamage'?'#ff9d91':'#fff2cf'} stroke="#26332c" strokeWidth=".055" paintOrder="stroke" fontSize={e.kind==='gateDamage'?".40":".32"} fontWeight="800" textAnchor="middle" opacity={motionless?1:Math.min(1,(600-age)/180)}>{e.kind==='heal'?'+':e.kind==='gateDamage'?'-':''}{e.amount}</text>;})}
+ {numbers.map(e=>{const age=combat.elapsed-e.at,p=point(e.x,e.y),offset=(e.ordinal%5-2)*.11;return <text key={e.at+'-damage-'+e.ordinal} data-testid={e.kind==='heal'?'heal-number':'damage-number'} data-amount={e.amount} data-kind={e.kind} x={p.x+offset} y={p.y-.45-(motionless?0:age/600*.48)} fill={e.kind==='heal'?'#b6f5a0':e.kind==='gateDamage'?'#ff9d91':'#fff2cf'} stroke="#26332c" strokeWidth=".055" paintOrder="stroke" fontSize={e.kind==='gateDamage'?".40":".32"} fontWeight="800" textAnchor="middle" opacity={motionless?1:Math.min(1,(600-age)/180)}>{e.kind==='heal'?'+':e.kind==='gateDamage'?'-':''}{e.amount!==undefined&&(e.kind==='heal'||e.kind==='gateDamage')?gateFloatingAmount(e.amount):e.amount}</text>;})}
  </svg>;
 }
 export function NightHUD({run,speed,onSpeed,onPause,onSettings,zoom,onReset,stalled,onRetry}:{run:Run;speed:TestSpeed;onSpeed:(speed:TestSpeed)=>void;onPause:()=>void;onSettings:()=>void;zoom:number;onReset:()=>void;stalled:boolean;onRetry:()=>void}){

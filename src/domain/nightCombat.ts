@@ -1,7 +1,7 @@
 import type {DevSettings} from './devSettings';
 import {defenseStats,type DefenseBoard,type DefenseAction} from './defense';
 import {defenseCatalog,legacyDefenseCatalog,model2DefenseCatalog} from '../data/defense';
-import {yardColumns,yardRows} from '../config/construction';
+import {gateCents,gateReduction,yardColumns,yardRows} from '../config/construction';
 import {nightBalance as b,combat16,dailyEnemyCount,dailyMultiplier,dailyWaveCount} from '../config/nightBalance';
 
 export const COMBAT_STEP_MS=100;
@@ -16,7 +16,8 @@ export type ZombieKind=typeof zombieCatalog[number]['id'];
 export type CombatModel=1|2;
 export type Spawn={at:number;wave:number;kind:ZombieKind;lane:number};
 export type Enemy={id:number;kind:ZombieKind;x:number;y:number;hp:number;slow:number;attackSlow:number;controlUntil:number;nextAttack:number;breachSince:number|null};
-export type CombatStats={appeared:Record<string,number>;killed:Record<string,number>;damage:Record<string,number>;controlled:number[];purchases:number;merges:number};
+export type CombatStats={appeared:Record<string,number>;killed:Record<string,number>;damage:Record<string,number>;controlled:number[];purchases:number;merges:number;gateDamage?:GateDamageTotals};
+export type GateDamageTotals={rawCents:number;afterReductionCents:number;actualCents:number};
 export type CombatEffect={kind:'shot'|'mortar'|'shock'|'gate'|'kill'|'damage'|'gateDamage'|'heal';amount?:number;x:number;y:number;fromX:number;fromY:number;at:number;enemyKind?:ZombieKind;enemyId?:number};
 export type CombatTuning={towerDamage:number;enemyHp:number;enemySpeed:number;enemyDamage:number;enemyCount:number};
 export const defaultTuning:CombatTuning={towerDamage:1,enemyHp:1,enemySpeed:1,enemyDamage:1,enemyCount:1};
@@ -24,9 +25,9 @@ export const tuningLimits={towerDamage:[0,5],enemyHp:[.1,5],enemySpeed:[.1,5],en
 export function validTuning(v:unknown):v is CombatTuning{
  return isRecord(v)&&Object.keys(v).length===5&&Object.entries(tuningLimits).every(([key,[min,max]])=>real(v[key],min,max));
 }
-export type NightCombat={model?:2;rules?:16;gateDamageCarry?:number;tuning?:CombatTuning;spawnClock?:number;extraSpawns?:Spawn[];elapsed:number;cursor:number;wave:number;enemies:Enemy[];cooldown:Record<string,number>;stats:CombatStats;effects:CombatEffect[];outcome:'defended'|'breached'|null};
+export type NightCombat={model?:2;rules?:16;gateRules?:17;gateDamageCarry?:number;tuning?:CombatTuning;spawnClock?:number;extraSpawns?:Spawn[];elapsed:number;cursor:number;wave:number;enemies:Enemy[];cooldown:Record<string,number>;stats:CombatStats;effects:CombatEffect[];outcome:'defended'|'breached'|null};
 const emptyStats=():CombatStats=>({appeared:{},killed:{},damage:{},controlled:[],purchases:0,merges:0});
-export const createNightCombat=(tuning?:CombatTuning):NightCombat=>({model:2,rules:16,...(tuning?{tuning}:{}),elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:emptyStats(),effects:[],outcome:null});
+export const createNightCombat=(tuning?:CombatTuning):NightCombat=>({model:2,rules:16,gateRules:17,...(tuning?{tuning}:{}),elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:{...emptyStats(),gateDamage:{rawCents:0,afterReductionCents:0,actualCents:0}},effects:[],outcome:null});
 export const modelOf=(combat:NightCombat|undefined):CombatModel=>combat&&combat.model!==2?1:2;
 export const battleDefenseCatalog=(combat:NightCombat|undefined)=>{
  if(!combat||combat.rules===16)return defenseCatalog;
@@ -135,11 +136,12 @@ export function recordCombatAction(state:NightCombat,action:DefenseAction):Night
  return {...state,cooldown,stats};
 }
 export const effectLifetime=(effect:Pick<CombatEffect,'kind'>,model:CombatModel)=>effect.kind==='damage'||effect.kind==='gateDamage'||effect.kind==='heal'?600:model===2&&effect.kind==='kill'?b.corpseMs:500;
-export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:number,yardLevel:number,gateHp:number,settings?:DevSettings):{combat:NightCombat;gateHp:number}{
+export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:number,yardLevel:number,gateHp:number,settings?:DevSettings,gateLevel=1):{combat:NightCombat;gateHp:number}{
  if(previous.outcome)return {combat:previous,gateHp};
  const model=modelOf(previous),elapsed=previous.elapsed+COMBAT_STEP_MS,rows=yardRows(yardLevel),schedule=combatSchedule(day,model,previous.tuning,previous.extraSpawns);
  const spawnClock=(previous.spawnClock??previous.elapsed)+(settings?.freezeSpawn?0:COMBAT_STEP_MS);
  const rules=previous.rules??0,catalog=battleDefenseCatalog(previous);
+ const gatePct=previous.gateRules===17?gateReduction(gateLevel):0;
  const combat:NightCombat={...previous,elapsed,...(previous.spawnClock!==undefined||settings?.freezeSpawn?{spawnClock}:{}),enemies:previous.enemies.map(e=>({...e})),cooldown:{...previous.cooldown},stats:{...previous.stats,appeared:{...previous.stats.appeared},killed:{...previous.stats.killed},damage:{...previous.stats.damage},controlled:[...previous.stats.controlled]},effects:previous.effects.filter(e=>elapsed-e.at<effectLifetime(e,model))};
  const effect=(kind:CombatEffect['kind'],x:number,y:number,fromX=x,fromY=y)=>combat.effects.push({kind,x,y,fromX,fromY,at:elapsed});
  while(combat.cursor<schedule.length&&schedule[combat.cursor]!.at<=spawnClock){
@@ -193,13 +195,29 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
   const inside=e.y<rows+.15-1e-8;
   if(gateHp>0&&e.y<=rows+.15&&!inside){
    if(e.nextAttack<=elapsed){
-    let hit=z.gateDamage;
-    if(rules===16&&!settings?.gateImmune){
-     // DEV-17 owns fractional gate HP. Until then, carry hundredths between hits without changing V12 construction.
-     const accumulated=roundCents(hit+(combat.gateDamageCarry??0));
-     hit=Math.floor(accumulated);combat.gateDamageCarry=hit>=gateHp?0:roundCents(accumulated-hit);
+    const remaining=gateCents(gateHp);
+    let damage=0;
+    if(!settings?.gateImmune){
+     const raw=gateCents(z.gateDamage);
+     let hit=raw;
+     if(combat.gateRules===17){
+      hit=raw>0?Math.max(1,Math.round(raw*(100-gatePct)/100)):0;
+      damage=Math.min(remaining,hit);
+      const totals=combat.stats.gateDamage??{rawCents:0,afterReductionCents:0,actualCents:0};
+      combat.stats.gateDamage={rawCents:totals.rawCents+raw,afterReductionCents:totals.afterReductionCents+hit,actualCents:totals.actualCents+damage};
+     }else{
+      // Archived live checkpoints keep the prior gate model and DEV-16 carry.
+      if(rules===16){
+       const accumulated=raw+gateCents(combat.gateDamageCarry??0);
+       hit=accumulated-accumulated%100;
+       combat.gateDamageCarry=hit>=remaining?0:(accumulated-hit)/100;
+      }
+      damage=Math.min(remaining,hit);
+     }
     }
-    const damage=settings?.gateImmune?0:Math.min(gateHp,hit);gateHp-=damage;if(damage>0)combat.effects.push({kind:'gateDamage',x:e.x,y:rows,fromX:e.x,fromY:rows,at:elapsed,amount:damage});e.nextAttack=elapsed+Math.ceil(1000/(1-(controlled?e.attackSlow:0)/100));effect('gate',e.x,rows);
+    gateHp=(remaining-damage)/100;
+    if(damage>0)combat.effects.push({kind:'gateDamage',x:e.x,y:rows,fromX:e.x,fromY:rows,at:elapsed,amount:damage/100});
+    e.nextAttack=elapsed+Math.ceil(1000/(1-(controlled?e.attackSlow:0)/100));effect('gate',e.x,rows);
    }
   }else{
    e.y=Math.max(0,gateHp>0&&!inside?Math.max(rows+.15,e.y-speed):e.y-speed);
@@ -220,10 +238,13 @@ const isRecord=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!=
 const integer=(v:unknown,min=0,max=Number.MAX_SAFE_INTEGER):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const real=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const kinds=zombieCatalog.map(z=>z.id);
+export function validGateDamageTotals(v:unknown):v is GateDamageTotals{
+ return isRecord(v)&&integer(v.rawCents)&&integer(v.afterReductionCents,0,v.rawCents)&&integer(v.actualCents,0,v.afterReductionCents);
+}
 function countsValid(v:unknown,keys:readonly string[],decimal=false):v is Record<string,number>{return isRecord(v)&&Object.entries(v).every(([k,n])=>keys.includes(k)&&(decimal?real(n,0,Number.MAX_SAFE_INTEGER):integer(n)));}
 export function validCombatStats(v:unknown,day:number,model:CombatModel=2,tuning?:CombatTuning,extras?:readonly Spawn[]):v is CombatStats{
  const validKinds=model===1?['walker','runner','brute']:kinds;
- if(!isRecord(v)||!countsValid(v.appeared,validKinds)||!countsValid(v.killed,validKinds)||!countsValid(v.damage,defenseCatalog.map(d=>d.type),model===2)||!integer(v.purchases)||!integer(v.merges)||!Array.isArray(v.controlled))return false;
+ if(!isRecord(v)||!countsValid(v.appeared,validKinds)||!countsValid(v.killed,validKinds)||!countsValid(v.damage,defenseCatalog.map(d=>d.type),model===2)||!integer(v.purchases)||!integer(v.merges)||!Array.isArray(v.controlled)||v.gateDamage!==undefined&&!validGateDamageTotals(v.gateDamage))return false;
  const {appeared,killed,controlled}=v;const schedule=combatSchedule(day,model,tuning,extras);
  if(!validKinds.every(k=>(killed[k]??0)<=(appeared[k]??0)&&(appeared[k]??0)<=schedule.filter(s=>s.kind===k).length))return false;
  const count=Object.values(appeared).reduce((a,c)=>a+c,0);
@@ -231,13 +252,14 @@ export function validCombatStats(v:unknown,day:number,model:CombatModel=2,tuning
 }
 export function validNightCombat(v:unknown,day:number,yardLevel:number,allowDev=false):v is NightCombat{
  if(!isRecord(v)||v.model!==undefined&&v.model!==2||v.tuning!==undefined&&(!allowDev||v.model!==2||!validTuning(v.tuning)))return false;
- if(v.rules!==undefined&&(v.rules!==16||v.model!==2)||v.gateDamageCarry!==undefined&&(v.rules!==16||!real(v.gateDamageCarry,0,.99)))return false;
+ if(v.rules!==undefined&&(v.rules!==16||v.model!==2)||v.gateRules!==undefined&&(v.gateRules!==17||v.rules!==16)||v.gateDamageCarry!==undefined&&(v.rules!==16||v.gateRules===17||!real(v.gateDamageCarry,0,.99)))return false;
  const tuning=v.tuning as CombatTuning|undefined;
  if(v.extraSpawns!==undefined&&(!allowDev||v.model!==2||!validExtraSpawns(v.extraSpawns,day))||v.spawnClock!==undefined&&(!allowDev||!integer(v.spawnClock)||v.spawnClock%100!==0))return false;
  const extras=v.extraSpawns as Spawn[]|undefined;
  const model:CombatModel=v.model===2?2:1,schedule=combatSchedule(day,model,tuning,extras),rows=yardRows(yardLevel);
  if(!integer(v.elapsed)||v.elapsed%COMBAT_STEP_MS!==0||!integer(v.cursor,0,schedule.length)||!integer(v.wave,0,waveCount(day,model))||v.outcome!==null||!validCombatStats(v.stats,day,model,tuning,extras)||!isRecord(v.cooldown)||!Array.isArray(v.enemies)||!Array.isArray(v.effects))return false;
  const {elapsed,cursor,stats,enemies,effects}=v;
+ if((v.gateRules===17)!==(stats.gateDamage!==undefined))return false;
  const clock=v.spawnClock as number|undefined??elapsed;
  if(clock>elapsed||cursor!==schedule.filter(s=>s.at<=clock).length||v.wave!==(cursor?schedule[cursor-1]!.wave:0))return false;
  if(!kinds.every(k=>(stats.appeared[k]??0)===schedule.slice(0,cursor).filter(s=>s.kind===k).length))return false;

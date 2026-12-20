@@ -1,7 +1,8 @@
 import {defenseCatalog,deploymentCatalog} from '../../src/data/defense';
 import {defenseTransaction,emptyDefense,mergeFee,type DefenseAction,type DefenseContext,type DefenseUnit} from '../../src/domain/defense';
-import {constructionConfig,gateMax,yardSlots,yardRows} from '../../src/config/construction';
+import {gateCents,gateMax,yardSlots,yardRows} from '../../src/config/construction';
 import {createNightCombat,stepNightCombat,combatTotals,fullyEntered,waveSchedule,type NightCombat} from '../../src/domain/nightCombat';
+import {gateRepairQuote} from '../../src/domain/construction';
 export const balanceDays=[1,3,5,7,10,15,20,30,47,60] as const;
 export const balanceProfiles=['low','normal','high','machine','mixed'] as const;
 export type BalanceProfile=typeof balanceProfiles[number];
@@ -29,11 +30,12 @@ export function balanceBoard(day:number,profile:BalanceProfile){
 }
 export function simulateBalance(day:number,profile:BalanceProfile,activeRepair=false,rules:0|16=16){
  const {board,budget,yardLevel,gateLevel,constructionCost}=balanceBoard(day,profile);
- let combat:NightCombat=rules===16?createNightCombat():{...createNightCombat(),rules:undefined},gateHp=gateMax(gateLevel),violations=0,peakEnemies=0,peakEffects=0,repairSpend=0,totalGateDamage=0,spawnedFully=new Set<number>();
+ const fresh=createNightCombat();
+ let combat:NightCombat=rules===16?fresh:{...fresh,rules:undefined,gateRules:undefined,stats:{...fresh.stats,gateDamage:undefined}},gateHp=gateMax(gateLevel),violations=0,peakEnemies=0,peakEffects=0,repairSpend=0,totalGateDamage=0,spawnedFully=new Set<number>();
  for(let i=0;i<1800&&!combat.outcome;i++){
-  if(activeRepair&&gateHp<=gateMax(gateLevel)/2){const repair=Math.min(gateMax(gateLevel)-gateHp,Math.max(0,Math.floor((budget-board.purchased-repairSpend)/constructionConfig.repairPerPoint)));gateHp+=repair;repairSpend+=repair*constructionConfig.repairPerPoint;}
+  if(activeRepair&&gateHp<=gateMax(gateLevel)/2){const quote=gateRepairQuote({gateLevel,gateHp,yardLevel,repairs:0,upgrades:0},budget-board.purchased-repairSpend,'affordable');gateHp=(gateCents(gateHp)+gateCents(quote.points))/100;repairSpend+=quote.price;}
   const before=combat,previousHp=gateHp;
-  const next=stepNightCombat(combat,board,day,yardLevel,gateHp);combat=next.combat;gateHp=next.gateHp;totalGateDamage+=previousHp-gateHp;
+  const next=stepNightCombat(combat,board,day,yardLevel,gateHp,undefined,gateLevel);combat=next.combat;gateHp=next.gateHp;totalGateDamage+=gateCents(previousHp)-gateCents(gateHp);
   const byId=new Map(combat.enemies.map(e=>[e.id,e]));
   for(const e of before.enemies){
    if(fullyEntered(e,yardRows(yardLevel))){spawnedFully.add(e.id);continue;}
@@ -46,7 +48,7 @@ export function simulateBalance(day:number,profile:BalanceProfile,activeRepair=f
  const config=Object.entries(board.units.reduce<Record<string,number>>((a,u)=>{const key=(u.type==='prototype-turret'?'M':u.type==='mortar-tower'?'P':'E')+u.level;a[key]=(a[key]??0)+1;return a;},{})).map(([k,n])=>k+'×'+n).join(' ');
  const total=combatTotals(combat.stats),planned:Record<string,number>={};
  for(const spawn of waveSchedule(day))planned[spawn.kind]=(planned[spawn.kind]??0)+1;
- return {day,profile,budget,paid:board.purchased,constructionCost,config,planned,appeared:total.appeared,killed:total.killed,rate:total.killRate,seconds:combat.elapsed/1000,gateDamage:totalGateDamage,repairSpend,gateHp,outcome:combat.outcome,fullyEntered:spawnedFully.size,violations,peakEnemies,peakEffects,damage:total.damage};
+ return {day,profile,budget,paid:board.purchased,constructionCost,config,planned,appeared:total.appeared,killed:total.killed,rate:total.killRate,seconds:combat.elapsed/1000,gateDamage:totalGateDamage/100,repairSpend,gateHp,outcome:combat.outcome,fullyEntered:spawnedFully.size,violations,peakEnemies,peakEffects,damage:total.damage};
 }
 export function mergePair(type:string,level=1){
  const spec=defenseCatalog.find(s=>s.type===type)!;

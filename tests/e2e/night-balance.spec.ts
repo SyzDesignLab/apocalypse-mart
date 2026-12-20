@@ -63,7 +63,9 @@ test('night combat machine armor resistance and shock effects do not stack',()=>
  expect(controlled.enemies[0]!.slow).toBeLessThanOrEqual(70);
 });
 test('night combat legacy active save retains old schedule and rules',()=>{
- const {model:_model,rules:_rules,...legacy}=createNightCombat();
+ const {model:_model,rules:_rules,gateRules:_gateRules,stats,...base}=createNightCombat();
+ const {gateDamage:_gateDamage,...legacyStats}=stats;
+ const legacy={...base,stats:legacyStats};
  expect(validNightCombat(legacy,1,1)).toBe(true);expect(waveSchedule(1,1)).toHaveLength(33);
  let combat:NightCombat=legacy,gateHp=100;
  for(let i=0;i<600&&!combat.outcome;i++){

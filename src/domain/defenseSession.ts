@@ -21,7 +21,7 @@ export function tickDefense(run:Run,steps=1):Run{
  let next=run;
  for(let i=0;i<Math.min(steps,run.devTest?10:2)&&next.phase==='night';i++){
   const b=constructionOf(next);
-  const {combat,gateHp}=stepNightCombat(next.nightCombat??createNightCombat(next.devCombat),next.defense??emptyDefense(),next.day,b.yardLevel,b.gateHp,next.devTest?next.devSettings:undefined);
+  const {combat,gateHp}=stepNightCombat(next.nightCombat??createNightCombat(next.devCombat),next.defense??emptyDefense(),next.day,b.yardLevel,b.gateHp,next.devTest?next.devSettings:undefined,b.gateLevel);
   next={...next,construction:{...b,gateHp},nightCombat:combat};
   if(combat.outcome)next=finishDefense(next,combat.outcome);
  }
