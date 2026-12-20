@@ -1,87 +1,28 @@
 {
   "schema": 1,
   "state": "active",
-  "issue": 39,
-  "revision": "combat-program-dev18-issue39-ba8ae40-main-ci",
-  "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
+  "issue": 41,
+  "revision": "combat-program-dev19-issue41-starting",
+  "claim_nonce": "combat-program-dev19-issue41-20261220T1700Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-main",
-  "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
-  "branch": "dev/issue-39-dev18-enhancements",
+  "phase": "starting-worker",
+  "authorized_main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
+  "branch": "dev/issue-41-dev19-effects",
   "previous": {
-    "issue": 37,
-    "pr": 38,
-    "head": "fd0a99ab13f2304b28959ea77e322ae2f63577ef",
-    "main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
-    "main_run": 50630742154,
-    "test_count_each": 599,
-    "pages_job": 156233947611
+    "issue": 39,
+    "pr": 40,
+    "head": "87fd2932649c0152023f858b6fce294349104fea",
+    "main": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
+    "main_run": 50649739127,
+    "test_count_each": 611,
+    "pages_job": 156293868664
   },
   "worker": {
-    "status": "completed",
-    "launch_parameters": {
-      "task_name": "dev18_enhancements_sol",
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "xhigh"
-    },
-    "launch_receipt": {
-      "task_name": "/root/dev18_enhancements_sol"
-    },
-    "result": {
-      "pr": 40,
-      "head": "a15950100187bff1550a97cc4e26ea69dd846377",
-      "local_pure_passed": 32,
-      "typescript_diagnostics": 0,
-      "full_ci": "pending",
-      "known_limit": "Existing catalog: machine waits at Lv4, mortar and shock Lv7; DEV-19 needs one-time recovery for persisted empty offers, not rerolls of nonempty offers.",
-      "completion": "Returned DEV-18 implementation, 32/32 selected checks and exact Push/PR IDs; browser/Pages pending."
-    },
-    "ci_fix_result": {
-      "head": "87fd2932649c0152023f858b6fce294349104fea",
-      "local_pure_passed": 44,
-      "typescript_diagnostics": 0,
-      "scope": "Adjusted old assertions for expected Lv2 chooser and exact pending choices while preserving old drag/geometry/ledger/pause assertions; test/doc only."
-    }
+    "status": "not-launched"
   },
-  "worker_attempts": [
-    {
-      "status": "failed-before-work",
-      "launch_parameters": {
-        "task_name": "dev18_enhancements",
-        "model": "gpt-6.3-astra",
-        "reasoning_effort": "xhigh"
-      },
-      "launch_receipt": {
-        "task_name": "/root/dev18_enhancements"
-      },
-      "error": "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
-    }
-  ],
-  "pr": 40,
-  "head": "87fd2932649c0152023f858b6fce294349104fea",
-  "observed_runs": [
-    50643404881,
-    50643409566
-  ],
-  "ci_failure": {
-    "head": "a15950100187bff1550a97cc4e26ea69dd846377",
-    "passed_per_run": 598,
-    "failed_per_run": 13,
-    "jobs": [
-      156249944570,
-      156249984602
-    ],
-    "case": "six distinct deployment, drag, pause, equipment details or free merge regressions"
-  },
-  "merge_commit": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
-  "main_runs": [
-    50649739127
-  ],
-  "pre_merge_validation": {
-    "passed_per_run": 611,
-    "push": 50643404881,
-    "pr": 50643409566,
-    "pages_sha": "87fd2932649c0152023f858b6fce294349104fea",
-    "pages_verified_in_ci_and_live": true
+  "model_selection": {
+    "preferred": "gpt-6.3-astra/xhigh",
+    "unavailable_evidence": "same Codex ChatGPT account explicitly rejected Astra in DEV-17 and DEV-18; model-wide account refusal",
+    "fallback": "gpt-6.2-sol/xhigh"
   }
 }
