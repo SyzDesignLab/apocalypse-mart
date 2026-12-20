@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 35,
-  "revision": "combat-program-dev16-issue35-20261220T0815Z-worker",
+  "revision": "combat-program-dev16-issue35-20261220T0815Z-pr36",
   "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
   "program": "combat-dev16-dev20",
-  "phase": "implementing",
+  "phase": "validating-pr",
   "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
   "worker": {
     "name": "/root/dev16_combat",
@@ -13,5 +13,10 @@
     "reasoning_effort": "high",
     "launch_record": "spawn returned /root/dev16_combat; completion pending"
   },
-  "branch": "dev/issue-35-dev16-combat"
+  "branch": "dev/issue-35-dev16-combat",
+  "pr": 36,
+  "head": "e93a7e93ba7d0a929b2c62edca8c0f7c3414b77e",
+  "observed_runs": [
+    50601276174
+  ]
 }
