@@ -1,6 +1,11 @@
 # 永久交接｜GDD V1.0 / DEV-03
 
-> **最新：DEV-16 [PR #36](https://github.com/SyzDesignLab/apocalypse-mart/pull/36) 合併至 main `c4b3af3`，Push／PR／Main 各 580/580；[Main CI／Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50605937132) 核對公開頁與同一合併 SHA。DEV-17 [Issue #37](https://github.com/SyzDesignLab/apocalypse-mart/issues/37) 開發中，以下歷史段落保留。**
+> **最新：DEV-17 [PR #38](https://github.com/SyzDesignLab/apocalypse-mart/pull/38) 已合併至 `9f97b69`；Push／PR／Main 各 599/599，[Main CI 與 Pages](https://github.com/SyzDesignLab/apocalypse-mart/actions/runs/50630742154) 核對同一合併 SHA。DEV-18 [Issue #39](https://github.com/SyzDesignLab/apocalypse-mart/issues/39) 開發中。**
+
+## DEV-18 開工計畫
+- 範圍：只修改既有三種塔的特殊強化框架；依 COMBAT_REVISION 建立 Lv.2／4／7／10 空欄與 Lv.15／20 替換、合法候選分流、已存待選、獨立 9:16 窗口、暫停所有權。
+- 方法：先盤點舊 `specials`／`pendingSpecial` 位元格式和現行存檔驗證，再以相容的可選資料避免重算實付、重抽、舊等級追溯獎勵；共用黃昏／夜晚流程，選完才完成原子寫入。
+- 驗收：合成及武器數值未改，待選不能再升、重開/重整不重抽、替換不多加欄、舊合法強化保存、無效強化排除、手機/桌機對話窗、暫停及雙速恢復、拒寫保留舊存檔。DEV-19 元素、DEV-20 平衡不在本批。
 Repository SyzDesignLab/apocalypse-mart；企劃 6/15，下一企劃 07；程式開發。PR #3 已由使用者合併，main 5abcd9488f124500fa766993a584600c071fa4c9。分支 dev/DEV-03-checkout。不得代 Merge。
 ## 開工計畫
 白天固定灰盒第一人稱櫃台、分類實體貨架與空貨架、點擊/桌機拖曳至收銀台、掃描/退回、免費提示；手機以點擊為主。每日清晨用既有 seed 生成並保存 4–10 位顧客訂單與售價快照，不提前公開完整訂單；以指定品、類別、情境用途、預算組合驗證，多解、替代、部分、拒絕；四級滿意度與暫定小費，記錄當日成交、收入、成本與滿意度（好感/回訪正式系統留 DEV-11）。處理訂單推進，不計現實時間；最後一位自動進黃昏，提前打烊確認後放棄剩餘收入且未成交商品回庫。購物籃只保留選取，不扣庫存，成交原子保存庫存、金錢、成本與訂單索引；進貨成本不重複扣款，負債可販售。V3 存檔保留 V1/V2 進度、供應、庫存及永久資料，遷移時生成穩定訂單；舊非營業階段視為已結束該日營業，不捏造收入。
