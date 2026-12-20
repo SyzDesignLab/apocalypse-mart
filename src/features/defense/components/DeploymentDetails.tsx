@@ -22,8 +22,8 @@ export function GateDurability({run,onRepair}:{run:Run;onRepair?:()=>void}){
  const b=constructionOf(run),max=gateMax(b.gateLevel);
  return <div className={"deployment-hp"+(onRepair?" night-repair-row":"")}><div className="deployment-hp-track" data-testid="deployment-gate-hp" role="meter" aria-label="大門耐久" aria-valuemin={0} aria-valuemax={max} aria-valuenow={b.gateHp}><span className="deployment-hp-fill" style={{width:Math.max(0,Math.min(100,b.gateHp/max*100))+'%'}}/><span>大門耐久 {b.gateHp}/{max}</span></div>{onRepair&&<button type="button" className="action night-repair-button" data-testid="night-gate-repair" disabled={run.defensePaused||run.finished||b.gateHp===max} onClick={onRepair}>維修大門</button>}</div>;
 }
-export function DeploymentDetails({type}:{type:string}){
- const spec=defenseSpec(type),role=roles[type],stats:DefenseStats|undefined=spec?.stats[0];if(!spec||!role||!stats)return null;
+export function DeploymentDetails({type,stats:activeStats}:{type:string;stats?:DefenseStats}){
+ const spec=defenseSpec(type),role=roles[type],stats=activeStats??spec?.stats[0];if(!spec||!role||!stats)return null;
  return <section className="deployment-details" data-testid="deployment-details" aria-label="設備詳情">
  <div className="deployment-detail-heading"><span className="deployment-detail-art"><EquipmentArt type={type}/></span><div><strong>{spec.name} Lv.1</strong><span className="deployment-detail-role">{role.role}・{role.description}</span></div><Voucher amount={spec.price}/></div>
  <div className="deployment-detail-stats"><span>傷害 {stats.damage}</span><span>耐久 {spec.maxHp[0]}</span><span>射程 {rangeLabel(stats)}</span><span>攻擊間隔 {(stats.intervalMs/1000).toFixed(1)} 秒</span><ExtraStats stats={stats}/></div>
@@ -32,7 +32,8 @@ export function DeploymentDetails({type}:{type:string}){
 export const rangeLabel=(stats:DefenseStats)=>stats.globalRange?'全地圖':stats.range+' 格';
 export function ExtraStats({stats}:{stats:DefenseStats}){return <>
  {stats.targetMode&&<span>攻擊對象 {stats.targetMode==='single'?'單體':stats.targetMode==='area'?'範圍':'小範圍'}</span>}
- {stats.blastRadius!==undefined&&<span>爆炸半徑 {stats.blastRadius} 格</span>}
+ {stats.armorPierce!==undefined&&<span>基礎穿甲 {Number((stats.armorPierce*100).toFixed(1))}%</span>}
+ {stats.blastRadius!==undefined&&<span>爆炸半徑 {Number(stats.blastRadius.toFixed(2))} 格</span>}
  {stats.slowPercent>0&&<span>移動緩速 {stats.slowPercent}%</span>}
  {stats.attackSlowPercent!==undefined&&<span>攻速降低 {stats.attackSlowPercent}%</span>}
  {stats.controlDurationMs!==undefined&&<span>控制時間 {stats.controlDurationMs/1000} 秒</span>}

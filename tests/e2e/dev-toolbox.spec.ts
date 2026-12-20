@@ -51,7 +51,7 @@ test('dev toolbox battle modifiers are real, distinct gate destruction and breac
  s=apply(s,{kind:'factor',key:'enemyCount',value:2});s=apply(s,{kind:'factor',key:'enemyHp',value:2});
  s=apply(s,{kind:'factor',key:'enemyDamage',value:0});s=apply(s,{kind:'factor',key:'towerDamage',value:0});
  const tuning=s.run.devCombat!;
- expect(waveSchedule(1,2,tuning)).toHaveLength(30);expect(zombieSpec('walker',1,2,tuning).hp).toBe(24);
+ expect(waveSchedule(1,2,tuning)).toHaveLength(30);expect(zombieSpec('walker',1,2,tuning).hp).toBe(20);
  let run=s.run;for(let i=0;i<120;i++){run=tickDefense(run);expect(validDevSave({...s,run})).toBe(true);}
  expect(combatTotals(run.nightCombat!.stats).damage).toBe(0);expect(constructionOf(run).gateHp).toBe(100);
  s=apply({...s,run},{kind:'gateHp',value:0});expect(s.run.phase).toBe('night');expect(s.run.money).toBe(900);expect(s.run.battleResult).toBeUndefined();

@@ -6,7 +6,7 @@ import {defenseStats,type DefenseBoard} from '../../src/domain/defense';
 import {constructionOf,build} from '../../src/domain/construction';
 import {advanceRun,newGame} from '../../src/domain/session';
 import {tickDefense} from '../../src/domain/defenseSession';
-import {nightBalance} from '../../src/config/nightBalance';
+import {nightBalance,combat16} from '../../src/config/nightBalance';
 
 test('night combat balance schedules, unlocks, wave spacing and linear growth',()=>{
  for(const day of balanceDays){
@@ -25,8 +25,8 @@ test('night combat balance schedules, unlocks, wave spacing and linear growth',(
   for(const count of groups.values())expect(count).toBeGreaterThanOrEqual(3);
  }
  expect([1,2,3].map(w=>waveSchedule(10).filter(s=>s.wave===w).length)).toEqual([15,20,25]);
- expect(zombieSpec('walker',30).hp).toBe(Math.round(nightBalance.baseHp*(1+nightBalance.hpGrowth)**29));
- expect(zombieSpec('walker',60).hp).toBe(Math.round(nightBalance.baseHp*(1+nightBalance.hpGrowth)**29*(1+30*nightBalance.hpGrowth)));
+ expect(zombieSpec('walker',30).hp).toBe(Math.round(100*(1+combat16.hpGrowth)**29)/10);
+ expect(zombieSpec('walker',60).hp).toBe(Math.round(100*(1+combat16.hpGrowth)**29*(1+30*combat16.hpGrowth))/10);
  for(const z of zombieCatalog)expect(zombieSpec(z.id,7).speed).toBe(nightBalance.baseSpeed*z.speedFactor);
 });
 const unit=(type:string,slot:number,level=1)=>({slot,type,level,hp:defenseCatalog.find(s=>s.type===type)!.maxHp[level-1]!,paidCost:0});
@@ -56,14 +56,14 @@ test('night combat machine armor resistance and shock effects do not stack',()=>
  for(const type of ['prototype-turret','mortar-tower','shock-tower']){
   const next=stepNightCombat(scene([e]),board([unit(type,7)]),7,1,100).combat;
   const base=defenseStats(unit(type,7),defenseCatalog)!.damage;
-  expect(next.stats.damage[type]).toBeCloseTo(base*(type==='prototype-turret'?.7:1));
+  expect(next.stats.damage[type]).toBeCloseTo(Math.round(base*(type==='prototype-turret'?.7:type==='mortar-tower'?.85:1)*10)/10);
  }
  const controlled=stepNightCombat(scene([e]),board([{...unit('shock-tower',7),enhancement:'control'},unit('shock-tower',8)]),7,1,100).combat;
  expect(controlled.enemies[0]!.slow).toBe(45);expect(controlled.stats.controlled).toEqual([0]);
  expect(controlled.enemies[0]!.slow).toBeLessThanOrEqual(70);
 });
 test('night combat legacy active save retains old schedule and rules',()=>{
- const {model:_model,...legacy}=createNightCombat();
+ const {model:_model,rules:_rules,...legacy}=createNightCombat();
  expect(validNightCombat(legacy,1,1)).toBe(true);expect(waveSchedule(1,1)).toHaveLength(33);
  let combat:NightCombat=legacy,gateHp=100;
  for(let i=0;i<600&&!combat.outcome;i++){
@@ -80,9 +80,9 @@ test('night combat repair after gate zero does not erase an existing intruder',(
  expect(repaired.money).toBe(run.money-20);expect(constructionOf(repaired).gateHp).toBe(10);
  const next=tickDefense(repaired);expect(next.battleResult).toMatchObject({outcome:'breached',endGateHp:10});expect(constructionOf(next).gateHp).toBe(80);
 });
-test('night combat 50 deterministic balance cases and merge output tradeoff',()=>{
+test('night combat 50 saved-rule baseline cases and revised merge output tradeoff',()=>{
  for(const day of balanceDays)for(const profile of balanceProfiles){
-  const r=simulateBalance(day,profile);
+  const r=simulateBalance(day,profile,false,0);
   expect(r.violations).toBe(0);expect(r.outcome).not.toBeNull();expect(r.paid).toBeLessThanOrEqual(r.budget);expect(r.fullyEntered).toBeGreaterThanOrEqual(r.killed);
   if(profile==='high'||day<=3&&profile!=='low')expect(r.outcome).toBe('defended');
   if(day===30&&profile==='mixed')expect(r.outcome).toBe('defended');
@@ -91,9 +91,8 @@ test('night combat 50 deterministic balance cases and merge output tradeoff',()=
   const pair=mergePair(type,2);expect(pair.after.units).toHaveLength(1);
   const total=(b:DefenseBoard)=>b.units.reduce((sum,u)=>sum+defenseStats(u,defenseCatalog)!.damage,0);
   expect(total(pair.after)).toBeGreaterThan(total(pair.before)/2);
-  // Scheme C + old 1.8× growth can exceed the sum of both inputs.
-  // Observe it explicitly; DEV-16 rebalances instead of preserving the old equal-level ceiling.
-  expect(total(pair.after)).toBeGreaterThanOrEqual(total(pair.before));
+  // Preserve low-level per-voucher value without requiring the retired 1.8× curve.
+  expect(total(pair.after)).toBeLessThan(total(pair.before));
   const actual=actualMergeOutput(type,2);expect(actual.before).toBeGreaterThan(0);expect(actual.after).toBeGreaterThan(actual.before/2);
  }
 });

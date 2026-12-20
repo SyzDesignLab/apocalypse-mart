@@ -5,7 +5,7 @@ import {Voucher} from '../../../components/layout/Voucher';
 import {useEffect,useLayoutEffect,useRef,useState,type MouseEvent,type PointerEvent,type CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
 import {gateMax,upgradePrice,yardSlots,yardMaxLevel,yardRows} from '../../../config/construction';
-import {defenseCatalog,deploymentCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
+import {defenseCatalog,deploymentCatalog,defenseSpec} from '../../../data/defense';
 import {canChooseEnhancement,defenseStats,defenseTransaction,previewDefenseMerge,type DefenseAction} from '../../../domain/defense';
 import {defenseContextOf} from '../../../domain/defenseSession';
 import type {Run} from '../../../domain/session';
@@ -20,6 +20,7 @@ import './defense.css';
 import './deployment.css';
 import './nightCombat.css';
 import {NightBattleArt,NightHUD,useNightBattleGeometry} from './NightBattleArt';
+import {battleDefenseCatalog} from '../../../domain/nightCombat';
 import {useNightCamera} from './useNightCamera';
 type Order={type:string;slot:number};
 type Props={run:Run;onDefense:(action:DefenseAction)=>{ok:boolean;reason:string};onPause:(paused?:boolean)=>boolean;onBreachComplete?:()=>void;onConstruct?:(a:BuildAction)=>void;buildNotice?:string;onAdvance?:()=>void;onMenu?:()=>void;combatSpeed?:TestSpeed;onCombatSpeed?:(speed:TestSpeed)=>void;combatStalled?:boolean;onRetryCombat?:()=>void};
@@ -28,7 +29,7 @@ type Dialog={slot:number;mode:'remove'|'enhance'};
 type Ghost={slot:number;x:number;y:number};
 const equipmentIcon=(type:string)=><EquipmentArt type={type}/>;
 export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct,buildNotice='',onAdvance,onMenu,combatSpeed=1,onCombatSpeed=()=>{},combatStalled=false,onRetryCombat=()=>{}}:Props){
- const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night,legacyStats=night&&!!run.nightCombat&&run.nightCombat.model!==2;
+ const dusk=run.phase==='dusk',night=run.phase==='night',deployment=dusk||night,statsCatalog=battleDefenseCatalog(night?run.nightCombat:undefined);
  const [menu,setMenu]=useState<'settings'|'gate'|'yard'|'repair'|'finish'|null>(null);
  const breachAttack=onBreachComplete!==undefined;
  const menuRef=useRef<HTMLDialogElement>(null);
@@ -85,7 +86,7 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
  const rangeSlot=context.paused?(dialogUnit?.slot??null):kind!==null?(hoverSlot??previewSlot):(heldSlot??dialogUnit?.slot??null);
  const rangeUnit=kind===null||context.paused?board.units.find(u=>u.slot===rangeSlot):undefined;
  const rangeType=rangeSlot!==null&&!context.paused?(cart.find(o=>o.slot===rangeSlot)?.type??kind):null;
- const rangeStats=rangeUnit?defenseStats(rangeUnit,legacyStats?legacyDefenseCatalog:defenseCatalog):rangeType?defenseSpec(rangeType)?.stats[0]:undefined;
+ const rangeStats=rangeUnit?defenseStats(rangeUnit,statsCatalog):rangeType?statsCatalog.find(s=>s.type===rangeType)?.stats?.[0]:undefined;
  const visibleRange=!context.finished&&(!context.paused||!!dialogUnit)&&!menu&&rangeSlot!==null&&rangeStats!==undefined;
  useEffect(()=>{if(!deployment||!dialog)return;grid.current?.querySelector('[data-defense-slot="'+dialog.slot+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[deployment,dialog]);
  function finish(e:MouseEvent<HTMLButtonElement>){if(cart.length){floating.show(e,['請先確認購買或取消選取設備']);setNotice('請先確認購買或取消選取設備');return;}setDialog(null);setMenu('finish');}
@@ -163,19 +164,19 @@ export function DefensePanel({run,onDefense,onPause,onBreachComplete,onConstruct
    onPointerEnter={e=>{if(e.pointerType==="mouse"&&kind&&!u&&!blocked&&slot<=slots)setHoverSlot(slot);}} onPointerLeave={()=>setHoverSlot(old=>old===slot?null:old)} onPointerDown={e=>pointerDown(e,slot)} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}>
    <span className={deployment?'deployment-cell-index':undefined}>{slot>slots?'未解鎖':slot}</span>{slot<=slots&&<>{(u||q||(kind&&hoverSlot===slot))&&<span className={"defense-grid-icon"+(!u?" defense-preview-art":"")} aria-hidden="true">{equipmentIcon(u?.type??q?.type??kind!)}</span>}<strong className={deployment?"deployment-cell-name":undefined}>{u?defenseSpec(u.type)?.name:q?defenseSpec(q.type)?.name:'空格'}</strong>{u&&<small>Lv.{u.level}{!deployment&&' · HP '+u.hp}</small>}{u?.enhancement&&<small>{defenseSpec(u.type)?.enhancements.find(e=>e.id===u.enhancement)?.name}</small>}{u&&canChooseEnhancement(u)&&<small>可選強化</small>}{q&&<small>待購買</small>}</>}
   </button>;
- })}</div></div>{deployment&&<div className={'deployment-gate'+(construction.gateHp===0?' gate-broken':'')}><div key={gateHit?.at??"idle"} className={gateHit?"gate-art gate-art-hit":"gate-art"} data-testid="gate-art" data-hit={gateHit?.at}><GateArt/></div>{dusk&&<button type="button" className="deployment-gate-repair" data-testid="deployment-gate-repair" aria-label="維修大門" aria-haspopup="dialog" disabled={blocked} onClick={()=>{setDialog(null);setMenu('repair');}}>{construction.gateHp<gateMax(construction.gateLevel)&&<span className="gate-repair-wrench" data-testid="gate-repair-wrench" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L2 17l5 5 6-6a6 6 0 0 0 7-8l-4 4-4-4z" fill="currentColor"/></svg></span>}</button>}</div>}</div>{deployment&&<div className="deployment-street" data-testid="deployment-street" aria-label="門外街道"><svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18L27 22 45 15 60 18M300 30l-19 9-14-4M68 69l20-8 8 7m137-12 15 8 23-6" fill="none" stroke="#747c70" strokeWidth="1.2"/><path d="M0 3H320M0 86H320" stroke="#a4a795" strokeWidth="2"/></svg></div>}{run.devSettings?.showRange&&board.units.filter(u=>u.hp>0).map(u=>{const stats=defenseStats(u,legacyStats?legacyDefenseCatalog:defenseCatalog);return stats&&<DeploymentRange key={'test-range-'+u.slot} slot={u.slot} stats={stats} world={world} grid={grid} point={null}/>;})}{visibleRange&&<DeploymentRange slot={rangeSlot!} stats={rangeStats!} world={world} grid={grid} point={ghost}/>} {night&&<NightBattleArt combat={run.nightCombat} geometry={nightGeometry} day={run.day} rows={rows} settings={run.devSettings}/>}</div></div>
+ })}</div></div>{deployment&&<div className={'deployment-gate'+(construction.gateHp===0?' gate-broken':'')}><div key={gateHit?.at??"idle"} className={gateHit?"gate-art gate-art-hit":"gate-art"} data-testid="gate-art" data-hit={gateHit?.at}><GateArt/></div>{dusk&&<button type="button" className="deployment-gate-repair" data-testid="deployment-gate-repair" aria-label="維修大門" aria-haspopup="dialog" disabled={blocked} onClick={()=>{setDialog(null);setMenu('repair');}}>{construction.gateHp<gateMax(construction.gateLevel)&&<span className="gate-repair-wrench" data-testid="gate-repair-wrench" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L2 17l5 5 6-6a6 6 0 0 0 7-8l-4 4-4-4z" fill="currentColor"/></svg></span>}</button>}</div>}</div>{deployment&&<div className="deployment-street" data-testid="deployment-street" aria-label="門外街道"><svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18L27 22 45 15 60 18M300 30l-19 9-14-4M68 69l20-8 8 7m137-12 15 8 23-6" fill="none" stroke="#747c70" strokeWidth="1.2"/><path d="M0 3H320M0 86H320" stroke="#a4a795" strokeWidth="2"/></svg></div>}{run.devSettings?.showRange&&board.units.filter(u=>u.hp>0).map(u=>{const stats=defenseStats(u,statsCatalog);return stats&&<DeploymentRange key={'test-range-'+u.slot} slot={u.slot} stats={stats} world={world} grid={grid} point={null}/>;})}{visibleRange&&<DeploymentRange slot={rangeSlot!} stats={rangeStats!} world={world} grid={grid} point={ghost}/>} {night&&<NightBattleArt combat={run.nightCombat} geometry={nightGeometry} day={run.day} rows={rows} settings={run.devSettings}/>}</div></div>
  {deployment&&<GateDurability run={run} onRepair={night?()=>{setDialog(null);setMenu("repair");}:undefined}/>}
  <p className={deployment?"deployment-hidden":"small"} data-testid="defense-mode">{kind?'配置模式：'+defenseSpec(kind)?.name:'一般操作模式'}</p>
  {!deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <div className={deployment&&!kind?"defense-cart deployment-hidden":"defense-cart"}><h3>待購買設備（{cart.length} 件）</h3>
- {deployment&&selectedSpec&&<DeploymentDetails type={selectedSpec.type}/>}
+ {deployment&&selectedSpec&&<DeploymentDetails type={selectedSpec.type} stats={statsCatalog.find(s=>s.type===selectedSpec.type)?.stats?.[0]}/>}
  <p className={!freePurchase(run)&&cost>run.money&&cart.length?'finance-negative':undefined} data-testid="defense-cart-total">下訂 <Voucher amount={cost}/> / 持有 <Voucher amount={run.money}/></p>
  <button type="button" className={'action primary'+(!canBuy&&cart.length?' purchase-blocked':'')} disabled={blocked||!cart.length} onClick={e=>{if(!canBuy){floating.show(e,[preview.reason]);setNotice(preview.reason);return;}if(execute({kind:'purchase',orders:cart})){setCart([]);setKind(null);setHoverSlot(null);setPreviewSlot(null);}}}>確認購買防禦設備</button>
  {deployment&&kind&&<button className="action" disabled={blocked} onClick={cancelSelection}>取消選取設備</button>}
  <p className="small muted">再點待購買格取消；取消選取會清空全部未付款配置。確認前不扣款。</p>
  </div>
- {merge&&mergePreview&&!context.finished&&!breachAttack&&<MergeDialog plan={mergePreview} error={mergeError} money={run.money} legacyStats={legacyStats} onConfirm={confirmMerge} onClose={()=>setMerge(null)}/> }
- {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog phase={run.phase} legacyStats={legacyStats} readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
+ {merge&&mergePreview&&!context.finished&&!breachAttack&&<MergeDialog plan={mergePreview} error={mergeError} money={run.money} statsCatalog={statsCatalog} onConfirm={confirmMerge} onClose={()=>setMerge(null)}/> }
+ {dialog&&dialogUnit&&!context.finished&&<EquipmentDialog phase={run.phase} statsCatalog={statsCatalog} readOnly={context.paused} key={dialog.slot+'-'+dialog.mode} unit={dialogUnit} mode={dialog.mode} onClose={()=>setDialog(null)} onAction={a=>{const ok=execute(a);if(ok)setDialog(null);return ok;}}/>}
  <div className="defense-palette" aria-label="設備種類">
  {deploymentCatalog.map(s=><button type="button" key={s.type} data-testid={'defense-select-'+s.type} aria-pressed={kind===s.type} disabled={blocked} className={'defense-option'+(kind===s.type?' selected':'')} onClick={()=>selectKind(s.type)}>
  <span aria-hidden="true" className="defense-option-icon">{equipmentIcon(s.type)}</span><strong>{s.name}</strong><span className="deployment-price"><Voucher amount={s.price}/></span>

@@ -33,7 +33,8 @@ test('free enhancement only every five levels, no HP, cash or cost change',()=>{
 test('non milestone merge inherits one choice, next milestone can replace without stacking',()=>{
  const max=defenseCatalog[0].maxHp[4]!;
  const s={...ctx([unit(1,1,80),unit(2,5,max-10)]),money:1000};
- const a=choose(s,2,'range').state;
+ expect(choose(s,2,'range').state).toBe(s);
+ const a={...s,board:{...s.board,units:[unit(1,1,80),{...unit(2,5,max-10),enhancement:'range',enhancementLevel:5}]}};
  const merged=merge(a,1,2);
  expect(merged.board.units).toEqual([{slot:2,type:'prototype-turret',level:6,hp:defenseCatalog[0].maxHp[5]!-30,paidCost:705,enhancement:'range',enhancementLevel:5}]);
  expect(merged.money).toBe(s.money-110);expect(choose(merged,2,'firepower').state).toBe(merged);
@@ -62,8 +63,8 @@ test('drag to Lv5 prompts choice, persists after refresh; Lv4 has no choice',asy
 test('night pause blocks enhancement and invalid saved choice is not overwritten',async({page})=>{
  await fixture(page,[unit(1)],'night',true);await button(page,'繼續遊戲').click();await enterDeployment(page);
  const paused=await save(page);await expect(slot(page,1)).toBeEnabled();await slot(page,1).click();await expect(page.getByRole('dialog',{name:'設備詳情'})).toBeVisible();await expect(button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定')).toHaveCount(0);await button(page,'關閉設備詳情').click();expect(await save(page)).toEqual(paused);
- await button(page,'繼續夜晚').click();await slot(page,1).click();await button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定').click();
- await expect(slot(page,1)).toContainText('射程強化');
+ await button(page,'繼續夜晚').click();await slot(page,1).click();await expect(button(page,'射程強化｜全地圖射程已涵蓋；替代效果待定')).toHaveCount(0);await button(page,'火力強化｜原型傷害 +5').click();
+ await expect(slot(page,1)).toContainText('火力強化');
  const bad=await save(page);bad.run.defense.units[0].enhancementLevel=4;
  await page.evaluate(({key,bad})=>localStorage.setItem(key,JSON.stringify(bad)),{key,bad});await page.reload();
  await expect(button(page,'繼續遊戲')).toBeDisabled();expect(await save(page)).toEqual(bad);

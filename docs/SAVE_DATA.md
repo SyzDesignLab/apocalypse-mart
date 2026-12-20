@@ -62,3 +62,6 @@ run.devCashDelta、DailyStatement.testCashAdjustment 將測試現金增減與現
 
 ## DEV-15｜方案C
 仍為V12；DefenseUnit.paidCost沿用舊存實際累計投入，合成時加總兩台及實付額外費用；DefenseBoard.purchased計入額外費用，沿用日結帳及夜間合成次數。測試免費購買的新增單位記paidCost=0，測試gross購買紀錄與devCashDelta補償保留，不追溯改舊存；工具箱免費模式不免合成費。取消及未確認合成預覽不保存，交易提交失敗不更改存檔或畫面設備。
+
+## DEV-16｜夜戰快照相容規則
+V12 與正式鍵不變；只有新開夜戰寫入可選的 `rules:16`。既有持續戰鬥無欄位即用原 model 1／2 數值、整數冷卻和原排程驗證；門攻防、日結戰報、設備投入不追溯。新規則快照接受有限非負的絕對冷卻時間（支援小數餘量），可選 `gateDamageCarry` 保留 0～0.99 的尚未結算攻擊小數；唯新規則接受此欄位，不改整數大門耐久。完成／退出該夜後不跨日殘留。
