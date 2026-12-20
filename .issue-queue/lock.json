@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-87fd293-worker-complete",
+  "revision": "combat-program-dev18-issue39-ba8ae40-main-ci",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "validating-main",
   "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
   "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
@@ -72,5 +72,16 @@
       156249984602
     ],
     "case": "six distinct deployment, drag, pause, equipment details or free merge regressions"
+  },
+  "merge_commit": "ba8ae4039d6a387374122ba134ba9f9fb90d4acb",
+  "main_runs": [
+    50649739127
+  ],
+  "pre_merge_validation": {
+    "passed_per_run": 611,
+    "push": 50643404881,
+    "pr": 50643409566,
+    "pages_sha": "87fd2932649c0152023f858b6fce294349104fea",
+    "pages_verified_in_ci_and_live": true
   }
 }
