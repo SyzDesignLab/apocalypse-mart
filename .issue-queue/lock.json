@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-a159501-worker-complete",
+  "revision": "combat-program-dev18-issue39-ci-repair",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "repairing-pr-ci",
   "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
   "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
@@ -18,7 +18,7 @@
     "pages_job": 156233947611
   },
   "worker": {
-    "status": "completed",
+    "status": "fixing-ci",
     "launch_parameters": {
       "task_name": "dev18_enhancements_sol",
       "model": "gpt-6.2-sol",
@@ -56,5 +56,15 @@
   "observed_runs": [
     50637492779,
     50637505322
-  ]
+  ],
+  "ci_failure": {
+    "head": "a15950100187bff1550a97cc4e26ea69dd846377",
+    "passed_per_run": 598,
+    "failed_per_run": 13,
+    "jobs": [
+      156249944570,
+      156249984602
+    ],
+    "case": "six distinct deployment, drag, pause, equipment details or free merge regressions"
+  }
 }
