@@ -1,60 +1,28 @@
 {
   "schema": 1,
   "state": "active",
-  "issue": 35,
-  "revision": "combat-program-dev16-issue35-c4b3af3-main-ci",
-  "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
+  "issue": 37,
+  "revision": "combat-program-dev17-issue37-starting",
+  "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-main",
-  "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
-  "worker": {
-    "name": "/root/dev16_combat",
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high",
-    "launch_record": "spawn returned /root/dev16_combat",
-    "status": "completed",
-    "result": {
-      "pr": 36,
-      "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
-      "assertion_pass": 20,
-      "typescript_diagnostics": 0,
-      "full_ci": "pending at worker return",
-      "merged": false,
-      "next_batch_started": false
-    },
-    "ci_fix_result": {
-      "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
-      "assertion_pass": 5,
-      "typescript_diagnostics": 0,
-      "full_ci": "in progress",
-      "summary": "Restored one-decimal HUD, separately checked approved and legacy weapon intervals, and generated saved breach fixture via real battle loop; reload, single debit, gate recovery and ledger assertions retained."
-    }
-  },
-  "branch": "dev/issue-35-dev16-combat",
-  "pr": 36,
-  "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
-  "observed_runs": [
-    50603255771,
-    50603259586
-  ],
-  "superseded_head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
-  "ci_failure": {
-    "head": "ab9ad57711408dfd4cafa511a5714d2c81aabd9f",
-    "passed": 568,
-    "failed": 9,
-    "jobs": [
-      156136810662,
-      156136824562
-    ],
-    "disposition": "same worker resumed; diagnose and fix all three deployment-scene failures before any merge"
-  },
-  "pre_merge_validation": {
-    "passed": 580,
+  "phase": "starting-worker",
+  "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
+  "branch": "dev/issue-37-dev17-gate",
+  "previous": {
+    "issue": 35,
+    "pr": 36,
+    "head": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
+    "main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
     "push": 50603255771,
-    "pr": 50603259586,
-    "pages_sha": "a60b5fbdd452300d0b9ffe5b0126e96bdc3264a4",
-    "pages_verified_in_ci_and_live": true
+    "pr_run": 50603259586,
+    "main_run": 50605937132,
+    "pages_job": 156155931645,
+    "test_count_each": 580
   },
-  "merge_commit": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
-  "main_runs": []
+  "worker": {
+    "status": "not-launched",
+    "planned_name": "dev17_gate",
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "xhigh"
+  }
 }
