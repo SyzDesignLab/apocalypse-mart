@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 43,
-  "revision": "combat-program-dev20-issue43-8b78792-ci",
+  "revision": "combat-program-dev20-issue43-8b78792-worker-complete",
   "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
   "program": "combat-dev16-dev20",
   "phase": "validating-pr",
@@ -18,7 +18,7 @@
     "pages_job": 156354184532
   },
   "worker": {
-    "status": "launched",
+    "status": "completed",
     "launch_parameters": {
       "task_name": "dev20_balance_sol",
       "model": "gpt-6.2-sol",
@@ -42,7 +42,8 @@
         "fee_coeff": 0.12,
         "enemy_daily_hp_growth": 0.005,
         "enemy_daily_attack_growth": 0.005
-      }
+      },
+      "completion": "Returned 52/52 selected checks, zero TypeScript diagnostics, six-seed controlled results and two 260-row raw matrices; full browser and Pages pending."
     }
   },
   "model_selection": {
