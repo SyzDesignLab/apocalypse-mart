@@ -2,7 +2,7 @@ import {devSwitches,type DevSwitch,type TestSpeed} from './devSettings';
 import {advanceRun,marketDay,newGame,type GameSave,type Phase,type Run} from './session';
 import {constructionOf} from './construction';
 import {constructionConfig,gateMax,yardSlots} from '../config/construction';
-import {emptyDefense,type DefenseUnit} from './defense';
+import {emptyDefense,enhancementIds,type DefenseUnit} from './defense';
 import {defenseSpec,deploymentCatalog,prototypeMaxLevel} from '../data/defense';
 import {defaultTuning,createNightCombat,tuningLimits,clearCombatEnemies,zombieCatalog,type ZombieKind,type CombatTuning} from './nightCombat';
 import {finishDefense} from './battleResult';
@@ -65,9 +65,9 @@ function resetDay(run:Run,day:number,debt:number,phase:Phase='morning',seed=run.
 function leveled(unit:DefenseUnit,level:number):DefenseUnit{
  const spec=defenseSpec(unit.type)!;
  if(!integer(level,1,spec.maxHp.length))reject('設備等級超出合法範圍');
- const {enhancement,enhancementLevel,...base}=unit;
+ const {enhancement,enhancementLevel,specials,pendingSpecial,...base}=unit;
  const keep=enhancement&&level>=5&&(enhancementLevel??5)<=level;
- return {...base,level,hp:unit.hp===0?0:Math.min(spec.maxHp[level-1]!,unit.hp+Math.max(0,spec.maxHp[level-1]!-spec.maxHp[unit.level-1]!)),...(keep?{enhancement,enhancementLevel:enhancementLevel??5}:{})};
+ return {...base,level,hp:unit.hp===0?0:Math.min(spec.maxHp[level-1]!,unit.hp+Math.max(0,spec.maxHp[level-1]!-spec.maxHp[unit.level-1]!)),...(keep?{enhancement,enhancementLevel:enhancementLevel??5}:{}),...(specials!==undefined?{specials:specials.filter(e=>e.level<=level)}:{}),...(pendingSpecial?.level===level?{pendingSpecial}:{})};
 }
 export function planDevAction(save:GameSave,action:DevAction):DevPlan{
  if(!save.run.devTest)return {ok:false,reason:'僅可操作獨立測試存檔'};
@@ -104,9 +104,9 @@ export function planDevAction(save:GameSave,action:DevAction):DevPlan{
    case 'debtDays':reset(Math.max(run.day,action.value+1),num(action.value,0,6));break;
    case 'seed':reset(run.day,Math.min(debtStreak(run.economy.history),6),'morning',num(action.value,0,4294967295));break;
    case 'phase':reset(run.day,Math.min(debtStreak(run.economy.history),6),action.value);break;
-   case 'unitLevel':editUnit(action.slot,u=>{const n=leveled(u,action.value);change('設備 '+u.slot+' 等級',u.level,n.level);change('耐久',u.hp,n.hp);if(u.enhancement!==n.enhancement)change('強化',u.enhancement??'無',n.enhancement??'無');return n;});break;
+   case 'unitLevel':editUnit(action.slot,u=>{const n=leveled(u,action.value);change('設備 '+u.slot+' 等級',u.level,n.level);change('耐久',u.hp,n.hp);change('強化',enhancementIds(u).join('、')||'無',enhancementIds(n).join('、')||'無');return n;});break;
    case 'unitHp':editUnit(action.slot,u=>{num(action.value,0,defenseSpec(u.type)!.maxHp[u.level-1]!);change('設備 '+u.slot+' 耐久',u.hp,action.value);return {...u,hp:action.value};});break;
-   case 'enhancement':editUnit(action.slot,u=>{const {enhancement:_e,enhancementLevel:_l,...rest}=u;change('特殊強化',u.enhancement??'無',action.value||'無');if(!action.value)return rest;if(u.level<5||!defenseSpec(u.type)?.enhancements.some(e=>e.id===action.value))reject('設備須達 Lv.5 且強化選項合法');return {...rest,enhancement:action.value,enhancementLevel:Math.floor(u.level/5)*5};});break;
+   case 'enhancement':editUnit(action.slot,u=>{const {enhancement:_e,enhancementLevel:_l,specials,pendingSpecial:_p,...base}=u;const rest={...base,...(specials!==undefined?{specials:[]}:{})};change('特殊強化',enhancementIds(u).join('、')||'無',action.value||'無');if(!action.value)return rest;if(u.level<5||!defenseSpec(u.type)?.enhancements.some(e=>e.id===action.value))reject('設備須達 Lv.5 且強化選項合法');return {...rest,enhancement:action.value,enhancementLevel:Math.floor(u.level/5)*5};});break;
    case 'removeUnit':editUnit(action.slot,u=>{changes.push('測試移除格 '+u.slot+' '+defenseSpec(u.type)?.name+' Lv.'+u.level+'，不產生出售收入');return null;});break;
    case 'createUnit':{const spec=deploymentCatalog.find(s=>s.type===action.type),b=board(),slot=Array.from({length:yardSlots(constructionOf(run).yardLevel)},(_,i)=>i+1).find(i=>!b.units.some(u=>u.slot===i));if(!spec||slot===undefined)reject('設備類型不合法或沒有空格');run.defense={...b,units:[...b.units,{slot:slot!,type:spec!.type,level:1,hp:spec!.maxHp[0]!,paidCost:0}]};changes.push('免費新增 '+spec!.name+' 到格 '+slot+'（測試設備出售價 0）');break;}
    case 'allLv1':allLv1();break;

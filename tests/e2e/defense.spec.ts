@@ -20,7 +20,7 @@ test('free merge preserves type, paid cost and accumulated damage even in debt',
  const bought=buy(initial(),[1,2]).state;
  const s={...bought,money:-5,board:{...bought.board,units:bought.board.units.map((u,i)=>({...u,hp:i===0?80:60}))}};
  const m=merge(s,1,2);expect(m.money).toBe(-5);expect(m.board.purchased).toBe(70);
- expect(m.board.units).toEqual([{slot:2,type:'fixture-a',level:2,hp:100,paidCost:70}]);
+ expect(m.board.units).toEqual([{slot:2,type:'fixture-a',level:2,hp:100,paidCost:70,specials:[],pendingSpecial:{level:2,options:[]}}]);
  const sold=sell(m,2);expect(sold.money).toBe(65);expect(sold.board.sold).toBe(70);expect(sold.board.units).toEqual([]);
 });
 test('merge rejects mismatches, destroyed units and maximum level',()=>{

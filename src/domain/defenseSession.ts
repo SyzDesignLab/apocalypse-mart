@@ -4,7 +4,7 @@ import {battleDefenseCatalog,createNightCombat,recordCombatAction,stepNightComba
 import {finishDefense} from './battleResult';
 import type {Run} from './session';
 export function defenseContextOf(run:Run):DefenseContext{
- return {money:run.money,yardLevel:constructionOf(run).yardLevel,phase:run.phase,paused:!!run.defensePaused,finished:run.finished||run.feedbackPending,board:run.defense??emptyDefense()};
+ return {seed:run.seed,money:run.money,yardLevel:constructionOf(run).yardLevel,phase:run.phase,paused:!!run.defensePaused,finished:run.finished||run.feedbackPending,board:run.defense??emptyDefense()};
 }
 export function actDefense(run:Run,action:DefenseAction):{run:Run;reason:string}{
  const before=defenseContextOf(run),result=defenseTransaction(before,action,battleDefenseCatalog(run.phase==='night'?run.nightCombat:undefined));

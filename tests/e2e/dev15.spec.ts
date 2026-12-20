@@ -23,7 +23,7 @@ test('dev15 fee table, actual investments, damage and refunds across all three e
    const s=ctx([material,main],fee);
    const plan=previewDefenseMerge(s,1,2,catalog);expect(plan.ok).toBe(true);
    const next=merge(s).state;expect(next.money).toBe(0);expect(next.board.purchased).toBe(fee);
-   expect(next.board.units).toEqual([{...main,level:level+1,hp:spec.maxHp[level]!-10,paidCost:123+fee}]);
+   expect(next.board.units).toMatchObject([{...main,level:level+1,hp:spec.maxHp[level]!-10,paidCost:123+fee,specials:[]}]);
    expect(plan.upgraded).toEqual(next.board.units[0]);
    expect(defenseRefund(next.board.units[0]!,'dusk')).toBe(123+fee);
    expect(defenseRefund(next.board.units[0]!,'night')).toBe(Math.floor((123+fee)/2));
@@ -71,17 +71,17 @@ async function drag(page:Page){
  const a=(await slot(page,1).boundingBox())!,b=(await slot(page,2).boundingBox())!;
  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});await page.mouse.up();
 }
-test('dev15 UI quote cancellation, reload, exact funds, preserved old milestone and sale',async({page},info)=>{
+test('dev15 UI quote cancellation, reload, exact funds, revised milestone and sale',async({page},info)=>{
  await page.setViewportSize({width:320,height:650});await open(page,65);const before=await save(page);
- await drag(page);const dialog=page.getByTestId('merge-dialog');await expect(dialog).toBeVisible();await expect(dialog).toContainText('Lv.4 → 5');await expect(dialog).toContainText('額外合成費');await expect(dialog).toContainText('物資券 65');await expect(dialog).toContainText('解鎖特殊強化');
+ await drag(page);const dialog=page.getByTestId('merge-dialog');await expect(dialog).toBeVisible();await expect(dialog).toContainText('Lv.4 → 5');await expect(dialog).toContainText('額外合成費');await expect(dialog).toContainText('物資券 65');await expect(dialog).toContainText('本次不解鎖特殊強化');
  expect(await save(page)).toEqual(before);
  const box=(await dialog.boundingBox())!;expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320.5);expect(box.y+box.height).toBeLessThanOrEqual(650.5);
  if(info.project.name==='preview')await info.attach('DEV-15 合成實際介面',{body:await page.screenshot(),contentType:'image/png'});
  await button(page,'取消合成').click();expect(await save(page)).toEqual(before);
  await drag(page);await page.reload();await button(page,'繼續遊戲').click();await expect(dialog).toHaveCount(0);expect(await save(page)).toEqual(before);
  await drag(page);await button(page,'確認合成').evaluate(b=>{(b as HTMLButtonElement).click();(b as HTMLButtonElement).click();});await expect(dialog).toHaveCount(0);await expect(slot(page,1)).toContainText('空格');await expect(slot(page,2)).toContainText('Lv.5');
- const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.defense.purchased).toBe(65);expect(after.run.defense.units).toEqual([{slot:2,type:'prototype-turret',level:5,hp:catalog[0].maxHp[4]!-30,paidCost:223}]);
- await button(page,'稍後選擇').click();await slot(page,2).click();await button(page,'出售設備・223 物資券').click();await button(page,'確認移除').click();expect((await save(page)).run.money).toBe(223);
+ const after=await save(page);expect(after.run.money).toBe(0);expect(after.run.defense.purchased).toBe(65);expect(after.run.defense.units).toEqual([{slot:2,type:'prototype-turret',level:5,hp:catalog[0].maxHp[4]!-30,paidCost:223,specials:[]}]);
+ await expect(page.getByTestId('enhancement-dialog')).toHaveCount(0);await slot(page,2).click();await button(page,'出售設備・223 物資券').click();await button(page,'確認移除').click();expect((await save(page)).run.money).toBe(223);
 });
 test('dev15 UI insufficient funds stays disabled and unchanged, failed save is atomic',async({page})=>{
  await open(page,64);const before=await save(page);await drag(page);const dialog=page.getByTestId('merge-dialog');await expect(dialog.getByRole('alert')).toHaveText('物資券不足');await expect(button(page,'確認合成')).toBeDisabled();await button(page,'取消合成').click();expect(await save(page)).toEqual(before);

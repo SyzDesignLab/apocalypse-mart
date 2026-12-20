@@ -198,7 +198,7 @@ test('deployment scene range preview, drag and nonmodal sale preserve actual geo
  expect(await save(page)).toEqual(before);
  await button(page,'確認購買防禦設備').click();await expect(range).toHaveCount(0);
  const purchased=await save(page);expect(purchased.run.money).toBe(920);
- await cell(11).click();await expect(info).toBeVisible();await expect(info).toContainText('移動緩速 25%');await expect(info).toContainText('攻速降低 20%');await expect(info).toContainText('控制時間 2 秒');await expect(info).toContainText('Lv.5');await expect(range).toHaveAttribute('data-radius','2');
+ await cell(11).click();await expect(info).toBeVisible();await expect(info).toContainText('移動緩速 25%');await expect(info).toContainText('攻速降低 20%');await expect(info).toContainText('控制時間 2 秒');await expect(info).toContainText('下次特殊強化 Lv.2');await expect(range).toHaveAttribute('data-radius','2');
  await expect(page.locator('dialog[open]')).toHaveCount(0);
  await button(page,'出售設備・20 物資券').click();await expect(range).toHaveCount(1);await button(page,'取消出售').click();await expect(info).toBeVisible();await expect(range).toHaveCount(1);expect(await save(page)).toEqual(purchased);
  await button(page,'關閉設備詳情').click();await expect(range).toHaveCount(0);
