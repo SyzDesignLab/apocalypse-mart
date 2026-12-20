@@ -1,14 +1,13 @@
 import {constructionOf} from './construction';
 import {defenseTransaction,emptyDefense,type DefenseAction,type DefenseContext} from './defense';
-import {defenseCatalog} from '../data/defense';
-import {createNightCombat,recordCombatAction,stepNightCombat} from './nightCombat';
+import {battleDefenseCatalog,createNightCombat,recordCombatAction,stepNightCombat} from './nightCombat';
 import {finishDefense} from './battleResult';
 import type {Run} from './session';
 export function defenseContextOf(run:Run):DefenseContext{
  return {money:run.money,yardLevel:constructionOf(run).yardLevel,phase:run.phase,paused:!!run.defensePaused,finished:run.finished||run.feedbackPending,board:run.defense??emptyDefense()};
 }
 export function actDefense(run:Run,action:DefenseAction):{run:Run;reason:string}{
- const before=defenseContextOf(run),result=defenseTransaction(before,action,defenseCatalog);
+ const before=defenseContextOf(run),result=defenseTransaction(before,action,battleDefenseCatalog(run.phase==='night'?run.nightCombat:undefined));
  return {run:result.state===before?run:{...run,money:result.state.money,defense:result.state.board,...(run.phase==='night'?{nightCombat:recordCombatAction(run.nightCombat??createNightCombat(run.devCombat),action)}:{})},reason:result.reason};
 }
 export function toggleDefensePause(run:Run):Run{

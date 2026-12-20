@@ -1,8 +1,8 @@
 import {useEffect,useRef,type PointerEvent,type MouseEvent} from 'react';
 import {Voucher} from '../../../components/layout/Voucher';
 import {gameScale} from '../../../components/layout/gameViewport';
-import {canChooseEnhancement,defenseStats,type MergePreview,type DefenseStats} from '../../../domain/defense';
-import {defenseCatalog,defenseSpec,legacyDefenseCatalog} from '../../../data/defense';
+import {canChooseEnhancement,defenseStats,type MergePreview,type DefenseStats,type DefenseSpec} from '../../../domain/defense';
+import {defenseCatalog,defenseSpec} from '../../../data/defense';
 import {EquipmentArt} from './DeploymentArt';
 import {rangeLabel} from './DeploymentDetails';
 import './mergeDialog.css';
@@ -31,19 +31,19 @@ function MergeAction({label,primary=false,disabled=false,onAction}:{label:string
  return <button type="button" className={'action'+(primary?' primary':'')} disabled={disabled} onPointerDown={down} onPointerMove={move} onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerUp={up} onClick={click}>{label}</button>;
 }
 
-export function MergeDialog({plan,error,money,legacyStats,onConfirm,onClose}:{plan:MergePreview;error:string;money:number;legacyStats:boolean;onConfirm:()=>void;onClose:()=>void}){
+export function MergeDialog({plan,error,money,statsCatalog=defenseCatalog,onConfirm,onClose}:{plan:MergePreview;error:string;money:number;statsCatalog?:readonly DefenseSpec[];onConfirm:()=>void;onClose:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current;if(!d)return;d.showModal();return()=>{if(d.open)d.close();};},[]);
  const {material,main,upgraded,fee}=plan;
- const catalog=legacyStats?legacyDefenseCatalog:defenseCatalog;
  const spec=main&&defenseSpec(main.type);
- const before=main&&defenseStats(main,catalog),after=upgraded&&defenseStats(upgraded,catalog);
+ const before=main&&defenseStats(main,statsCatalog),after=upgraded&&defenseStats(upgraded,statsCatalog);
  function stats(a:DefenseStats,b:DefenseStats){
   const n=(v:number)=>Number(v.toFixed(2));
   const rows:[string,string|number,string|number][]=[
-   ['傷害',a.damage,b.damage],['攻擊頻率',n(1000/a.intervalMs)+'/秒',n(1000/b.intervalMs)+'/秒'],
+   ['傷害',n(a.damage),n(b.damage)],['攻擊頻率',n(1000/a.intervalMs)+'/秒',n(1000/b.intervalMs)+'/秒'],
    ['射程',rangeLabel(a),rangeLabel(b)],
   ];
+  if(a.armorPierce!==undefined&&b.armorPierce!==undefined)rows.push(['基礎穿甲',n(a.armorPierce*100)+'%',n(b.armorPierce*100)+'%']);
   if(a.blastRadius!==undefined&&b.blastRadius!==undefined)rows.push(['爆炸半徑',n(a.blastRadius)+'格',n(b.blastRadius)+'格']);
   if(a.slowPercent||b.slowPercent)rows.push(['移動緩速',a.slowPercent+'%',b.slowPercent+'%']);
   if(a.attackSlowPercent!==undefined&&b.attackSlowPercent!==undefined)rows.push(['攻速降低',a.attackSlowPercent+'%',b.attackSlowPercent+'%']);

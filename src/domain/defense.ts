@@ -2,7 +2,7 @@ import {nightBalance} from '../config/nightBalance';
 import {yardSlots,yardMaxLevel} from '../config/construction';
 import type {Phase} from './session';
 // Catalog is injected; no final equipment types or balance chosen here.
-export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number;globalRange?:boolean;targetMode?:'single'|'area'|'small-area';blastRadius?:number;attackSlowPercent?:number;controlDurationMs?:number};
+export type DefenseStats={damage:number;range:number;intervalMs:number;resistancePercent:number;slowPercent:number;globalRange?:boolean;targetMode?:'single'|'area'|'small-area';blastRadius?:number;attackSlowPercent?:number;controlDurationMs?:number;minIntervalMs?:number;frequencyPercent?:number;armorPierce?:number};
 export type DefenseEnhancement={id:string;name:string;description:string;bonus:Partial<DefenseStats>};
 export type DefenseSpec={type:string;price:number;retired?:boolean;maxHp:readonly number[];stats?:readonly DefenseStats[];enhancements?:readonly DefenseEnhancement[]};
 export type DefenseUnit={slot:number;type:string;level:number;hp:number;paidCost:number;enhancement?:string;enhancementLevel?:number};
@@ -42,7 +42,18 @@ export function defenseStats(unit:DefenseUnit,catalog:readonly DefenseSpec[]):De
  const s=specFor(catalog,unit.type),base=s?.stats?.[unit.level-1];
  if(!base)return undefined;
  const b=s?.enhancements?.find(e=>e.id===unit.enhancement)?.bonus;
- return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(1,base.intervalMs+(b?.intervalMs??0)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+(b?.slowPercent??0))};
+ return {...base,damage:base.damage+(b?.damage??0),range:base.globalRange?base.range:base.range+(b?.range??0),intervalMs:Math.max(base.minIntervalMs??1,(base.intervalMs+(b?.intervalMs??0))/Math.max(.01,1+((base.frequencyPercent??0)+(b?.frequencyPercent??0))/100)),resistancePercent:Math.min(100,base.resistancePercent+(b?.resistancePercent??0)),slowPercent:Math.min(nightBalance.maxSlow,base.slowPercent+(b?.slowPercent??0))};
+}
+/** Compare proposed effects to unenhanced stats. Keep saved legacy choices readable. */
+export function eligibleDefenseEnhancements(unit:DefenseUnit,catalog:readonly DefenseSpec[]):readonly DefenseEnhancement[]{
+ const choices=specFor(catalog,unit.type)?.enhancements??[];
+ const base=defenseStats({...unit,enhancement:undefined},catalog);
+ if(!base?.minIntervalMs)return choices;
+ return choices.filter(choice=>{
+  const next=defenseStats({...unit,enhancement:choice.id},catalog);
+  return !!next&&(next.damage!==base.damage||next.intervalMs!==base.intervalMs||next.range!==base.range||
+   next.resistancePercent!==base.resistancePercent||next.slowPercent!==base.slowPercent);
+ });
 }
 export const defenseRefund=(unit:DefenseUnit,phase:Phase)=>phase==='dusk'?unit.paidCost:Math.floor(unit.paidCost/2);
 // Additional fee only: the material's already-paid purchase cost is not charged again.
@@ -103,8 +114,7 @@ export function defenseTransaction(state:DefenseContext,action:DefenseAction,cat
   const u=find(action.slot);if(!u)return reject('設備不存在');
   if(!isEnhancementLevel(u.level)||u.hp===0)return reject('每五級可選擇一次特殊強化');
   if(u.enhancementLevel===u.level)return reject('本級強化已選定');
-  const spec=specFor(catalog,u.type);
-  if(!spec?.enhancements?.some(e=>e.id===action.enhancement))return reject('強化選項不合法');
+  if(!eligibleDefenseEnhancements(u,catalog).some(e=>e.id===action.enhancement))return reject('強化選項不合法');
   return apply(board.units.map(x=>x.slot===u.slot?{...x,enhancement:action.enhancement,enhancementLevel:u.level}:x));
  }
  if(action.kind==='sell'){

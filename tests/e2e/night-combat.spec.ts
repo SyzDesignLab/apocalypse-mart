@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {newGame,advanceRun,type Run} from '../../src/domain/session';
 import {actDefense,tickDefense,toggleDefensePause} from '../../src/domain/defenseSession';
-import {combatTotals,createNightCombat,validNightCombat,waveSchedule,zombieCatalog} from '../../src/domain/nightCombat';
+import {combatTotals,createNightCombat,validNightCombat,waveSchedule,zombieCatalog,zombieSpec} from '../../src/domain/nightCombat';
 import {constructionOf} from '../../src/domain/construction';
 import {dailyStatement} from '../../src/domain/economy';
 import {enterDeployment,enterNight} from './phaseHelpers';
@@ -25,7 +25,7 @@ test('night combat real day-one victory has identical one- and two-step results'
  const report=a.battleResult!;expect(report.outcome).toBe('defended');expect(report.stats).toBeDefined();expect(report.repairCost).toBe(0);expect(a.money).toBe(bought.money);expect(a.nightCombat).toBeUndefined();
  const stats=report.stats!,totals=combatTotals(stats),expected=waveSchedule(1);
  expect(totals.appeared).toBe(expected.length);expect(totals.killed).toBe(expected.length);expect(totals.killRate).toBe(1);
- expect(totals.damage).toBe(expected.reduce((n,e)=>n+zombieCatalog.find(z=>z.id===e.kind)!.hp,0));
+ expect(totals.damage).toBe(expected.reduce((n,e)=>n+zombieSpec(e.kind,1).hp,0));
  for(const z of zombieCatalog)expect(stats.killed[z.id]??0).toBe(expected.filter(e=>e.kind===z.id).length);
  expect(report.endGateHp).toBe(constructionOf(a).gateHp);expect(dailyStatement(a).defenseResult).toBe(1);
 });
@@ -149,7 +149,7 @@ test('night combat camera pans diagonally, repair works live, and controls stay 
 test('night combat loaded legacy model equipment details show actual saved battle damage',async({page})=>{
  const g=newGame(undefined,42);
  const run=advanceRun({...dusk(),defense:{purchased:0,sold:0,units:[{slot:1,type:'mortar-tower',level:2,hp:160,paidCost:120}]}});
- const {model:_model,...legacy}=run.nightCombat!;
+ const {model:_model,rules:_rules,...legacy}=run.nightCombat!;
  const checkpoint={...run,nightCombat:legacy,defensePaused:true as const};
  await page.goto('/');await page.evaluate(({key,g,checkpoint})=>localStorage.setItem(key,JSON.stringify({...g,run:checkpoint})),{key,g,checkpoint});await page.reload();await button(page,'繼續遊戲').click();
  await page.getByTestId('defense-slot-1').click();
@@ -168,4 +168,14 @@ test('night combat floating damage follows target, is independent per hit and fr
  await expect(number).toBeVisible();await expect(number).toHaveText(String(run.nightCombat!.effects.find(e=>e.kind==='damage')!.amount));
  const y=await number.getAttribute('y');await page.waitForTimeout(300);expect(await number.getAttribute('y')).toBe(y);
  expect((await save(page)).run.nightCombat.elapsed).toBe(run.nightCombat!.elapsed);
+});
+
+test('night combat DEV-16 equipment details show actual level growth and armor pierce on desktop and mobile',async({page})=>{
+ const g=newGame(undefined,42);
+ const run={...advanceRun({...dusk(),defense:{purchased:0,sold:0,units:[{slot:1,type:'prototype-turret',level:4,hp:100,paidCost:0}]}}),defensePaused:true as const};
+ await page.goto('/');await page.evaluate(({key,g,run})=>localStorage.setItem(key,JSON.stringify({...g,run})),{key,g,run});
+ await page.reload();await button(page,'繼續遊戲').click();await page.getByTestId('defense-slot-1').click();
+ const details=page.getByTestId('equipment-info');
+ await expect(details).toContainText('傷害 3.46');await expect(details).toContainText('攻擊間隔 0.318 秒');await expect(details).toContainText('基礎穿甲 4.5%');
+ expect((await save(page)).run.nightCombat.rules).toBe(16);
 });
