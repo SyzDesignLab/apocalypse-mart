@@ -78,7 +78,9 @@ test('DEV-17 gate reduction uses centi-HP and counts raw and capped losses witho
  expect(fourth.combat.stats.gateDamage).toEqual({rawCents:300,afterReductionCents:288,actualCents:288});
  const last=step(20,.59);
  expect(last.gateHp).toBe(0);
- expect(last.combat.outcome).toBeNull();
+ expect(last.combat.outcome).toBe('breached');
+ expect(last.combat.enemies[0]?.breachSince).toBeNull();
+ expect(stepNightCombat(attacking,emptyDefense(),1,1,0,undefined,20).combat.outcome).toBeNull();
  expect(last.combat.stats.gateDamage).toEqual({rawCents:300,afterReductionCents:120,actualCents:59});
  expect(last.combat.effects.find(e=>e.kind==='gateDamage')?.amount).toBe(.59);
  expect(step(20,100).gateHp).toBe(98.8);
@@ -92,7 +94,7 @@ test('DEV-17 actual high-level breach keeps the V12 checkpoint and recovers 80% 
   run=tickDefense(run);
   if(run.phase==='night')expect(validNightCombat(run.nightCombat,run.day,1)).toBe(true);
  }
- expect(run.battleResult).toMatchObject({outcome:'breached',beforeCash:302,repairCost:201,endGateHp:0,stats:{gateDamage:{actualCents:237}}});
+ expect(run.battleResult).toMatchObject({outcome:'breached',beforeCash:302,repairCost:201,endGateHp:0,stats:{gateDamage:{rawCents:300,afterReductionCents:288,actualCents:237}}});
  expect(run.money).toBe(101);
  expect(run.construction?.gateHp).toBe(gateRestoredHp(4));
  expect(run.construction?.gateHp).toBe(220);
@@ -128,7 +130,7 @@ test('DEV-17 fractional battle result and daily history round trip without alter
  }finally{if(prior)Object.defineProperty(w,'window',prior);else Reflect.deleteProperty(w,'window');}
 });
 
-test('DEV-17 live night quote and fractional repair survive reload with no double charge',async({page})=>{
+test('DEV-17 live night quote and fractional repair survive reload with no double charge',async({page},testInfo)=>{
  const run=advanceRun(gate(dusk(1),4,275.52));
  await resume(page,run);
  await page.getByTestId('night-gate-repair').click();
@@ -139,6 +141,7 @@ test('DEV-17 live night quote and fractional repair survive reload with no doubl
  const bounds=await repair.boundingBox();
  expect(bounds!.x).toBeGreaterThanOrEqual(0);
  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width+1);
+ if(testInfo.project.name==='preview')await testInfo.attach('DEV-17 夜間零點四八耐久維修報價',{body:await page.screenshot(),contentType:'image/png'});
  await page.evaluate(k=>{
   const original=Storage.prototype.setItem;
   Storage.prototype.setItem=function(name,value){
@@ -166,11 +169,12 @@ test('DEV-17 live night quote and fractional repair survive reload with no doubl
  await expect(page.getByTestId('deployment-gate-hp')).toHaveAttribute('aria-valuenow','276');
 });
 
-test('DEV-17 deployment shows the level-4 quote and preserves damage after confirmation',async({page})=>{
+test('DEV-17 deployment shows the level-4 quote and preserves damage after confirmation',async({page},testInfo)=>{
  await resume(page,gate(dusk(300),3,223.53));
  await page.getByTestId('deployment-gate').click();
  const dialog=page.getByRole('dialog',{name:'升級大門'});
  await expect(dialog.getByText(/耐久上限 240 → 276・減傷 0% → 4%/)).toBeVisible();
+ if(testInfo.project.name==='preview')await testInfo.attach('DEV-17 黃昏大門四級報價',{body:await page.screenshot(),contentType:'image/png'});
  await dialog.getByRole('button',{name:'升級大門 物資券 300',exact:true}).click();
  await expect(dialog.getByTestId('gate-hp')).toHaveText('耐久 260 / 276');
  expect((await save(page)).run).toMatchObject({money:0,construction:{gateLevel:4,gateHp:259.53,upgrades:300}});

@@ -218,6 +218,9 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
     gateHp=(remaining-damage)/100;
     if(damage>0)combat.effects.push({kind:'gateDamage',x:e.x,y:rows,fromX:e.x,fromY:rows,at:elapsed,amount:damage/100});
     e.nextAttack=elapsed+Math.ceil(1000/(1-(controlled?e.attackSlow:0)/100));effect('gate',e.x,rows);
+    // New nights lose on the actual zero-HP hit. The session still plays the
+    // existing shop-attack/settlement transition and keeps debug zero distinct.
+    if(combat.gateRules===17&&damage>0&&gateHp<=0){combat.outcome='breached';break;}
    }
   }else{
    e.y=Math.max(0,gateHp>0&&!inside?Math.max(rows+.15,e.y-speed):e.y-speed);

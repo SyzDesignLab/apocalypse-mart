@@ -29,8 +29,12 @@ test('night combat real day-one victory has identical one- and two-step results'
  for(const z of zombieCatalog)expect(stats.killed[z.id]??0).toBe(expected.filter(e=>e.kind===z.id).length);
  expect(report.endGateHp).toBe(constructionOf(a).gateHp);expect(dailyStatement(a).defenseResult).toBe(1);
 });
-test('night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
- const initial=advanceRun(dusk(300));let run=initial,gateBroken=false,entry=false;
+test('archived night combat breach progresses from actual gate damage to entrance, charges once and retains assets',()=>{
+ const fresh=advanceRun(dusk(300));
+ const {gateRules:_gateRules,stats,...night}=fresh.nightCombat!;
+ const {gateDamage:_gateDamage,...legacyStats}=stats;
+ const initial={...fresh,nightCombat:{...night,stats:legacyStats}};
+ let run:Run=initial,gateBroken=false,entry=false;
  for(let i=0;i<1200&&run.phase==='night';i++){
   const next=tickDefense(run);
   if(next.phase==='night'){expect(validNightCombat(next.nightCombat,next.day,constructionOf(next).yardLevel)).toBe(true);if(constructionOf(next).gateHp===0)gateBroken=true;if(next.nightCombat!.enemies.some(e=>e.breachSince!==null)){expect(gateBroken).toBe(true);entry=true;expect(next.nightCombat!.enemies.filter(e=>e.breachSince!==null).every(e=>e.x===3&&e.y===0)).toBe(true);}}

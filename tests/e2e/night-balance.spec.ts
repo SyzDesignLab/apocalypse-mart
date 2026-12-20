@@ -77,7 +77,9 @@ test('night combat legacy active save retains old schedule and rules',()=>{
 test('night combat repair after gate zero does not erase an existing intruder',()=>{
  const base=newGame(undefined,42).run;
  let run=advanceRun({...base,phase:'dusk',trading:{...base.trading,closed:true}});
- run={...run,construction:{...constructionOf(run),gateHp:0},nightCombat:{...run.nightCombat!,enemies:[{...enemy(0,'walker',3,0,12),breachSince:0}],elapsed:2900}};
+ const {gateRules:_gateRules,stats,...night}=run.nightCombat!;
+ const {gateDamage:_gateDamage,...legacyStats}=stats;
+ run={...run,construction:{...constructionOf(run),gateHp:0},nightCombat:{...night,stats:legacyStats,enemies:[{...enemy(0,'walker',3,0,12),breachSince:0}],elapsed:2900}};
  const repaired=build(run,{kind:'repair',target:'gate',points:10}).run;
  expect(repaired.money).toBe(run.money-20);expect(constructionOf(repaired).gateHp).toBe(10);
  const next=tickDefense(repaired);expect(next.battleResult).toMatchObject({outcome:'breached',endGateHp:10});expect(constructionOf(next).gateHp).toBe(80);
