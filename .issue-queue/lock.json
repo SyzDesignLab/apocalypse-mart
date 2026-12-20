@@ -2,7 +2,7 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-launched",
+  "revision": "combat-program-dev17-issue37-sol-xhigh",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
   "phase": "implementing",
@@ -20,17 +20,31 @@
     "test_count_each": 580
   },
   "worker": {
-    "status": "running",
-    "planned_name": "dev17_gate",
-    "model": "gpt-6.3-astra",
-    "reasoning_effort": "xhigh",
+    "status": "launched",
     "launch_parameters": {
-      "task_name": "dev17_gate",
-      "model": "gpt-6.3-astra",
+      "task_name": "dev17_gate_sol",
+      "model": "gpt-6.2-sol",
       "reasoning_effort": "xhigh"
     },
     "launch_receipt": {
-      "task_name": "/root/dev17_gate"
+      "task_name": "/root/dev17_gate_sol"
     }
-  }
+  },
+  "worker_attempts": [
+    {
+      "status": "failed-before-work",
+      "planned_name": "dev17_gate",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "xhigh",
+      "launch_parameters": {
+        "task_name": "dev17_gate",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "xhigh"
+      },
+      "launch_receipt": {
+        "task_name": "/root/dev17_gate"
+      },
+      "error": "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
+    }
+  ]
 }
