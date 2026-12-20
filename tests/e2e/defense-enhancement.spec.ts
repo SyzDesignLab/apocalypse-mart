@@ -36,12 +36,16 @@ test('legacy choices carry forward; a new slot does not replace a grandfathered 
  expect(choose(s,2,'range').state).toBe(s);
  const a={...s,board:{...s.board,units:[unit(1,1,80),{...unit(2,5,max-10),enhancement:'range',enhancementLevel:5}]}};
  const merged=merge(a,1,2);
- expect(merged.board.units).toEqual([{slot:2,type:'prototype-turret',level:6,hp:defenseCatalog[0].maxHp[5]!-30,paidCost:705,enhancement:'range',enhancementLevel:5,specials:[]}]);
- expect(merged.money).toBe(s.money-110);expect(choose(merged,2,'firepower').state).toBe(merged);
+ expect(merged.board.units).toEqual([{slot:2,type:'prototype-turret',level:6,hp:defenseCatalog[0].maxHp[5]!-30,paidCost:660,enhancement:'range',enhancementLevel:5,specials:[]}]);
+ // Historical 560 and 35 are carried forward; only this new merge fee is 65.
+ expect(merged.money).toBe(s.money-65);expect(merged.board.purchased).toBe(65);
+ expect(merge(merged,1,2)).toBe(merged);expect(choose(merged,2,'firepower').state).toBe(merged);
  const nine={...ctx([unit(1,1),unit(2,9)]),money:1000,board:{...s.board,units:[unit(1,1),{...unit(2,9),enhancement:'range',enhancementLevel:5}]}};
  const ten=merge(nine,1,2);expect(ten.board.units[0]!.level).toBe(10);expect(canChooseEnhancement(ten.board.units[0]!)).toBe(true);
+ expect(ten.money).toBe(nine.money-270);expect(ten.board.purchased).toBe(270);expect(ten.board.units[0]!.paidCost).toBe(9265);
  const pending=ten.board.units[0]!.pendingSpecial!;expect(pending.options).toContain('machine-burn');expect(pending.options).not.toContain('firepower');
  const upgraded=choose(ten,2,'machine-burn').state;expect(upgraded.board.units[0]).toMatchObject({enhancement:'range',enhancementLevel:5,specials:[{id:'machine-burn',level:10}]});
+ expect(upgraded.money).toBe(ten.money);expect(upgraded.board.purchased).toBe(270);expect(upgraded.board.units[0]!.paidCost).toBe(9265);
  expect(defenseStats(upgraded.board.units[0]!,defenseCatalog)).toMatchObject({damage:defenseCatalog[0].stats[9]!.damage,range:2,globalRange:true,special:{burn:1}});
  expect(choose(upgraded,2,'range').state).toBe(upgraded);
 });
