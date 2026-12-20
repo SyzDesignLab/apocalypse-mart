@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 37,
-  "revision": "combat-program-dev17-issue37-b758a00-ci",
+  "revision": "combat-program-dev17-issue37-gate-loss-follow-up",
   "claim_nonce": "combat-program-dev17-issue37-20261220T1000Z",
   "program": "combat-dev16-dev20",
-  "phase": "validating-pr",
+  "phase": "implementing",
   "authorized_main": "c4b3af3fc94a787404aa530e8a654b61c7a8a319",
   "branch": "dev/issue-37-dev17-gate",
   "previous": {
@@ -59,5 +59,9 @@
   "observed_runs": [
     50613548137,
     50613563397
-  ]
+  ],
+  "merge_hold": {
+    "head": "b758a00056334d70b05cc788cbe67df8bab266ad",
+    "reason": "Revising latest gate HP<=0 defeat precedence; retain legacy and DEV-14 animation verifications. Wait for new exact head."
+  }
 }
