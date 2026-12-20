@@ -2,10 +2,10 @@
   "schema": 1,
   "state": "active",
   "issue": 39,
-  "revision": "combat-program-dev18-issue39-sol-xhigh",
+  "revision": "combat-program-dev18-issue39-a159501-ci",
   "claim_nonce": "combat-program-dev18-issue39-20261220T1400Z",
   "program": "combat-dev16-dev20",
-  "phase": "implementing",
+  "phase": "validating-pr",
   "authorized_main": "9f97b6951fd5a2ed0d14f68c1ddf4dab1c55d39d",
   "branch": "dev/issue-39-dev18-enhancements",
   "previous": {
@@ -26,6 +26,14 @@
     },
     "launch_receipt": {
       "task_name": "/root/dev18_enhancements_sol"
+    },
+    "result": {
+      "pr": 40,
+      "head": "a15950100187bff1550a97cc4e26ea69dd846377",
+      "local_pure_passed": 32,
+      "typescript_diagnostics": 0,
+      "full_ci": "pending",
+      "known_limit": "Existing catalog: machine waits at Lv4, mortar and shock Lv7; DEV-19 needs one-time recovery for persisted empty offers, not rerolls of nonempty offers."
     }
   },
   "worker_attempts": [
@@ -41,5 +49,11 @@
       },
       "error": "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
     }
+  ],
+  "pr": 40,
+  "head": "a15950100187bff1550a97cc4e26ea69dd846377",
+  "observed_runs": [
+    50637492779,
+    50637505322
   ]
 }
