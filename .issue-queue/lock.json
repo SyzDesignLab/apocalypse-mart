@@ -1,6 +1,11 @@
 {
   "schema": 1,
-  "state": "idle",
-  "revision": "idle-verification-1797664079380",
-  "issue": null
+  "state": "active",
+  "issue": 35,
+  "revision": "combat-program-dev16-issue35-20261220T0815Z",
+  "claim_nonce": "combat-program-dev16-issue35-20261220T0815Z",
+  "program": "combat-dev16-dev20",
+  "phase": "starting",
+  "authorized_main": "eef63f00050ad55ff9fc1154cd4f2e39ee3aabc4",
+  "worker": null
 }
