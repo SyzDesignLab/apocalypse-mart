@@ -7,7 +7,7 @@ type Burn={amount:number;next:number;ticks:number;source:number;type:'prototype-
 type Shock=Timed&{source:number};
 export type EnemyStatuses={slow?:Timed;strong?:Timed;recoverUntil?:number;suppress?:Timed;burn?:Burn;shock?:Shock};
 type Focus={target:number;streak:number};
-export type EnhancementCombatState={serial:number;slots:Record<string,number>;focus:Record<string,Focus>;statuses:Record<string,EnemyStatuses>};
+export type EnhancementCombatState={balance?:20;serial:number;slots:Record<string,number>;focus:Record<string,Focus>;statuses:Record<string,EnemyStatuses>};
 export const emptyEnhancementCombat=():EnhancementCombatState=>({serial:0,slots:{},focus:{},statuses:{}});
 export const cloneEnhancementCombat=(s:EnhancementCombatState):EnhancementCombatState=>({...s,slots:{...s.slots},focus:{...s.focus},statuses:Object.fromEntries(Object.entries(s.statuses).map(([id,t])=>[id,{...t}]))});
 export function recordEnhancementAction(s:EnhancementCombatState,a:DefenseAction):EnhancementCombatState{
@@ -129,7 +129,7 @@ const real=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&N
 const int=(v:unknown,min:number,max:number):v is number=>real(v,min,max)&&Number.isSafeInteger(v);
 const keyNum=(k:string)=>String(Number(k))===k?Number(k):NaN;
 export function validEnhancementCombat(v:unknown,slots:number,elapsed:number,cursor:number,enemies:ReadonlySet<number>):v is EnhancementCombatState{
- if(!record(v)||!int(v.serial,0,Number.MAX_SAFE_INTEGER)||!record(v.slots)||!record(v.statuses)||!record(v.focus))return false;
+ if(!record(v)||v.balance!==undefined&&v.balance!==20||!int(v.serial,0,Number.MAX_SAFE_INTEGER)||!record(v.slots)||!record(v.statuses)||!record(v.focus))return false;
  const serial=v.serial;
  if(!Object.entries(v.slots).every(([k,n])=>int(keyNum(k),1,slots)&&int(n,1,serial))||new Set(Object.values(v.slots)).size!==Object.keys(v.slots).length)return false;
  const active=new Set(Object.values(v.slots));

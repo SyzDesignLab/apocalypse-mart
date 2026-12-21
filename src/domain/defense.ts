@@ -134,7 +134,8 @@ export function refreshEmptyEnhancements(board:DefenseBoard,catalog:readonly Def
 }
 export const defenseRefund=(unit:DefenseUnit,phase:Phase)=>phase==='dusk'?unit.paidCost:Math.floor(unit.paidCost/2);
 // Additional fee only: the material's already-paid purchase cost is not charged again.
-const mergeFeeGrowth=.20,mergeFeeRounding=5;
+// DEV-20 measured cost candidate; older paidCost values remain as paid.
+const mergeFeeGrowth=.12,mergeFeeRounding=5;
 export const mergeFee=(price:number,level:number)=>Math.round(price*mergeFeeGrowth*(level-1)**2/mergeFeeRounding)*mergeFeeRounding;
 type MergeQuote={material:DefenseUnit;main:DefenseUnit;upgraded:DefenseUnit;fee:number};
 export type MergePreview=({ok:true;reason:''}&MergeQuote)|({ok:false;reason:string}&Partial<MergeQuote>);

@@ -2,7 +2,7 @@ import type {DevSettings} from './devSettings';
 import {defenseStats,type DefenseBoard,type DefenseAction} from './defense';
 import {defenseCatalog,combat16DefenseCatalog,legacyDefenseCatalog,model2DefenseCatalog} from '../data/defense';
 import {gateCents,gateReduction,yardColumns,yardRows} from '../config/construction';
-import {nightBalance as b,combat16,dailyEnemyCount,dailyMultiplier,dailyWaveCount} from '../config/nightBalance';
+import {nightBalance as b,combat16,combat20,dailyEnemyCount,dailyMultiplier,dailyWaveCount} from '../config/nightBalance';
 
 import {cloneEnhancementCombat,emptyEnhancementCombat,recordEnhancementAction,towerSource,focusBonus,chance,directDamage,derivedHits,applyAttackStatus,advanceBurn,shockAmplify,updateEnemyControl,validEnhancementCombat,type EnhancementCombatState} from './enhancedCombat';
 
@@ -29,22 +29,23 @@ export function validTuning(v:unknown):v is CombatTuning{
 }
 export type NightCombat={model?:2;rules?:16;gateRules?:17;gateDamageCarry?:number;enhancements?:EnhancementCombatState;tuning?:CombatTuning;spawnClock?:number;extraSpawns?:Spawn[];elapsed:number;cursor:number;wave:number;enemies:Enemy[];cooldown:Record<string,number>;stats:CombatStats;effects:CombatEffect[];outcome:'defended'|'breached'|null};
 const emptyStats=():CombatStats=>({appeared:{},killed:{},damage:{},controlled:[],purchases:0,merges:0});
-export const createNightCombat=(tuning?:CombatTuning):NightCombat=>({model:2,rules:16,gateRules:17,enhancements:emptyEnhancementCombat(),...(tuning?{tuning}:{}),elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:{...emptyStats(),gateDamage:{rawCents:0,afterReductionCents:0,actualCents:0}},effects:[],outcome:null});
+export const createNightCombat=(tuning?:CombatTuning):NightCombat=>({model:2,rules:16,gateRules:17,enhancements:{...emptyEnhancementCombat(),balance:20},...(tuning?{tuning}:{}),elapsed:0,cursor:0,wave:0,enemies:[],cooldown:{},stats:{...emptyStats(),gateDamage:{rawCents:0,afterReductionCents:0,actualCents:0}},effects:[],outcome:null});
 export const modelOf=(combat:NightCombat|undefined):CombatModel=>combat&&combat.model!==2?1:2;
 export const battleDefenseCatalog=(combat:NightCombat|undefined)=>{
  if(!combat||combat.enhancements)return defenseCatalog;
  if(combat.rules===16)return combat16DefenseCatalog;
  return modelOf(combat)===1?legacyDefenseCatalog:model2DefenseCatalog;
 };
-export const zombieSpec=(kind:ZombieKind,day:number,model:CombatModel=2,tuning?:CombatTuning,rules:0|16=16)=>{
+export const zombieSpec=(kind:ZombieKind,day:number,model:CombatModel=2,tuning?:CombatTuning,rules:0|16=16,balance?:20)=>{
  const z=zombieCatalog.find(z=>z.id===kind)!;
  if(model===1){
   const legacy=kind==='walker'?[12,.62,3]:kind==='runner'?[9,1.05,2]:[32,.4,6];
   return {...z,hp:legacy[0]!,speed:legacy[1]!,gateDamage:legacy[2]!};
  }
  if(rules===16){
+  const growth=balance===20?combat20:combat16;
   const spec=combat16.enemy[kind];
-  return {...z,hp:Math.max(.1,roundDamage(spec.hp*dailyMultiplier(day,combat16.hpGrowth)*(tuning?.enemyHp??1))),speed:b.baseSpeed*z.speedFactor*(tuning?.enemySpeed??1),gateDamage:roundCents(b.baseGateDamage*z.gateFactor*dailyMultiplier(day,combat16.gateGrowth)*(tuning?.enemyDamage??1))};
+  return {...z,hp:Math.max(.1,roundDamage(spec.hp*dailyMultiplier(day,growth.hpGrowth)*(tuning?.enemyHp??1))),speed:b.baseSpeed*z.speedFactor*(tuning?.enemySpeed??1),gateDamage:roundCents(b.baseGateDamage*z.gateFactor*dailyMultiplier(day,growth.gateGrowth)*(tuning?.enemyDamage??1))};
  }
  return {...z,hp:Math.max(1,Math.round(b.baseHp*dailyMultiplier(day,b.hpGrowth)*z.hpFactor*(tuning?.enemyHp??1))),speed:b.baseSpeed*z.speedFactor*(tuning?.enemySpeed??1),gateDamage:Math.max(tuning?.enemyDamage===0?0:1,Math.round(b.baseGateDamage*dailyMultiplier(day,b.gateGrowth)*z.gateFactor*(tuning?.enemyDamage??1)))};
 };
@@ -150,7 +151,7 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
  if(special){combat.enhancements=special;if(previous.stats.killsByTower)combat.stats.killsByTower={...previous.stats.killsByTower};if(previous.stats.sourceLedger)combat.stats.sourceLedger={...previous.stats.sourceLedger};}
  const effect=(kind:CombatEffect['kind'],x:number,y:number,fromX=x,fromY=y)=>combat.effects.push({kind,x,y,fromX,fromY,at:elapsed});
  while(combat.cursor<schedule.length&&schedule[combat.cursor]!.at<=spawnClock){
-  const entry=schedule[combat.cursor]!,z=zombieSpec(entry.kind,day,model,previous.tuning,rules);
+  const entry=schedule[combat.cursor]!,z=zombieSpec(entry.kind,day,model,previous.tuning,rules,previous.enhancements?.balance);
   combat.enemies.push({id:combat.cursor,kind:z.id,...entryPosition(schedule,combat.cursor,rows,model),hp:z.hp,slow:0,attackSlow:0,controlUntil:0,nextAttack:elapsed,breachSince:null});
   combat.cursor++;combat.wave=entry.wave;add(combat.stats.appeared,z.id);
  }
@@ -195,7 +196,7 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
    const crit=chance(source,target.id,elapsed,19)<(mod.critical??0);
    const derived=derivedHits(u.type,stats,position,target,victims,eligible,chance(source,target.id,elapsed,29)<(mod.echo??0));
    for(const {enemy:e,scale,primary} of [...victims.map(enemy=>({enemy,scale:1,primary:true})),...derived.map(p=>({...p,primary:false}))]){
-    const enemy=combat16.enemy[e.kind],z=zombieSpec(e.kind,day,model,previous.tuning,rules);
+    const enemy=combat16.enemy[e.kind],z=zombieSpec(e.kind,day,model,previous.tuning,rules,previous.enhancements?.balance);
     const rawResistance=u.type==='prototype-turret'?enemy.ballistic:u.type==='mortar-tower'?enemy.blast:u.type==='shock-tower'?enemy.shock:0;
     markHit(e,u.type,directDamage(stats,e,z.hp,rawResistance,crit,scale*(previous.tuning?.towerDamage??1),e.id===target.id?focus:0,shockAmplify(special.statuses[e.id],source,elapsed)),source);
     if(primary&&e.hp>0&&(stats.slowPercent>0||mod.burn||mod.shock)){
@@ -230,7 +231,7 @@ export function stepNightCombat(previous:NightCombat,board:DefenseBoard,day:numb
  }
  for(const e of combat.enemies){
   if(settings?.freezeMovement)continue;
-  const z=zombieSpec(e.kind,day,model,previous.tuning,rules),controlled=e.controlUntil>elapsed;
+  const z=zombieSpec(e.kind,day,model,previous.tuning,rules,previous.enhancements?.balance),controlled=e.controlUntil>elapsed;
   const speed=z.speed*(1-(controlled?e.slow:0)/100)*COMBAT_STEP_MS/1000;
   // Repaired gates stop enemies outside; attackers already inside cannot be
   // teleported back to the road or erased by paying for a repair.
@@ -328,7 +329,7 @@ export function validNightCombat(v:unknown,day:number,yardLevel:number,allowDev=
  const ids=new Set<number>();
  for(const e of enemies){
   if(!isRecord(e)||!integer(e.id,0,cursor-1)||ids.has(e.id)||e.kind!==schedule[e.id]!.kind)return false;
-  const z=zombieSpec(schedule[e.id]!.kind,day,model,tuning,v.rules===16?16:0);
+  const z=zombieSpec(schedule[e.id]!.kind,day,model,tuning,v.rules===16?16:0,isRecord(v.enhancements)&&v.enhancements.balance===20?20:undefined);
   if(!real(e.x,model===2?-z.extent:0,model===2?yardColumns+z.extent:yardColumns)||!real(e.y,0,roadEdge(rows)+(model===2?z.extent:0))||!real(e.hp,Number.MIN_VALUE,z.hp)||!real(e.slow,0,model===2?b.maxSlow:100)||!real(e.attackSlow,0,99)||!integer(e.controlUntil)||!integer(e.nextAttack)||!(e.breachSince===null||integer(e.breachSince,0,elapsed)))return false;
   ids.add(e.id);
  }
