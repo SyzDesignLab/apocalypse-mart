@@ -1,86 +1,51 @@
 {
   "schema": 1,
-  "state": "active",
-  "issue": 43,
-  "revision": "combat-program-dev20-issue43-39e8574-main-ci",
-  "claim_nonce": "combat-program-dev20-issue43-20261220T2000Z",
-  "program": "combat-dev16-dev20",
-  "phase": "validating-main",
-  "authorized_main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
-  "branch": "dev/issue-43-dev20-balance",
-  "previous": {
-    "issue": 41,
-    "pr": 42,
-    "head": "9c23cde7033e27d54e997e1a4df1a756f0f13394",
-    "main": "2384af05af9822f4c1896df94cd84ad342e3bb01",
-    "main_run": 50669050408,
-    "test_count_each": 641,
-    "pages_job": 156354184532
-  },
-  "worker": {
-    "status": "completed",
-    "launch_parameters": {
-      "task_name": "dev20_balance_sol",
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "xhigh"
-    },
-    "launch_receipt": {
-      "task_name": "/root/dev20_balance_sol"
-    },
-    "result": {
-      "pr": 44,
-      "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
-      "local_pure_passed": 52,
-      "typescript_diagnostics": 0,
-      "full_ci": "pending",
-      "matrix": {
-        "baseline_breaches": 517,
-        "candidate_breaches": 5,
-        "nights": 600,
-        "day100_all_six": "300/300",
-        "ending_vouchers": "102-671",
-        "fee_coeff": 0.12,
-        "enemy_daily_hp_growth": 0.005,
-        "enemy_daily_attack_growth": 0.005
+  "state": "idle",
+  "revision": "combat-program-dev16-dev20-completed-39e8574",
+  "last_completed": {
+    "issue": 43,
+    "pr": 44,
+    "head": "f23728437ffaccaf8bba383f7642fea932d1f9a9",
+    "main": "39e85745e371e3fdad0d5558b312208d73cfcd60",
+    "main_run": 50744772907,
+    "main_tests_passed": 660,
+    "pages_job": 156595123719,
+    "pages_verified_in_ci_and_live": true,
+    "closeout_comment": 7905682492,
+    "worker": {
+      "status": "completed",
+      "launch_parameters": {
+        "task_name": "dev20_balance_sol",
+        "model": "gpt-6.2-sol",
+        "reasoning_effort": "xhigh"
       },
-      "completion": "Returned 52/52 selected checks, zero TypeScript diagnostics, six-seed controlled results and two 260-row raw matrices; full browser and Pages pending."
+      "launch_receipt": {
+        "task_name": "/root/dev20_balance_sol"
+      },
+      "result": {
+        "pr": 44,
+        "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
+        "local_pure_passed": 52,
+        "typescript_diagnostics": 0,
+        "full_ci": "pending",
+        "matrix": {
+          "baseline_breaches": 517,
+          "candidate_breaches": 5,
+          "nights": 600,
+          "day100_all_six": "300/300",
+          "ending_vouchers": "102-671",
+          "fee_coeff": 0.12,
+          "enemy_daily_hp_growth": 0.005,
+          "enemy_daily_attack_growth": 0.005
+        },
+        "completion": "Returned 52/52 selected checks, zero TypeScript diagnostics, six-seed controlled results and two 260-row raw matrices; full browser and Pages pending."
+      },
+      "ci_fix_result": {
+        "head": "f23728437ffaccaf8bba383f7642fea932d1f9a9",
+        "selected_tests_passed": 14,
+        "scope": "Update exact fee, spending, and grandfathered choices assertions. Existing product and balance data unchanged."
+      }
     },
-    "ci_fix_result": {
-      "head": "f23728437ffaccaf8bba383f7642fea932d1f9a9",
-      "selected_tests_passed": 14,
-      "scope": "Update exact fee, spending, and grandfathered choices assertions. Existing product and balance data unchanged."
-    }
-  },
-  "model_selection": {
-    "preferred": "gpt-6.3-astra/xhigh",
-    "unavailable_evidence": "same ChatGPT account explicitly rejected Astra in DEV-17 and DEV-18; model-wide account refusal",
-    "fallback": "gpt-6.2-sol/xhigh"
-  },
-  "pr": 44,
-  "head": "f23728437ffaccaf8bba383f7642fea932d1f9a9",
-  "observed_runs": [
-    50681782773,
-    50681787897
-  ],
-  "ci_failure": {
-    "head": "8b78792ad87cc108ee6d6ab438214d5ef5b84e6f",
-    "passed_per_run": 658,
-    "failed_per_run": 2,
-    "jobs": [
-      156373177568,
-      156373240216
-    ],
-    "case": "legacy choice retention assertion in desktop dev/preview; same worker investigating"
-  },
-  "merge_commit": "39e85745e371e3fdad0d5558b312208d73cfcd60",
-  "main_runs": [
-    50744772907
-  ],
-  "pre_merge_validation": {
-    "passed_per_run": 660,
-    "push": 50681782773,
-    "pr": 50681787897,
-    "pages_sha": "f23728437ffaccaf8bba383f7642fea932d1f9a9",
-    "pages_verified_in_ci_and_live": true
+    "program": "combat-dev16-dev20"
   }
 }
